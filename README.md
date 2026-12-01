@@ -33,9 +33,9 @@ Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en
 
 | | Aplicación | Puerto | Prefijo | Para qué |
 |:---:|---|:---:|---|---|
-| <img src="docs/assets/icon-search.svg" width="28" alt=""> | [**Web pública**](moto-routes-web/README.md) | 4300 | | Un motero encuentra una salida guiada, ve el recorrido en el mapa y elige fecha; con su cuenta, entra y ve Mi cuenta |
+| <img src="docs/assets/icon-search.svg" width="28" alt=""> | [**Web pública**](moto-routes-web/README.md) | 4300 | | Un motero encuentra una salida guiada, ve el recorrido en el mapa y elige fecha; con su cuenta, guarda sus salidas en el carrito |
 | <img src="docs/assets/icon-chart.svg" width="28" alt=""> | [**Panel**](moto-routes-dashboard/README.md) | 4200 | | Los administradores gestionan el catálogo, las salidas, los usuarios y las imágenes |
-| <img src="docs/assets/icon-docs.svg" width="28" alt=""> | [**API**](moto-routes-api/README.md) | 3000 | `/api` | Las diez colecciones, los permisos de cada rol y la tienda pública (`/api/shop`) |
+| <img src="docs/assets/icon-docs.svg" width="28" alt=""> | [**API**](moto-routes-api/README.md) | 3000 | `/api` | Las diez colecciones, los permisos de cada rol, la tienda pública (`/api/shop`) y el carrito de cada cliente (`/api/cart`) |
 | <img src="docs/assets/icon-lock.svg" width="28" alt=""> | [**Auth**](moto-routes-auth/README.md) | 3002 | `/auth` | Inicia, renueva y cierra las sesiones, y es el único que firma los tokens |
 | <img src="docs/assets/icon-sparkle.svg" width="28" alt=""> | [**IA**](moto-routes-ai/README.md) | 3001 | `/ai` | El bloque Routly IA del detalle, el mapa del recorrido y el asistente |
 | <img src="docs/assets/icon-gateway.svg" width="28" alt=""> | [**API gateway**](moto-routes-gateway/README.md) | 4000 | todo | La única puerta de entrada: HTTPS, reparte cada prefijo a su servicio, sirve la web y el panel, y comprueba el token en la puerta |
@@ -123,6 +123,14 @@ Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en
   <tr>
     <td align="center"><sub><b>Detalle</b>: el cartel de la ruta y las salidas como billetes; la completa se ve, pero no se elige</sub></td>
     <td align="center"><sub><b>En el móvil</b>: los filtros, en una hoja que sube desde abajo</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/web-carrito.png" alt="La página Tu carrito con dos salidas, sus plazas y el resumen con el total"></td>
+    <td align="center"><img src="docs/screenshots/web-carrito-anadir.png" alt="La taquilla del detalle con el selector de plazas y Añadir al carrito" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Carrito</b>: solo con sesión; la API recalcula el precio y las plazas libres cada vez que se lee</sub></td>
+    <td align="center"><sub><b>Añadir al carrito</b>: la salida elegida y cuántas plazas</sub></td>
   </tr>
 </table>
 
@@ -491,7 +499,7 @@ npm run dev
 
 ## Hoja de ruta
 
-El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Lo siguiente son las reservas: la API ya cuenta las plazas reservadas de cada salida y la web tiene preparado el botón y el servicio.
+El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión. Lo siguiente son las reservas a partir del carrito: "Finalizar reserva" convertirá sus líneas en reservas y apartará las plazas de cada salida.
 
 | Estado | Bloque | Dónde | Para qué |
 |:---:|---|---|---|
@@ -505,8 +513,9 @@ El catálogo está hecho de punta a punta (API, panel y tests), la web pública 
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Routly IA | `/ai` | El bloque Routly IA del detalle, el mapa del recorrido y el asistente, en un servidor aparte sin base de datos |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Auth | `/auth`, `sessions` | Servicio propio con RS256 + JWKS, cookies `httpOnly` y refresh rotatorio con `status` (active, used, revoked); el panel solo para admin, y en la web pública registro, login y Mi cuenta para los clientes |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | API gateway | `moto-routes-gateway` | Una sola entrada para todo, con HTTPS, la web y el panel en su propio nombre, el token comprobado en la puerta y límites ([cómo está montada](#la-api-gateway)) |
-| ![siguiente](https://img.shields.io/badge/siguiente-c6f04d?style=flat-square&labelColor=0c2419) | Reservas | `bookings` | Plazas reservadas en cada salida y el botón "Reservar" listos; falta la colección |
-| ![más adelante](https://img.shields.io/badge/más_adelante-7b8a81?style=flat-square) | Comunidad | `reviews` | Valoraciones |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Comunidad | `reviews` | Opiniones de las experiencias y los guías, con fotos y su resumen con IA |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Carrito | `carts`, `cart_items`, `/api/cart` | Solo con sesión: una línea por salida (la variante) con sus plazas y su precio, recalculado con el precio y las plazas libres de ahora, y en la web la página `/carrito` y "Añadir al carrito" en el detalle |
+| ![siguiente](https://img.shields.io/badge/siguiente-c6f04d?style=flat-square&labelColor=0c2419) | Reservas | `bookings` | A partir del carrito: "Finalizar reserva" (ya en la web, desactivado) crea las reservas y aparta las plazas de cada salida |
 
 ## Autor
 

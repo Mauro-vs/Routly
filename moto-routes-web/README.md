@@ -12,7 +12,7 @@
 
 La cara pública de Routly, la plataforma de rutas en moto. Aquí un motero sin cuenta encuentra una salida guiada que le encaje (zona, tipo de carretera, anfitrión, fecha y precio) y la elige. Tiene tres pantallas: el **Home**, el **Shop** y el **detalle de una experiencia**. Además, el cliente puede crear su cuenta, entrar y ver **Mi cuenta**.
 
-Está hecha con Angular 20 y lee de **`/api/shop`**, la tienda pública de [`moto-routes-api`](../moto-routes-api/README.md), que no pide sesión. La cuenta del cliente va contra el servicio de auth ([`moto-routes-auth`](../moto-routes-auth/README.md), `/auth`). El panel de administración es otra aplicación, [`moto-routes-dashboard`](../moto-routes-dashboard/README.md). La visión general del proyecto está en el [README de la raíz](../README.md).
+Está hecha con Angular 20 y lee de **`/api/shop`**, la tienda pública de [`moto-routes-api`](../moto-routes-api/README.md), que no pide sesión. La cuenta del cliente va contra el servicio de auth ([`moto-routes-auth`](../moto-routes-auth/README.md), `/auth`), y su carrito, con la sesión, contra `/api/cart`. El panel de administración es otra aplicación, [`moto-routes-dashboard`](../moto-routes-dashboard/README.md). La visión general del proyecto está en el [README de la raíz](../README.md).
 
 <img src="../docs/screenshots/web-home.png" alt="Home de la web pública: el panel de orientación verde con los tipos de carretera, la búsqueda y el hito con el total de experiencias, sobre una carretera" width="100%">
 
@@ -20,7 +20,7 @@ Está hecha con Angular 20 y lee de **`/api/shop`**, la tienda pública de [`mot
 
 - [Lenguajes y librerías](#lenguajes-y-librerías)
 - [Requisitos](#requisitos) · [Arrancar el proyecto](#arrancar-el-proyecto) · [Comandos](#comandos) · [Variables de entorno](#variables-de-entorno)
-- [Arquitectura](#arquitectura): pantallas, flujo de datos, la URL como estado, peticiones sin carreras, errores y la reserva
+- [Arquitectura](#arquitectura): pantallas, flujo de datos, la URL como estado, peticiones sin carreras, errores, el carrito (con la regla UI/UX) y la reserva
 - [Patrones de Angular](#patrones-de-angular)
 - [Componentes reutilizables](#componentes-reutilizables)
 - [Iconos](#iconos) · [Sistema de diseño](#sistema-de-diseño) · [Tests](#tests)
@@ -119,6 +119,7 @@ src/app/
 ├── core/                   Lo que existe una sola vez en la aplicación
 │   ├── api/                ApiService (todas las peticiones, con AbortSignal), los modelos de /api/shop y ApiError
 │   ├── booking/            BookingService: la reserva, preparada (solo la interfaz)
+│   ├── cart/               El carrito: CartService (las llamadas a /api/cart) y CartStore (signals)
 │   ├── interceptors/       El tiempo de espera de las peticiones
 │   └── services/           El tema y el título y la descripción de cada página (SEO)
 ├── layout/                 La cabecera (transparente sobre la foto del Home), el pie y el chat (ChatStore)
@@ -133,6 +134,7 @@ src/app/
 │   ├── experience/         ExperienceStore, la galería, el cartel de la ruta, la elección de salida
 │   │                       y el bloque Routly IA (AiInsightsStore)
 │   ├── reviews/            ReviewsStore (lista, la mía, escribir, fotos y resumen IA) y sus piezas
+│   ├── cart/               /carrito: la página y su UI (cart-layout y cart-item-details)
 │   ├── guide/              GuideStore y la ficha del guía
 │   ├── account/            Entrar, crear cuenta y Mi cuenta (account.css: la tarjeta que comparten)
 │   └── not-found/          La página 404
@@ -155,10 +157,11 @@ Reglas:
 |---|---|
 | `/` | **Home.** Una carretera a sangre y, encima, el panel de orientación: una fila por tipo de carretera (con cuántas experiencias tiene) que lleva al Shop filtrado, y la búsqueda. Debajo, el tablón de próximas salidas (fecha, recorrido, hora y precio) y tres carruseles: destinos, tipos de carretera y guías |
 | `/experiencias` | **Shop.** El pórtico de filtros (carretera, destino, guía) y la búsqueda; el recuento y el orden; una franja con la dificultad, "Solo con fechas" y el slider de precio; los filtros puestos, las tarjetas (con la placa del tipo de carretera, la próxima salida y el precio) y la paginación. En el móvil, los filtros van en una hoja que sube desde abajo |
-| `/experiencias/:slug` | **Detalle.** La galería, el cartel de la ruta, lo práctico, el anfitrión y la taquilla: las salidas como billetes (matriz con la fecha, perforación, horario, plazas y precio) y el botón "Reservar" preparado. En el móvil, una barra fija abajo con la salida elegida |
+| `/experiencias/:slug` | **Detalle.** La galería, el cartel de la ruta, lo práctico, el anfitrión y la taquilla: las salidas como billetes (matriz con la fecha, perforación, horario, plazas y precio), cuántas plazas y "Añadir al carrito" (sin sesión, lleva a entrar y vuelve). En el móvil, una barra fija abajo con la salida elegida |
 | `/entrar` | **Entrar**, con correo y contraseña. Solo sin sesión (`guestGuard`). Con `?volver=` vuelve a donde iba |
 | `/registro` | **Crear cuenta** de rider: nombre, correo y contraseña (8 caracteres con letras y números). Abre la sesión al momento |
 | `/mi-cuenta` | **Mi cuenta**: nombre, correo y tipo de cuenta; cerrar sesión aquí o en todos los dispositivos. Solo con sesión (`authGuard`) |
+| `/carrito` | **Carrito**: una línea por salida (foto, fecha, anfitrión, plazas con − y +, subtotal y quitar), con su aviso si la salida ha cambiado, y el resumen con el total, "Finalizar reserva" (aún desactivado) y vaciar. Solo con sesión (`authGuard`). La cabecera enseña cuántas plazas lleva |
 | `**` | Página no encontrada, con enlace a las experiencias |
 
 <table>
@@ -198,7 +201,7 @@ Así, recargar, compartir el enlace o ir atrás enseñan exactamente lo mismo.
 
 - **`ApiService`** es la única puerta hacia la API, la IA y las opiniones: `get(url, params, { signal })` devuelve una promesa y acepta un `AbortSignal`; `post`, `patch` y `delete` para escribir, y `stream` para el chat. Los parámetros vacíos no viajan.
 - **`timeoutInterceptor`** corta la petición a los `apiTimeout` milisegundos.
-- **Cada store** (`HomeStore`, `ShopStore`, `ExperienceStore`, `GuideStore`, `ReviewsStore`, `AiInsightsStore`, `ChatStore`) guarda su estado con signals: lo que ha llegado, si está cargando, el error y lo que se ha elegido.
+- **Cada store** (`HomeStore`, `ShopStore`, `ExperienceStore`, `GuideStore`, `ReviewsStore`, `AiInsightsStore`, `ChatStore`, `CartStore`) guarda su estado con signals: lo que ha llegado, si está cargando, el error y lo que se ha elegido.
 
 ### La URL es la fuente de verdad
 
@@ -249,14 +252,68 @@ Cada pantalla tiene sus estados:
 - **Error:** el motivo y "Reintentar".
 - **No encontrado:** el detalle de una experiencia que no existe o no se ve.
 
+### El carrito
+
+Con la sesión abierta, el cliente guarda en el carrito las salidas que quiere reservar. El carrito vive en la API (`/api/cart`, ver [su README](../moto-routes-api/README.md#el-carrito)): la web no calcula nada. Cada cambio devuelve el carrito entero ya recalculado (precios, plazas libres y totales) y la web solo lo sustituye.
+
+<table>
+  <tr>
+    <td width="66%"><img src="../docs/screenshots/web-carrito.png" alt="La página Tu carrito: dos salidas con su foto, fecha, anfitrión, plazas con menos y más, subtotal y Quitar, y a la derecha el resumen con el total y Finalizar reserva desactivado"></td>
+    <td width="34%"><img src="../docs/screenshots/web-carrito-anadir.png" alt="La taquilla del detalle: la salida elegida, el selector de plazas con su precio y el botón Añadir al carrito, con el aviso Añadido a tu carrito"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>/carrito</b>: el contador de la cabecera, las líneas y el resumen</sub></td>
+    <td align="center"><sub><b>Detalle</b>: cuántas plazas y "Añadir al carrito"</sub></td>
+  </tr>
+</table>
+
+**La regla UI/UX.** El carrito separa lo que se ve de lo que pasa:
+
+| Capa | Pieza | Qué hace |
+|---|---|---|
+| **UX** | `core/cart/cart.service.ts` | **CartService**: las cinco llamadas a `/api/cart` por `ApiService` (así viajan las cookies y el token se renueva solo), sin estado. Desenvuelve el `{ data }` y deja los errores tal cual |
+| **UX** | `core/cart/cart.store.ts` | **CartStore** (uno para toda la web, `providedIn: 'root'`): el carrito en signals privados que se leen como `readonly` (`cart`, `status`, `error`, `adding`, `clearing`, `pendingItemId`) y sus `computed` (`items`, `totalItems`, `total`, `isEmpty`, `hasWarnings`, `canCheckout`). `load`, `add`, `setQuantity`, `remove` y `clear` devuelven `true` o `false` y dejan el motivo en `error()`, ya en español |
+| **UI** | `features/cart/cart-page/` | **pageCart**: la página `/carrito`. Es la única pieza que habla con el store: le pasa los datos a los componentes y sus avisos al store. Al entrar vuelve a pedir el carrito, así el precio y las plazas son los de ahora |
+| **UI** | `features/cart/components/cart-layout/` | **layout**: el resumen pegado al lado (plazas, total, "Finalizar reserva" con su motivo y vaciar) y, dentro, las líneas que le pasa la página (`<ng-content>`). Solo `input` y el `output` `clear` |
+| **UI** | `features/cart/components/cart-item-details/` | **details**: una línea. La foto, la fecha, el anfitrión, el precio por persona, las plazas con − y + (hasta las libres y el tope de 10), el subtotal, quitar y el aviso de su estado. Solo `input` (`item`, `pending`) y `output` (`quantityChange`, `remove`) |
+
+Los componentes de UI no inyectan nada: reciben datos y emiten eventos, como los de `shared`. El flujo es el de siempre, **componente → store → service → `ApiService` → `/api/cart`**:
+
+```mermaid
+sequenceDiagram
+    participant D as cart-item-details
+    participant P as cart-page
+    participant S as CartStore
+    participant C as CartService
+    participant A as /api/cart
+    D->>P: quantityChange(3)
+    P->>S: setQuantity(línea, 3)
+    Note over S: pendingItemId = línea (sus botones, desactivados)
+    S->>C: setQuantity(línea, 3)
+    C->>A: PATCH /api/cart/items/:itemId { quantity: 3 }
+    A-->>C: { data: el carrito recalculado }
+    C-->>S: el carrito
+    Note over S: cart.set(carrito): los computed, la cabecera y la página se actualizan solos
+```
+
+Detalles:
+
+- **Sigue a la sesión.** Un `effect` mira `auth.user()?.id`: al entrar un cliente carga su carrito y al salir lo olvida sin pedir nada. Si el cliente no cambia, no hace nada (así no aborta la carga que ha pedido la página).
+- **Una carga no pisa a otra.** `load` lleva su `AbortController`, como el resto de stores; un cambio que llega después aborta la carga en curso, que es más vieja.
+- **Añadir desde el detalle.** Con la salida elegida, un selector de plazas (hasta las libres o 10) y "Añadir al carrito". Sin sesión lleva a `/entrar?volver=` con la salida en la URL, y al entrar se vuelve a ella. Al añadir: "Añadido a tu carrito. Ver carrito".
+- **La cabecera** enseña el carrito con cuántas plazas lleva (`totalItems`), solo con sesión.
+- **Cada línea avisa de lo suyo**, con lo que dice la API: precio cambiado (antes y ahora), pocas plazas libres o salida que ya no se puede reservar (atenuada y sin enlace). Las que no se pueden comprar no cuentan en el total, y con alguna así `canCheckout` es `false`.
+- **Los errores, en español** (`cartErrorMessage`), por su `code`: "Solo quedan 2 plazas en esa salida.", "Esa salida ya no se puede reservar.", "Tu carrito ya tiene el máximo de salidas distintas…". `errorCode()`, que lee ese `code`, está en `core/api/api-error.ts` y la comparten el carrito y las opiniones.
+
 ### La reserva, preparada
 
 Reservar llega en una fase posterior; la web lo deja todo a punto:
 
 - **La salida elegida**, en la URL y en el resumen de encima del botón ("22 dic · 6 plazas libres · 75 € por persona").
 - **Las plazas**, de la API: `seatsLeft` (las libres) e `isFull`. Una salida completa se ve, con su sello, pero no se puede elegir, tampoco si llega en la URL.
+- **El carrito** con las salidas y las plazas que el cliente quiere.
 - **`core/booking/booking.service.ts`**, solo con la interfaz: `BookingRequest`, `Booking`, `reserve()` y `available = false`.
-- **El botón "Reservar"**, deshabilitado y con el motivo unido por `aria-describedby`.
+- **El botón "Finalizar reserva"** del carrito, deshabilitado y con el motivo unido por `aria-describedby`.
 
 Cuando la API tenga `/api/bookings` (el diseño está en [`DATABASE.md`](../DATABASE.md), sección 14), basta con implementar `reserve()` y poner `available = true`: el botón se activa solo.
 
@@ -281,9 +338,9 @@ sequenceDiagram
 | Pieza | Qué hace |
 |---|---|
 | `core/auth/auth.store.ts` | **AuthStore** con signals: `user`, `hasSession`, `isLoggedIn`, `firstName`. Guarda en `localStorage` solo de quién es la sesión y hasta cuándo se renueva, nunca un token. Por el evento `storage`, entrar o salir en una pestaña se ve en todas |
-| `core/auth/auth.service.ts` | **AuthService**: `login`, `register`, `restore` (`GET /auth/me` al arrancar), `refresh` (uno compartido aunque fallen varias peticiones a la vez), `logout` y `logoutAll`. Si la sesión termina estando en `/mi-cuenta`, lleva al login |
+| `core/auth/auth.service.ts` | **AuthService**: `login`, `register`, `restore` (`GET /auth/me` al arrancar), `refresh` (uno compartido aunque fallen varias peticiones a la vez), `logout` y `logoutAll`. Si la sesión termina estando en `/mi-cuenta` o `/carrito`, lleva al login |
 | `core/auth/auth.interceptor.ts` | **authInterceptor**: manda `withCredentials: true` a `/api`, `/auth` y `/ai` (y a nadie más). Con un 401 y sesión, llama a `/auth/refresh` y repite la petición una vez; si el refresh falla (o el token es `TOKEN_INVALID`), cierra la sesión |
-| `core/auth/auth.guards.ts` | **authGuard** (`/mi-cuenta`) y **guestGuard** (`/entrar`, `/registro`). Esperan a que se confirme la sesión guardada antes de decidir. `safeReturnUrl` solo deja volver a rutas propias |
+| `core/auth/auth.guards.ts` | **authGuard** (`/mi-cuenta` y `/carrito`) y **guestGuard** (`/entrar`, `/registro`). Esperan a que se confirme la sesión guardada antes de decidir. `safeReturnUrl` solo deja volver a rutas propias |
 
 La cookie de acceso dura lo mismo que el token: cuando caduca, el navegador la tira y la petición llega sin ella. Por eso el interceptor renueva con **cualquier** 401 si hay sesión, no solo con `TOKEN_EXPIRED`.
 
@@ -501,7 +558,7 @@ Nada desborda, las tarjetas de una fila quedan alineadas y no aparece ningún `u
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-105 tests en 22 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
+216 tests en 39 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
 
 | Spec | Qué prueba |
 |---|---|
@@ -511,12 +568,14 @@ npx ng test --watch=false --browsers=ChromeHeadless
 | `shop-page.component.spec.ts` | Esqueletos, el recuento anunciado, las tarjetas, el vacío, el error y la paginación |
 | `home.store.spec.ts`, `home-page.component.spec.ts` | Las cinco peticiones a la vez (con el tablón), la portada, el panel y los carriles hacia el Shop filtrado, el carril vacío, el hito y el error |
 | `departures-board.component.spec.ts` | El tablón: una fila por salida con su fecha, recorrido y precio, sin las que no tienen fecha, y "Ver todas" al Shop por fecha |
-| `experience.store.spec.ts`, `experience-page.component.spec.ts` | La salida elegida desde la URL (nunca una completa), elegir sin llenar el historial, el título de la pestaña, el botón "Reservar", sin salidas y no encontrada |
+| `experience.store.spec.ts`, `experience-page.component.spec.ts` | La salida elegida desde la URL (nunca una completa), elegir sin llenar el historial, el título de la pestaña, "Añadir al carrito" (sin sesión lleva a entrar con `?volver=`; con sesión, las plazas elegidas y el aviso), sin salidas y no encontrada |
+| `cart.store.spec.ts` | El carrito sigue a la sesión (carga al entrar, se olvida al salir), los computed salen de lo que manda la API, una carga aborta la anterior, cada cambio con su petición y su línea pendiente, y los errores traducidos (`NOT_ENOUGH_SEATS` con las plazas libres, `CART_FULL`...) |
+| `cart-page.component.spec.ts`, `cart-layout.component.spec.ts`, `cart-item-details.component.spec.ts` | La página: cargando, vacío, error y las líneas, y vaciar con confirmación. El resumen y "Finalizar reserva" desactivado con su motivo. La línea: − y + con su tope, el aviso de cada estado y quitar |
 | `page-meta.strategy.spec.ts` | Título y descripción por ruta; el detalle no se pisa al cambiar `?salida=` |
 | Componentes de `shared/ui` (7) | Carrusel, búsqueda (con reloj falso para la espera), filtro, filtros puestos, paginación, foto y el slider de precio (avisa al soltar, extremos sin límite, sin cruzarse) |
 | `landscape.spec.ts` | La escena de cada tipo de carretera, el mismo dibujo para la misma semilla, la variedad y la línea lima de la carretera |
 | `shop-format.spec.ts` | Precios con 0 o 2 decimales, fechas, horas y plurales |
-| `app.component.spec.ts`, cabecera y pie | La cabecera sobre la foto solo en el Home, saltar al contenido, el tema y los enlaces |
+| `app.component.spec.ts`, cabecera y pie | La cabecera sobre la foto solo en el Home, saltar al contenido, el tema, los enlaces y el carrito con su contador (solo con sesión) |
 
 Además, la web pasó el detector de [impeccable](https://impeccable.style) (sin hallazgos) y una revisión de código cuyos diez hallazgos están corregidos.
 
@@ -524,7 +583,7 @@ Además, la web pasó el detector de [impeccable](https://impeccable.style) (sin
 
 - **Las fotos del seed** son de picsum (al azar, no son de motos): si no cargan, se ve el paisaje de la marca de su tipo de carretera, que es lo que sale en las capturas.
 - **La búsqueda va por palabras enteras** (el índice de texto de la API): "pir" no encuentra "Pirineos". La pista del campo y el estado vacío lo explican.
-- **No se puede reservar todavía:** la API no tiene `/api/bookings`. Ver [La reserva, preparada](#la-reserva-preparada).
+- **No se puede reservar todavía:** las salidas se guardan en el carrito, pero la API no tiene `/api/bookings` y el carrito no aparta plazas. Ver [La reserva, preparada](#la-reserva-preparada).
 - **Mi cuenta es mínima:** enseña los datos y cierra la sesión. Editar el perfil, cambiar la contraseña o ver las reservas llegará con las reservas.
 - **Sin SSR:** las páginas se pintan en el navegador. El título y la descripción cambian con cada página, pero un buscador que no ejecute JavaScript solo ve los generales.
 - **Algunas piezas están copiadas del panel** (tokens, icono, marca, esqueleto, tema y tiempo de espera), con una línea al principio que lo dice: si cambian allí, hay que cambiarlas aquí.

@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/OpenAPI-3-1b7a4e?style=flat-square&labelColor=0c2419&logo=swagger&logoColor=c6f04d" alt="OpenAPI 3">
 </p>
 
-API REST de Routly. Gestiona diez colecciones relacionadas entre sí: roles, usuarios, anfitriones, categorías, ubicaciones, rutas, experiencias, salidas, imágenes y motos (el garaje de cada usuario). Todas se crean, se consultan (también por slug), se editan, se activan o desactivan, se eliminan con borrado lógico y se restauran.
+API REST de Routly. Gestiona diez colecciones relacionadas entre sí: roles, usuarios, anfitriones, categorías, ubicaciones, rutas, experiencias, salidas, imágenes y motos (el garaje de cada usuario). Todas se crean, se consultan (también por slug), se editan, se activan o desactivan, se eliminan con borrado lógico y se restauran. Además, cada cliente con sesión tiene su [carrito](#el-carrito) (`/api/cart`), en otras dos colecciones: `carts` y `cart_items`.
 
 Forma parte del monorepo de Routly. La visión general del proyecto está en el [README de la raíz](../README.md), el diseño campo a campo de la base de datos en [`DATABASE.md`](../DATABASE.md) y el panel que consume esta API en [`moto-routes-dashboard`](../moto-routes-dashboard/README.md).
 
@@ -19,7 +19,7 @@ Forma parte del monorepo de Routly. La visión general del proyecto está en el 
 - [Lenguaje y librerías](#lenguaje-y-librerías)
 - [Instalación](#instalación) · [Configuración](#configuración) · [Ejecución](#ejecución) · [Seed](#seed)
 - [Arquitectura](#arquitectura) · [Estructura del proyecto](#estructura-del-proyecto)
-- [Colecciones y relaciones](#colecciones-y-relaciones) · [Endpoints](#endpoints) · [Consultas: filtros, búsqueda, orden y páginas](#consultas-filtros-búsqueda-orden-y-páginas) · [Índices](#índices) · [La parte pública](#la-parte-pública)
+- [Colecciones y relaciones](#colecciones-y-relaciones) · [Endpoints](#endpoints) · [Consultas: filtros, búsqueda, orden y páginas](#consultas-filtros-búsqueda-orden-y-páginas) · [Índices](#índices) · [La parte pública](#la-parte-pública) · [El carrito](#el-carrito)
 - [Activo / inactivo frente a eliminado](#activo--inactivo-frente-a-eliminado) · [Soft delete y papelera](#soft-delete-y-papelera) · [Integridad referencial](#integridad-referencial)
 - [Imágenes](#imágenes) · [SKU de las salidas](#sku-de-las-salidas)
 - [Validación (Zod)](#validación-zod) · [Manejo de errores](#manejo-de-errores)
@@ -133,6 +133,7 @@ En desarrollo, `nodemon` vigila la carpeta `src/` y el archivo `.env`, y reinici
 | `src/testing/docs.test.js` | Que cada operación de Swagger con candado pide token y las demás no, los mensajes documentados y que cada listado documenta justo los query params que acepta |
 | `src/testing/public.test.js` | Lo que usa la tienda en `/api/experiences` y `/api/departures`: los filtros de experiencias por su ruta y por sus salidas, `priceFrom` y `nextDepartureAt`, sus órdenes, las fotos de categorías y ubicaciones, el anfitrión del detalle, `seatsLeft`, los índices con `explain()` y el número de consultas |
 | `src/testing/shop.test.js` | La tienda (`/api/shop`): los carruseles (solo lo que tiene experiencias, con cuántas), el Shop en `{ data, pagination }` con sus filtros por slug, la búsqueda con el índice de texto y por relevancia, el orden por precio con un filtro por slug, un slug que no existe, los 400, la misma vista con sesión de admin, el detalle con su galería, las salidas reservables, una salida completa y el número de consultas |
+| `src/testing/cart.test.js` | El carrito: los cinco endpoints sin sesión (401), el carrito vacío sin crearlo, añadir (el precio de la salida, sumar la misma salida, el tope de plazas), `NOT_ENOUGH_SEATS`, `DEPARTURE_NOT_AVAILABLE`, `DEPARTURE_NOT_FOUND` y `CART_FULL`, recalcular (precio nuevo, salida cancelada, llena o eliminada), `totals` y `totalItems` sin errores de coma flotante, la línea de otro usuario (404) y dos `POST` a la vez sin dos carritos |
 | `src/testing/slug.test.js` | Slug con sufijo del `_id`, que sigue al nombre, el de las salidas al renombrar su experiencia (también las eliminadas) y que no se puede cambiar a mano |
 | `src/testing/departure.test.js` | SKU inmutable y buscable en minúsculas, fechas ISO, salida en el futuro, plazas entre el mínimo y el máximo, dos salidas a la misma hora, estados y precio |
 | `src/testing/soft-delete.test.js` | Eliminar conserva el estado, listados y papelera, restaurar como estaba, cascada de imágenes, dependientes, referencias eliminadas, duplicados en la papelera y roles base |
@@ -286,6 +287,7 @@ src/
 │   ├── revokedToken.model.js      Lista negra del logout (la escribe auth; la API solo la lee)
 │   ├── <recurso>.model.js         Uno por colección: role, user, profile, host, category,
 │   │                              location, route, experience, departure, image, bike. Exporta sus límites
+│   ├── cart.model.js              El carrito (carts) y CART_LIMITS; cartItem.model.js, sus líneas (cart_items)
 │   ├── imageOwners.js             Colecciones que pueden tener imágenes
 │   ├── status.js                  Estados comunes
 │   ├── textIndex.js               Opciones del índice de texto de cada colección (?q=)
@@ -304,10 +306,11 @@ src/
 │   ├── visibility.js              Qué se ve en público (lo que cuelga de un padre inactivo, no)
 │   ├── integrity.service.js       La comprobación de npm run check:integrity
 │   ├── <recurso>.service.js       También profile.service.js (solo lo usa user.service.js) y
-│   │                              shop.service.js (la tienda: usa los de cada colección)
+│   │                              shop.service.js (la tienda: usa los de cada colección) y
+│   │                              cart.service.js (el carrito: stock, recálculo y totales)
 │   └── references.js              Comprobaciones entre colecciones, doble comprobación y cascadas
-├── controllers/<recurso>.controller.js   Más profile y shop (review.controller atiende también las opiniones de /api/shop)
-├── routes/<recurso>.routes.js           Más profile (/api/profile) y shop (/api/shop)
+├── controllers/<recurso>.controller.js   Más profile, shop y cart (review.controller atiende también las opiniones de /api/shop)
+├── routes/<recurso>.routes.js           Más profile (/api/profile), shop (/api/shop) y cart (/api/cart)
 ├── middlewares/
 │   ├── authenticate.js            JWT RS256 → req.user (401, o 503 si auth no responde)
 │   ├── authorize.js               Roles (authorizeRoles, isAdmin) y propiedad (authorizeOwnership)
@@ -357,6 +360,9 @@ erDiagram
     users ||--o{ images : "ownerType + ownerId"
     hosts ||--o{ images : "ownerType + ownerId"
     bikes ||--o{ images : "ownerType + ownerId"
+    users ||--o| carts : "userId"
+    carts ||--o{ cart_items : "cartId"
+    departures ||--o{ cart_items : "departureId"
 ```
 
 | Colección | Campos propios | Relaciones (`ref`) | Al leer trae (`populate`) |
@@ -373,8 +379,10 @@ erDiagram
 | `departures` | `startAt`, `endAt`, `capacity`, `price`, `state`, `sku` | `experienceId` → `experiences`, `guideBikeId` → `bikes` (opcional) | `experience`, `guideBike` (la suya o la de su experiencia) |
 | `images` | `url`, `alt`, `position`, `isCover` | `ownerType` + `ownerId` → cualquiera de `IMAGE_OWNERS` | |
 | `bikes` | `brand`, `model`, `version`, `type`, `year`, `cc`, `hp`, `torque`, `weight`, `seatHeight`, `km`, `color`, `nickname`, `license` (calculado), `modifications`, `isPrimary`, `isPublic` | `userId` → `users` (el garaje de cada usuario) | `user`, `coverImage` |
+| `carts` | `status` (`active` u `ordered`), `totalItems`, `total`, `currency` | `userId` → `users` (un carrito activo por usuario) | (se lee con sus líneas, en `/api/cart`) |
+| `cart_items` | `quantity` (plazas), `price` (euros por persona, copiado de la salida) | `cartId` → `carts`, `departureId` → `departures` (la variante), `experienceId` → `experiences` | `departure`, `experience` |
 
-Además, **todas** (menos `profiles`, que sigue a su usuario) tienen `_id`, `slug` (menos `images`), `status`, `isActive`, `deletedAt`, `createdAt` y `updatedAt`, que gestiona el servidor: si el cliente los envía, la API responde 400 (`<campo> is not allowed` o `<campo> cannot be changed`).
+Además, **todas** (menos `profiles`, que sigue a su usuario, y las dos del carrito, que solo tienen `_id`, `createdAt` y `updatedAt`) tienen `_id`, `slug` (menos `images`), `status`, `isActive`, `deletedAt`, `createdAt` y `updatedAt`, que gestiona el servidor: si el cliente los envía, la API responde 400 (`<campo> is not allowed` o `<campo> cannot be changed`).
 
 El detalle de cada campo (tipos, límites, valores por defecto, índices y reglas) está en [`DATABASE.md`](../DATABASE.md).
 
@@ -416,6 +424,8 @@ MongoDB no tiene claves foráneas ni borrado en cascada: un `ref` de Mongoose so
 | `bikes.userId` → `users` (1:N) | usuario activo; no se puede cambiar | **cascada** (con sus fotos) | el usuario tiene que existir |
 | `experiences.guideBikeId` / `departures.guideBikeId` → `bikes` (opcional) | moto activa, pública y del usuario del anfitrión | 409 si guía una experiencia activa o una salida futura | la moto tiene que existir |
 | `revokedtokens.userId` → `users` | la crea el logout | se borra sola (TTL) | — |
+| `carts.userId` → `users` | el del token; uno activo por usuario | se queda (no se ve sin sesión) | — |
+| `cart_items.cartId` → `carts` y `departureId` → `departures` | salida que existe y se puede reservar | salida eliminada: la línea sigue, como no disponible | — |
 
 Todos los campos de referencia tienen índice.
 
@@ -449,7 +459,8 @@ Tampoco salen en público los datos privados: de un anfitrión, `user` trae solo
 - documentos activos que apuntan a un padre inexistente o eliminado;
 - imágenes vivas de un dueño eliminado;
 - usuarios sin perfil, perfiles sin usuario o con un `deletedAt` distinto del de su usuario;
-- anfitriones cuyo usuario ya no tiene el rol `host`.
+- anfitriones cuyo usuario ya no tiene el rol `host`;
+- líneas del carrito cuyo carrito o cuya salida ya no existen (con `--fix` se borran: el carrito no tiene papelera).
 
 Sale con código 1 si encuentra algo, así que sirve en un CI. Con `-- --fix` repara lo que se puede reparar solo, **sin borrar nada físicamente**: desactiva al hijo, manda la imagen a la papelera con su dueño o alinea el perfil con su usuario. El anfitrión sin rol `host` lo tiene que decidir una persona: solo se informa.
 
@@ -506,6 +517,16 @@ El registro, el login, el logout, la renovación de la sesión y el cambio de co
 | PATCH | `/api/profile/me` | Editar `name`, `email` y `profile` | 200 |
 | GET | `/api/profile/:userId` | Usuario con su perfil (el propio usuario o el admin) | 200 |
 | PATCH | `/api/profile/:userId` | Editar un usuario y su perfil (el propio usuario o el admin) | 200 |
+
+Carrito (siempre con sesión, y siempre el de quien la tiene; ver [El carrito](#el-carrito)):
+
+| Método | Ruta | Descripción | Éxito |
+|--------|------|-------------|-------|
+| GET | `/api/cart` | Mi carrito, recalculado. Si no tengo, uno vacío (sin crearlo) | 200 |
+| POST | `/api/cart/items` | Añadir plazas de una salida: `{ departureId, quantity }` (sin `quantity`, una) | 201 |
+| PATCH | `/api/cart/items/:itemId` | Cambiar las plazas de una línea: `{ quantity }` | 200 |
+| DELETE | `/api/cart/items/:itemId` | Quitar una línea | 200 |
+| DELETE | `/api/cart` | Vaciar el carrito | 200 |
 
 El `PATCH /:id` no acepta `status`: activar y desactivar solo se hace con `PATCH /:id/active`. Eliminar no es un estado: lo marca `deletedAt`.
 
@@ -681,6 +702,91 @@ Lo pesado lo hace MongoDB, no Node:
 - **Los carruseles**: los recuentos salen de un `$group` (`experienceRepository.countFacets`). A Node llega un número por categoría, anfitrión o ubicación, no las experiencias.
 - **La búsqueda**: usa el índice de texto (`$text`). El test lo comprueba con `explain()`: `TEXT_MATCH` sobre un `IXSCAN`, nunca `COLLSCAN`.
 
+## El carrito
+
+Cada cliente con sesión tiene un carrito con las salidas que quiere reservar. Sin sesión no hay carrito: los cinco endpoints de `/api/cart` responden 401, y siempre se trabaja con el carrito de quien tiene la sesión (no hay `:userId` en la ruta). El carrito **no aparta plazas**: solo las reservas tocarán `seatsBooked`. Por eso el precio y las plazas libres se vuelven a mirar cada vez que se lee.
+
+En Routly se compran plazas en salidas guiadas, así que el carrito encaja así:
+
+| En un carrito | En Routly |
+|---|---|
+| El producto | La experiencia (`experienceId`) |
+| La variante (`id_variant`) | La salida (`departureId`), con su SKU, fecha y precio |
+| La cantidad | Las plazas (`quantity`) |
+| El precio | El precio por persona de la salida, copiado al añadirla (`price`) |
+| El stock | Las plazas libres de la salida (`seatsLeftOf`, las mismas que enseña la tienda) |
+
+### Las piezas
+
+Sigue las mismas capas que el resto: `routes/cart.routes.js` → `controllers/cart.controller.js` → `services/cart.service.js` → `repositories/cart.repository.js` y `cartItem.repository.js` → `models/cart.model.js` y `cartItem.model.js`. Las reglas están solo en el service:
+
+| Función | Qué hace |
+|---|---|
+| `available(departure, quantity)` | Si se pueden pedir esas plazas ahora: la salida existe, se ve en la tienda, está programada, no ha empezado y tiene plazas libres. Devuelve el motivo si no |
+| `stock(departure)` | Las plazas libres de la salida |
+| `totals(items)` y `totalItems(items)` | El total en euros y las plazas, solo de las líneas que cuentan. Se suma en céntimos, sin errores de coma flotante |
+| `recalculate(cart)` | Vuelve a mirar cada línea con su salida de ahora, le pone un estado y guarda los totales en el carrito |
+| `find(user)` | El carrito del usuario ya recalculado; si no tiene, uno vacío sin crearlo |
+| `addItem`, `updateItem`, `removeItem`, `clear` | Los cambios. Cada uno devuelve el carrito entero recalculado, así el cliente solo sustituye lo que tenía |
+
+### Reglas
+
+- **Un carrito activo por usuario**, con un índice único parcial (`userId` con `status: "active"`). Se crea al añadir la primera salida; si dos peticiones lo crean a la vez, la segunda choca con el índice y lee el que ya existe.
+- **Una línea por salida** (índice único `cartId` + `departureId`): añadir la misma salida otra vez suma plazas.
+- **Límites** (`CART_LIMITS`): como mucho 10 plazas de una misma salida (también al sumar) y 20 salidas distintas.
+- **El precio y los totales los pone la API.** Un `price`, `total` o `totalItems` en el body es un 400 (`is not allowed`).
+- **Vaciar borra las líneas** de verdad: un carrito no tiene papelera. El carrito se queda, vacío, para la próxima vez.
+- **Las líneas no se borran solas.** Si su salida cambia, el cliente lo ve en el estado de la línea y decide.
+
+### El estado de cada línea
+
+Al leer el carrito, `recalculate` le pone a cada línea un `status` (no se guarda):
+
+| `status` | Cuándo | ¿Cuenta en el total? |
+|---|---|---|
+| `ok` | Se puede comprar tal cual | Sí |
+| `price_changed` | La salida ha cambiado de precio desde que se añadió. La línea pasa al precio nuevo y trae `previousPrice` esta vez | Sí |
+| `not_enough_seats` | Pide más plazas de las que quedan libres (`stock` dice cuántas) | No |
+| `unavailable` | La salida ya no se puede reservar: cancelada, pasada, oculta o eliminada | No |
+
+Cada línea trae también su `subtotal`, su `stock` y lo justo de su salida (`slug`, `sku`, fechas) y de su experiencia (`slug`, `title`, portada y anfitrión) para pintarla sin otra petición:
+
+```json
+{
+  "data": {
+    "_id": "…",
+    "items": [
+      {
+        "_id": "…", "departureId": "…", "experienceId": "…",
+        "quantity": 2, "price": 120, "subtotal": 240, "stock": 6, "status": "ok",
+        "departure": { "slug": "pirineo-en-moto-2026-12-13-…", "sku": "RTL-DEP-261108-7QX2M", "startAt": "…", "endAt": "…" },
+        "experience": { "slug": "pirineo-en-moto-…", "title": "Pirineo en moto", "coverImage": { "url": "…" }, "hostName": "Ana Rutas" }
+      }
+    ],
+    "totalItems": 2,
+    "total": 240,
+    "currency": "EUR",
+    "updatedAt": "…"
+  }
+}
+```
+
+### Errores del carrito
+
+Llevan un `code` para que la web los distinga sin leer el mensaje:
+
+| `code` | Código | Cuándo |
+|---|---|---|
+| `DEPARTURE_NOT_FOUND` | 404 | La salida que se añade no existe |
+| `DEPARTURE_NOT_AVAILABLE` | 409 | La salida no se puede reservar (cancelada, pasada u oculta) |
+| `NOT_ENOUGH_SEATS` | 409 | No quedan tantas plazas. `details` dice cuántas: `only 2 seats left` |
+| `CART_FULL` | 409 | Ya hay 20 salidas distintas en el carrito |
+| `CART_ITEM_NOT_FOUND` | 404 | La línea no está en mi carrito (la de otro usuario tampoco: no se confirma que exista) |
+
+Más de 10 plazas de una salida, también al sumar, es un 400 de validación en `quantity`.
+
+En la gateway, `/api/cart` está en su tabla de rutas protegidas (`api cart`): el token se comprueba en la puerta.
+
 ## Activo / inactivo frente a eliminado
 
 Son dos cosas distintas y se gestionan con operaciones independientes, en todas las colecciones:
@@ -821,7 +927,7 @@ Todas las respuestas de error tienen el mismo formato:
 }
 ```
 
-`details` solo aparece en errores de validación (de Zod, de Mongoose o de una referencia), y `code` en algunos 401 (`TOKEN_EXPIRED`, `TOKEN_INVALID`).
+`details` solo aparece en errores de validación (de Zod, de Mongoose o de una referencia) y en `NOT_ENOUGH_SEATS`, y `code` en algunos 401 (`TOKEN_EXPIRED`, `TOKEN_INVALID`) y en los errores del carrito (ver [El carrito](#el-carrito)).
 
 | Caso | Código |
 |------|--------|
@@ -921,7 +1027,7 @@ El panel no guarda el token: vive en una cookie que el JavaScript de la página 
 |---|---|
 | `admin` | Todo el panel y cualquier recurso |
 | `host` | Lo de un rider, y gestionar **sus** experiencias, sus salidas, sus imágenes y su perfil de anfitrión |
-| `rider` | Su cuenta, su perfil y su foto (las reservas llegarán más adelante) |
+| `rider` | Su cuenta, su perfil, su foto y su carrito (las reservas llegarán más adelante) |
 
 | Endpoint | Anónimo | rider | host | admin |
 |---|---|---|---|---|
@@ -936,6 +1042,7 @@ El panel no guarda el token: vive en una cookie que el JavaScript de la página 
 | Todo `/api/users` y `/api/roles`, también leer | 401 | 403 | 403 | ✔ |
 | `/api/profile/me*` | 401 | ✔ | ✔ | ✔ |
 | `/api/profile/:userId` | 401 | solo el suyo | solo el suyo | ✔ |
+| `/api/cart*` | 401 | el suyo | el suyo | el suyo |
 
 "Las suyas" sigue la cadena de propiedad: `Host.userId` → `Experience.hostId` → `Departure.experienceId`. Un anfitrión no puede crear una experiencia en el perfil de otro, ni pasarle la suya. Si el recurso no existe, 404; si existe pero no es suyo, 403.
 
