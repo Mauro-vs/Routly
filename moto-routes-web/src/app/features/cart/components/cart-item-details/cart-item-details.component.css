@@ -1,0 +1,147 @@
+:host {
+  display: block;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+/* Una salida que ya no se puede reservar: se ve, atenuada, hasta que la quiten */
+.line.is-off .photo,
+.line.is-off .info > :not(.note) {
+  opacity: 0.55;
+}
+
+.photo {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.info {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h3 a:hover {
+  text-decoration: underline;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+}
+
+.each {
+  color: var(--color-text-muted);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-warning);
+  font-weight: 650;
+}
+
+.note ui-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.actions {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.stepper output {
+  min-width: 9ch;
+  text-align: center;
+  font-weight: 700;
+}
+
+.subtotal {
+  font-size: 20px;
+  font-weight: 850;
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .line {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    justify-items: start;
+  }
+
+  .subtotal {
+    justify-self: end;
+  }
+}

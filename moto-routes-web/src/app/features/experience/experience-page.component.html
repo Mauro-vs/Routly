@@ -102,13 +102,31 @@
             <div class="cta">
               @if (store.selected(); as selected) {
                 <p class="summary num">{{ shortDate(selected.startAt) }} · {{ plural(selected.seatsLeft, 'plaza libre', 'plazas libres') }} · {{ price(selected.price) }} por persona</p>
+                @if (maxQuantity() > 0) {
+                  <label class="field seats">
+                    <span>Plazas</span>
+                    <select #seats [value]="quantity()" (change)="quantity.set(+seats.value)">
+                      @for (option of quantityOptions(); track option) {
+                        <option [value]="option">{{ option }}</option>
+                      }
+                    </select>
+                    <strong class="num">{{ price(selected.price * quantity()) }}</strong>
+                  </label>
+                }
               } @else {
-                <p class="summary muted">Elige una fecha para reservar.</p>
+                <p class="summary muted">Elige una fecha para añadirla al carrito.</p>
               }
-              <button type="button" class="btn-primary reserve" [disabled]="!booking.available || !store.selected()" aria-describedby="reserva-motivo">
-                Reservar
+              <button type="button" class="btn-primary reserve" [disabled]="!store.selected() || maxQuantity() === 0 || cart.adding()" (click)="addToCart()">
+                <ui-icon name="shopping-cart" /> Añadir al carrito
               </button>
-              <p id="reserva-motivo" class="reason">{{ unavailable }}</p>
+              @if (added() === false) {
+                <p class="form-error" role="alert">{{ cart.error() }}</p>
+              }
+              <p class="reason" role="status">
+                @if (added() === true) {
+                  Añadido a tu carrito. <a routerLink="/carrito">Ver carrito</a>
+                }
+              </p>
             </div>
           } @else {
             <p class="no-dates">Aún no hay salidas programadas para esta experiencia. Vuelve pronto o mira otras salidas de {{ experience.host?.name ?? 'su anfitrión' }}.</p>
@@ -125,7 +143,7 @@
                 desde <strong>{{ price(experience.priceFrom ?? 0) }}</strong>
               }
             </p>
-            <a class="btn-primary" href="#salidas-titulo" tabindex="-1">{{ store.selected() ? 'Ver la reserva' : 'Elegir fecha' }}</a>
+            <a class="btn-primary" href="#salidas-titulo" tabindex="-1">{{ store.selected() ? 'Añadir al carrito' : 'Elegir fecha' }}</a>
           </div>
         }
       </div>

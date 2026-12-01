@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ChatStore } from '../../layout/ai-chat/chat.store';
-import { BOOKING_UNAVAILABLE, BookingService } from '../../core/booking/booking.service';
+import { LOGIN_PATH } from '../../core/auth/auth.service';
+import { AuthStore } from '../../core/auth/auth.store';
+import { CART_LIMITS } from '../../core/cart/cart.models';
+import { CartStore } from '../../core/cart/cart.store';
 import { PageMetaStrategy } from '../../core/services/page-meta.strategy';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { sceneFor } from '../../shared/ui/photo/landscape';
@@ -34,8 +37,8 @@ const LANGUAGES: Record<string, string> = {
 
 /**
  * El detalle de una experiencia (modo Operate): entender qué carretera es, con quién y cuándo, y
- * elegir una salida. La salida elegida va en la URL (?salida=) y el botón "Reservar" queda listo
- * para la fase de reservas (BookingService).
+ * elegir una salida. La salida elegida va en la URL (?salida=) y "Añadir al carrito" guarda sus
+ * plazas en el carrito (CartStore; sin sesión, lleva a entrar y vuelve aquí).
  * Contrato de dirección: .impeccable/surfaces/moto-routes-web-src-app-features-experience.md
  */
 @Component({
@@ -64,7 +67,8 @@ export class ExperiencePageComponent {
   readonly slug = input.required<string>();
 
   protected readonly store = inject(ExperienceStore);
-  protected readonly booking = inject(BookingService);
+  protected readonly cart = inject(CartStore);
+  private readonly auth = inject(AuthStore);
   private readonly meta = inject(PageMetaStrategy);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -73,7 +77,13 @@ export class ExperiencePageComponent {
   private readonly cameFromSite = !!this.router.getCurrentNavigation()?.previousNavigation;
 
   protected readonly experience = this.store.experience;
-  protected readonly unavailable = BOOKING_UNAVAILABLE;
+  /** Las plazas que se van a añadir de la salida elegida */
+  protected readonly quantity = signal(1);
+  /** Hasta cuántas: las libres de esa salida y el tope del carrito */
+  protected readonly maxQuantity = computed(() => Math.min(this.store.selected()?.seatsLeft ?? 0, CART_LIMITS.quantityMax));
+  protected readonly quantityOptions = computed(() => Array.from({ length: this.maxQuantity() }, (_, index) => index + 1));
+  /** Lo que ha pasado al añadir: añadida (con enlace al carrito), el motivo si falla, o nada */
+  protected readonly added = signal<boolean | null>(null);
   protected readonly price = formatPrice;
   protected readonly hours = formatHours;
   protected readonly shortDate = formatShortDate;
@@ -91,6 +101,15 @@ export class ExperiencePageComponent {
     });
     inject(DestroyRef).onDestroy(() => chat.setContext(null));
 
+    // Otra salida: una plaza y sin el aviso de la anterior
+    effect(() => {
+      this.store.selected();
+      untracked(() => {
+        this.quantity.set(1);
+        this.added.set(null);
+      });
+    });
+
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => this.store.setSelectedSlug(params.get(DEPARTURE_PARAM)));
@@ -103,6 +122,17 @@ export class ExperiencePageComponent {
       const description = experience.description?.slice(0, 155) ?? `Salida guiada en moto con ${experience.host?.name ?? 'Routly'}.`;
       this.meta.set(experience.title, description);
     });
+  }
+
+  /** Añade las plazas elegidas al carrito. Sin sesión, a entrar con la vuelta a esta misma página. */
+  protected async addToCart(): Promise<void> {
+    const departure = this.store.selected();
+    if (!departure) return;
+    if (!this.auth.isLoggedIn()) {
+      void this.router.navigate([LOGIN_PATH], { queryParams: { volver: this.router.url } });
+      return;
+    }
+    this.added.set(await this.cart.add({ departureId: departure._id, quantity: this.quantity() }));
   }
 
   protected language(code: string): string {

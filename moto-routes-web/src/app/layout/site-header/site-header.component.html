@@ -5,6 +5,12 @@
     <a routerLink="/experiencias" routerLinkActive="is-active" ariaCurrentWhenActive="page">Experiencias</a>
   </nav>
   @if (auth.isLoggedIn()) {
+    <a class="cart" routerLink="/carrito" routerLinkActive="is-active" ariaCurrentWhenActive="page" [attr.aria-label]="cartLabel()">
+      <ui-icon name="shopping-cart" />
+      @if (cart.totalItems() > 0) {
+        <span class="badge num" aria-hidden="true">{{ cart.totalItems() }}</span>
+      }
+    </a>
     <a class="account" routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page" aria-label="Mi cuenta">
       <ui-icon name="user-circle" /><span>{{ auth.firstName() }}</span>
     </a>

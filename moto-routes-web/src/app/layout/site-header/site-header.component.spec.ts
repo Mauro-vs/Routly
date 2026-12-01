@@ -1,8 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../core/auth/auth.store';
+import { cart, cartItem } from '../../core/cart/testing/cart.fixtures';
 import { ThemeService } from '../../core/services/theme.service';
 import { SiteHeaderComponent } from './site-header.component';
 
@@ -10,7 +13,7 @@ describe('SiteHeaderComponent', () => {
   function render(overlay = false) {
     TestBed.configureTestingModule({
       imports: [SiteHeaderComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [provideZonelessChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(SiteHeaderComponent);
     fixture.componentRef.setInput('overlay', overlay);
@@ -40,6 +43,26 @@ describe('SiteHeaderComponent', () => {
     expect(account.getAttribute('href')).toBe('/mi-cuenta');
     expect(account.textContent?.trim()).toBe('Lucía');
     expect(account.getAttribute('aria-label')).toBe('Mi cuenta');
+  });
+
+  it('con sesión, el carrito con sus plazas en la insignia; sin plazas, sin insignia', async () => {
+    const fixture = render();
+    TestBed.inject(AuthStore).setUser({ id: 'u1', name: 'Lucía Pérez', email: 'l@routly.dev', role: 'rider' });
+    fixture.detectChanges();
+    const link = (): HTMLAnchorElement => fixture.nativeElement.querySelector('a.cart');
+    expect(link().getAttribute('href')).toBe('/carrito');
+    expect(link().querySelector('.badge')).toBeNull();
+    expect(link().getAttribute('aria-label')).toBe('Carrito, vacío');
+
+    TestBed.inject(HttpTestingController).expectOne('/api/cart').flush({ data: cart([cartItem('a', { quantity: 3, subtotal: 360 })]) });
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(link().querySelector('.badge')?.textContent?.trim()).toBe('3');
+    expect(link().getAttribute('aria-label')).toBe('Carrito, 3 plazas');
+  });
+
+  it('sin sesión no hay carrito', () => {
+    expect(render().nativeElement.querySelector('a.cart')).toBeNull();
   });
 
   it('el botón de tema dice a qué tema cambia y lo cambia', () => {

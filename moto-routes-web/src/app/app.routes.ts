@@ -6,8 +6,8 @@ import { authGuard, guestGuard } from './core/auth/auth.guards';
  * Las pantallas de la web pública, cada una en su trozo (carga diferida). Las URL y sus
  * parámetros van en español: /experiencias?categoria=&anfitrion=&ubicacion=&buscar=&pagina=&orden=
  *
- * La cuenta del cliente: /entrar y /registro solo sin sesión (guestGuard), /mi-cuenta solo con
- * ella (authGuard). Las dos primeras aceptan ?volver= para volver a donde iba.
+ * La cuenta del cliente: /entrar y /registro solo sin sesión (guestGuard), /mi-cuenta y /carrito
+ * solo con ella (authGuard). Las dos primeras aceptan ?volver= para volver a donde iba.
  */
 export const routes: Routes = [
   {
@@ -53,6 +53,12 @@ export const routes: Routes = [
     title: 'Mi cuenta',
     canActivate: [authGuard],
     loadComponent: () => import('./features/account/account-page/account-page.component').then((m) => m.AccountPageComponent),
+  },
+  {
+    path: 'carrito',
+    title: 'Tu carrito',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/cart/cart-page/cart-page.component').then((m) => m.CartPageComponent),
   },
   {
     path: '**',

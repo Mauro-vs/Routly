@@ -251,6 +251,16 @@ dd {
   background: var(--color-surface-2);
 }
 
+/* Cuántas plazas añadir y lo que cuestan (el select, de forms.css) */
+.seats {
+  display: flex;
+  align-items: center;
+}
+
+.seats strong {
+  margin-left: auto;
+}
+
 .reason,
 .no-dates {
   font-size: var(--text-sm);

@@ -1,0 +1,51 @@
+<section class="on-band head">
+  <div class="wrap">
+    <h1>Tu carrito</h1>
+    @if (!store.isEmpty()) {
+      <p class="sub num">{{ subtitle() }}</p>
+    }
+  </div>
+</section>
+
+<div class="wrap body" [attr.aria-busy]="store.loading()">
+  @if (store.status() === 'error') {
+    <div class="state" role="alert">
+      <p>{{ store.error() }}</p>
+      <button type="button" class="btn-primary" (click)="store.load()"><ui-icon name="arrows-clockwise" /> Reintentar</button>
+    </div>
+  } @else if (store.loading() && store.isEmpty()) {
+    <ui-skeleton height="140px" radius="var(--radius-lg)" />
+    <ui-skeleton height="140px" radius="var(--radius-lg)" />
+  } @else if (store.isEmpty()) {
+    <div class="state">
+      <ui-icon class="big" name="shopping-cart" />
+      <p>Tu carrito está vacío. Elige una salida en una experiencia y añádela.</p>
+      <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+    </div>
+  } @else {
+    @if (store.error(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+    <app-cart-layout
+      [totalItems]="store.totalItems()"
+      [total]="store.total()"
+      [canCheckout]="store.canCheckout()"
+      [hasWarnings]="store.hasWarnings()"
+      [checkoutAvailable]="booking.available"
+      [checkoutReason]="checkoutReason"
+      [clearing]="store.clearing()"
+      (clear)="clear()"
+    >
+      @for (item of store.items(); track item._id) {
+        <app-cart-item-details
+          [item]="item"
+          [pending]="store.pendingItemId() === item._id"
+          (quantityChange)="store.setQuantity(item._id, $event)"
+          (remove)="store.remove(item._id)"
+        />
+      }
+    </app-cart-layout>
+  }
+</div>
+
+<ui-confirm-dialog title="¿Vaciar el carrito?" message="Se quitarán todas las salidas." confirmLabel="Vaciar" [danger]="true" />

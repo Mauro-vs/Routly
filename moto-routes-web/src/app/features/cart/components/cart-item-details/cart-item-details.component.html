@@ -1,0 +1,47 @@
+@let line = item();
+<article class="line" [class.is-off]="unavailable()" [attr.aria-busy]="pending()">
+  <ui-photo class="photo" [src]="line.experience?.coverImage?.url ?? null" [seed]="line.experience?.slug ?? 'routly'" />
+
+  <div class="info">
+    <h3>
+      @if (line.experience && !unavailable()) {
+        <a [routerLink]="['/experiencias', line.experience.slug]" [queryParams]="departureQuery()">{{ line.experience.title }}</a>
+      } @else {
+        {{ line.experience?.title ?? 'Experiencia eliminada' }}
+      }
+    </h3>
+    @if (line.departure; as departure) {
+      <p class="when"><ui-icon name="calendar-blank" /> {{ weekdayDate(departure.startAt) }}, {{ time(departure.startAt) }}</p>
+    }
+    @if (line.experience?.hostName; as host) {
+      <p class="muted">con {{ host }}</p>
+    }
+    <p class="each num">{{ price(line.price) }} por persona</p>
+
+    @switch (line.status) {
+      @case ('price_changed') {
+        <p class="note" role="status"><ui-icon name="warning-circle" /> El precio ha cambiado: antes {{ price(line.previousPrice ?? line.price) }}, ahora {{ price(line.price) }}.</p>
+      }
+      @case ('not_enough_seats') {
+        <p class="note" role="status"><ui-icon name="warning-circle" />
+          {{ line.stock === 0 ? 'Ya no quedan plazas en esta salida.' : 'Solo quedan ' + plural(line.stock, 'plaza libre', 'plazas libres') + ': baja las plazas para poder reservar.' }}
+        </p>
+      }
+      @case ('unavailable') {
+        <p class="note" role="status"><ui-icon name="warning-circle" /> Esta salida ya no se puede reservar. Quítala del carrito.</p>
+      }
+    }
+  </div>
+
+  <div class="actions">
+    <div class="stepper" role="group" [attr.aria-label]="'Plazas de ' + (line.experience?.title ?? 'esta salida')">
+      <button type="button" [disabled]="!canLess()" aria-label="Una plaza menos" (click)="change(-1)"><ui-icon name="minus" /></button>
+      <output class="num" aria-live="polite">{{ plural(line.quantity, 'plaza', 'plazas') }}</output>
+      <button type="button" [disabled]="!canMore()" aria-label="Una plaza más" (click)="change(1)"><ui-icon name="plus" /></button>
+    </div>
+    <p class="subtotal num">{{ price(line.subtotal) }}</p>
+    <button type="button" class="remove" [disabled]="pending()" (click)="remove.emit()">
+      <ui-icon name="trash" /> Quitar
+    </button>
+  </div>
+</article>

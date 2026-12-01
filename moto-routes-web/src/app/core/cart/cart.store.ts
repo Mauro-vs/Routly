@@ -102,9 +102,13 @@ export class CartStore {
   readonly canCheckout = computed(() => !this.isEmpty() && this._cart().items.every(countsInTotal));
 
   constructor() {
-    // Un cliente nuevo (al entrar o al restaurar la sesión): su carrito. Sin sesión: nada
+    // Un cliente nuevo (al entrar o al restaurar la sesión): su carrito. Al cerrarla: se olvida.
+    // Sin cambio de cliente no hace nada (así no aborta una carga que ha pedido la página)
+    let current: string | null = null;
     effect(() => {
       const userId = this.auth.user()?.id ?? null;
+      if (userId === current) return;
+      current = userId;
       untracked(() => (userId ? void this.load() : this.reset()));
     });
     inject(DestroyRef).onDestroy(() => this.controller?.abort());

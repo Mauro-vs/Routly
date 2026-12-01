@@ -6,8 +6,10 @@ import { Title } from '@angular/platform-browser';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { AuthStore } from '../../core/auth/auth.store';
+import { cart, cartItem } from '../../core/cart/testing/cart.fixtures';
 import { ExperiencePageComponent } from './experience-page.component';
-import { DETAIL, flushDetail } from './testing/experience.fixtures';
+import { DEPARTURES, DETAIL, flushDetail } from './testing/experience.fixtures';
 
 describe('ExperiencePageComponent', () => {
   let http: HttpTestingController;
@@ -107,15 +109,60 @@ describe('ExperiencePageComponent', () => {
     expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { salida: 'salida-libre' } }));
   });
 
-  it('con la salida en la URL queda elegida, y Reservar explica por qué aún no se puede', async () => {
+  const addButton = (element: HTMLElement) =>
+    [...element.querySelectorAll('button')].find((button) => text(button).startsWith('Añadir al carrito')) as HTMLButtonElement;
+
+  it('con la salida en la URL queda elegida, con su selector de plazas', async () => {
     const element = await open(`/experiencias/${DETAIL.slug}?salida=salida-libre`);
     const radios = element.querySelectorAll<HTMLInputElement>('input[type="radio"]');
-    const reserve = [...element.querySelectorAll('button')].find((button) => text(button).startsWith('Reservar')) as HTMLButtonElement;
 
     expect(radios[1].checked).toBeTrue();
-    expect(reserve.disabled).toBeTrue();
-    const reason = element.querySelector(`#${reserve.getAttribute('aria-describedby')}`);
-    expect(text(reason)).toContain('Las reservas llegan');
+    expect(addButton(element).disabled).toBeFalse();
+    const options = [...element.querySelectorAll<HTMLOptionElement>('.seats option')].map((option) => option.value);
+    expect(options).toEqual(['1', '2', '3', '4', '5', '6']);
+  });
+
+  it('sin sesión, "Añadir al carrito" lleva a entrar con la vuelta a esta página', async () => {
+    const element = await open(`/experiencias/${DETAIL.slug}?salida=salida-libre`);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    addButton(element).click();
+    expect(navigate).toHaveBeenCalledWith(['/entrar'], { queryParams: { volver: `/experiencias/${DETAIL.slug}?salida=salida-libre` } });
+  });
+
+  it('con sesión, añade las plazas elegidas y avisa con el enlace al carrito', async () => {
+    const element = await open(`/experiencias/${DETAIL.slug}?salida=salida-libre`);
+    TestBed.inject(AuthStore).setUser({ id: 'u1', name: 'Lucía Pérez', email: 'l@routly.dev', role: 'rider' });
+    TestBed.tick();
+    http.expectOne('/api/cart').flush({ data: cart() });
+
+    const select = element.querySelector<HTMLSelectElement>('.seats select')!;
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    addButton(element).click();
+
+    const request = http.expectOne('/api/cart/items');
+    expect(request.request.body).toEqual({ departureId: DEPARTURES[1]._id, quantity: 2 });
+    request.flush({ data: cart([cartItem('a', { quantity: 2, subtotal: 240 })]) }, { status: 201, statusText: 'Created' });
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+    expect(text(element.querySelector('.reason'))).toContain('Añadido a tu carrito');
+    expect(element.querySelector('.reason a')?.getAttribute('href')).toBe('/carrito');
+  });
+
+  it('si no quedan tantas plazas, lo dice', async () => {
+    const element = await open(`/experiencias/${DETAIL.slug}?salida=salida-libre`);
+    TestBed.inject(AuthStore).setUser({ id: 'u1', name: 'Lucía Pérez', email: 'l@routly.dev', role: 'rider' });
+    TestBed.tick();
+    http.expectOne('/api/cart').flush({ data: cart() });
+
+    addButton(element).click();
+    http.expectOne('/api/cart/items').flush(
+      { statusCode: 409, message: 'x', code: 'NOT_ENOUGH_SEATS', details: [{ field: 'quantity', message: 'only 0 seats left' }] },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+    expect(text(element.querySelector('.form-error'))).toBe('Ya no quedan plazas en esa salida.');
   });
 
   it('sin salidas, lo dice', async () => {

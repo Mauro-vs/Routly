@@ -61,6 +61,11 @@ const ICONS = [
   // opiniones
   'camera',
   'images',
+  // El carrito
+  'shopping-cart',
+  'minus',
+  'plus',
+  'trash',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

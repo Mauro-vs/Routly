@@ -16,7 +16,7 @@ import { AuthStore } from './auth.store';
 const AUTH = environment.authUrl;
 
 /** Las rutas que solo ve un cliente con sesión: si la sesión termina estando en ellas, al login. */
-const PRIVATE_PATHS = ['/mi-cuenta'];
+const PRIVATE_PATHS = ['/mi-cuenta', '/carrito'];
 const isPrivate = (url: string): boolean => PRIVATE_PATHS.some((path) => url.startsWith(path));
 export const LOGIN_PATH = '/entrar';
 
