@@ -6,7 +6,7 @@ import { TimeoutError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AiReviewsSummary } from '../../core/ai/ai.models';
-import { toApiError } from '../../core/api/api-error';
+import { errorCode, toApiError } from '../../core/api/api-error';
 import { AI_URL, ApiParams, ApiService, REVIEWS_URL, SHOP_URL } from '../../core/api/api.service';
 import { navigateKeepingScroll } from '../../shared/utils/keep-scroll';
 import { PhotoTooLargeError, UnreadablePhotoError } from './photo-resize';
@@ -99,15 +99,6 @@ export const sameReviewsQuery = (a: ReviewsQuery, b: ReviewsQuery): boolean =>
   a.sort === b.sort && a.stars === b.stars && a.withPhotos === b.withPhotos;
 
 // ---------- Los errores, en español ----------
-
-/** El code que manda la API con el error (REVIEW_ALREADY_EXISTS, OWN_TARGET...), si lo hay. */
-export function errorCode(error: unknown): string | undefined {
-  if (!(error instanceof HttpErrorResponse)) return undefined;
-  const body: unknown = error.error;
-  if (typeof body !== 'object' || body === null) return undefined;
-  const code = (body as Record<string, unknown>)['code'];
-  return typeof code === 'string' ? code : undefined;
-}
 
 const OWN: Record<ReviewTargetType, string> = {
   experience: 'No puedes opinar sobre tus propias experiencias.',

@@ -59,3 +59,12 @@ export function abortError(): DOMException {
 export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
+
+/** El code que manda la API con el error (REVIEW_ALREADY_EXISTS, NOT_ENOUGH_SEATS...), si lo hay. */
+export function errorCode(error: unknown): string | undefined {
+  if (!(error instanceof HttpErrorResponse)) return undefined;
+  const body: unknown = error.error;
+  if (typeof body !== 'object' || body === null) return undefined;
+  const code = (body as Record<string, unknown>)['code'];
+  return typeof code === 'string' ? code : undefined;
+}

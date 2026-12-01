@@ -10,6 +10,8 @@ import { abortError } from './api-error';
 export const SHOP_URL = `${environment.apiUrl}/shop`;
 /** Escribir opiniones (con sesión): /api/reviews */
 export const REVIEWS_URL = `${environment.apiUrl}/reviews`;
+/** El carrito de la sesión (siempre con login): /api/cart */
+export const CART_URL = `${environment.apiUrl}/cart`;
 /** El servidor de IA: /ai */
 export const AI_URL = environment.aiUrl;
 
