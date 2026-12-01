@@ -102,6 +102,21 @@ describe("requiresSession", () => {
     }
   });
 
+  it("el carrito, con cualquier método, también al leerlo", () => {
+    for (const [method, path] of [
+      ["GET", "/api/cart"],
+      ["GET", "/api/cart/"],
+      ["DELETE", "/api/cart"],
+      ["POST", "/api/cart/items"],
+      ["PATCH", "/api/cart/items/6710a1b2c3d4e5f6a7b8c9b1"],
+      ["DELETE", "/api/cart/items/6710a1b2c3d4e5f6a7b8c9b1"],
+    ]) {
+      assert.equal(requiresSession(method, path), true, `${method} ${path}`);
+    }
+    // Otra colección que empieza igual no
+    assert.equal(requiresSession("GET", "/api/cartography"), false);
+  });
+
   it("ni un OPTIONS de CORS", () => {
     assert.equal(requiresSession("OPTIONS", "/api/users"), false);
   });

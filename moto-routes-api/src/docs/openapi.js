@@ -2,6 +2,8 @@ import { z } from "zod";
 import { cookieConfigFrom } from "../config/cookies.js";
 import { uploadsConfigFrom } from "../config/uploads.js";
 import { bikeListQuery, createBikeSchema, updateBikeSchema } from "../schemas/bike.schema.js";
+import { addItemSchema, updateItemSchema } from "../schemas/cart.schema.js";
+import { CART_LIMITS } from "../models/cart.model.js";
 import { categoryListQuery, createCategorySchema, updateCategorySchema } from "../schemas/category.schema.js";
 import {
   createDepartureSchema,
@@ -1338,6 +1340,115 @@ Object.assign(SHOP_PATHS, {
   "/api/shop/hosts/{slug}/reviews/mine": myReviewPath("un anfitrión", hostSlugPath),
 });
 
+// ---------- El carrito: /api/cart ----------
+// Siempre con sesión y siempre el carrito de quien la tiene. Cada operación responde { data } con
+// el carrito entero ya recalculado (precio y plazas libres de ahora)
+
+const CART_TAGS = ["Cart"];
+const cartRef = { $ref: "#/components/schemas/Cart" };
+const itemIdParam = { in: "path", name: "itemId", required: true, schema: { type: "string" }, description: "ID de la línea del carrito (ObjectId)" };
+
+const CART_EXAMPLE = {
+  _id: "6710a1b2c3d4e5f6a7b8c9b0",
+  items: [
+    {
+      _id: "6710a1b2c3d4e5f6a7b8c9b1",
+      departureId: "6710a1b2c3d4e5f6a7b8c950",
+      experienceId: "6710a1b2c3d4e5f6a7b8c940",
+      quantity: 2,
+      price: 89,
+      previousPrice: 79,
+      subtotal: 178,
+      stock: 6,
+      status: "price_changed",
+      departure: { _id: "6710a1b2c3d4e5f6a7b8c950", slug: "tramuntana-al-amanecer-2026-12-13-b8c950", sku: "RTL-DEP-261108-7QX2M", startAt: "2026-12-13T07:00:00.000Z", endAt: "2026-12-13T15:00:00.000Z" },
+      experience: { _id: "6710a1b2c3d4e5f6a7b8c940", slug: "tramuntana-al-amanecer-b8c940", title: "Tramuntana al amanecer", coverImage: null, hostName: "Lucía Rutas" },
+      createdAt: "2026-12-01T10:00:00.000Z",
+    },
+  ],
+  totalItems: 2,
+  total: 178,
+  currency: "EUR",
+  updatedAt: "2026-12-01T10:05:00.000Z",
+};
+
+const cartData = (description) => shopData(description, cartRef, CART_EXAMPLE);
+
+const CART_STATUS_DOCS =
+  "Cada línea lleva status: ok; price_changed (la salida ha cambiado de precio: price es el nuevo y previousPrice el de antes, se avisa una vez); " +
+  "not_enough_seats (pide más plazas que stock, las libres) o unavailable (la salida está cancelada, ya ha empezado, oculta o eliminada). " +
+  "totalItems y total solo cuentan las líneas ok y price_changed.";
+
+const CART_PATHS = {
+  "/api/cart": {
+    get: secured(
+      {
+        summary: "Mi carrito",
+        description: "Recalculado con el precio y las plazas libres de ahora. Si no tengo carrito, uno vacío (_id null) sin crearlo. " + CART_STATUS_DOCS,
+        tags: CART_TAGS,
+        responses: { 200: cartData("Mi carrito") },
+      },
+      "user",
+    ),
+    delete: secured(
+      {
+        summary: "Vaciar mi carrito",
+        description: "Quita todas las líneas. Responde el carrito vacío.",
+        tags: CART_TAGS,
+        responses: { 200: cartData("El carrito vacío") },
+      },
+      "user",
+    ),
+  },
+  "/api/cart/items": {
+    post: secured(
+      {
+        summary: "Añadir plazas de una salida",
+        description:
+          `quantity de 1 a ${CART_LIMITS.quantityMax} (por defecto 1). Si la salida ya está en el carrito, se suman las plazas (como mucho ${CART_LIMITS.quantityMax}). ` +
+          `El precio lo copia la API de la salida: price en el body es un 400. Como mucho ${CART_LIMITS.itemsMax} salidas distintas. ` +
+          "code: DEPARTURE_NOT_FOUND (404), DEPARTURE_NOT_AVAILABLE (409, cancelada, pasada u oculta), NOT_ENOUGH_SEATS (409, con las plazas libres en details) o CART_FULL (409).",
+        tags: CART_TAGS,
+        requestBody: body("AddCartItemInput"),
+        responses: {
+          201: cartData("El carrito con la salida añadida"),
+          400: error("Datos no válidos, o más plazas de las que admite el carrito"),
+          404: error("La salida no existe o está eliminada (DEPARTURE_NOT_FOUND)"),
+          409: error("La salida no se puede reservar, no quedan tantas plazas o el carrito está lleno"),
+        },
+      },
+      "user",
+    ),
+  },
+  "/api/cart/items/{itemId}": {
+    patch: secured(
+      {
+        summary: "Cambiar las plazas de una línea",
+        description: "Comprueba las plazas libres de la salida. Una línea de otro carrito es un 404 (CART_ITEM_NOT_FOUND).",
+        tags: CART_TAGS,
+        parameters: [itemIdParam],
+        requestBody: body("UpdateCartItemInput"),
+        responses: {
+          200: cartData("El carrito actualizado"),
+          400: error("Datos no válidos"),
+          404: error("La línea no está en mi carrito (CART_ITEM_NOT_FOUND)"),
+          409: error("La salida ya no se puede reservar o no quedan tantas plazas"),
+        },
+      },
+      "user",
+    ),
+    delete: secured(
+      {
+        summary: "Quitar una línea",
+        tags: CART_TAGS,
+        parameters: [itemIdParam],
+        responses: { 200: cartData("El carrito sin esa línea"), 400: error("ID inválido"), 404: error("La línea no está en mi carrito (CART_ITEM_NOT_FOUND)") },
+      },
+      "user",
+    ),
+  },
+};
+
 export const apiTags = [
   { name: "Profile", description: "El usuario de la sesión y su perfil. El perfil pertenece al usuario: nace, se elimina y se restaura con él." },
   ...RESOURCES.map(({ tag, description }) => ({ name: tag, ...(description && { description }) })),
@@ -1349,6 +1460,12 @@ export const apiTags = [
       "rating en experiencias, anfitriones y rutas (la de una ruta, de las opiniones de sus experiencias) y experiencesRating en los anfitriones.",
   },
   {
+    name: "Cart",
+    description:
+      "El carrito de la sesión: colecciones carts (uno activo por usuario) y cart_items (una línea por salida, con quantity y price). " +
+      "Se compran plazas de salidas (la variante de una experiencia). El carrito no aparta plazas: el precio y las plazas libres se vuelven a mirar cada vez que se lee.",
+  },
+  {
     name: "Shop",
     description:
       "La tienda pública: el Home (sus tres carruseles), el Shop (las experiencias con filtros y página) y el detalle con sus salidas. " +
@@ -1356,13 +1473,16 @@ export const apiTags = [
   },
 ];
 
-export const apiPaths = Object.assign({}, PROFILE_PATHS, ...RESOURCES.map(crudPaths), REVIEW_PATHS, SHOP_PATHS);
+export const apiPaths = Object.assign({}, PROFILE_PATHS, ...RESOURCES.map(crudPaths), REVIEW_PATHS, CART_PATHS, SHOP_PATHS);
 
 export const apiSchemas = {
   UpdateOwnUserInput: fromZod(updateOwnUserSchema),
   Review: { type: "object", example: { ...REVIEW_EXAMPLE, ...COMMON_FIELDS } },
   CreateReviewInput: fromZod(createReviewSchema),
   UpdateReviewInput: fromZod(updateReviewSchema),
+  Cart: { type: "object", example: CART_EXAMPLE },
+  AddCartItemInput: fromZod(addItemSchema),
+  UpdateCartItemInput: fromZod(updateItemSchema),
   ...Object.fromEntries(
     RESOURCES.flatMap(({ schema, create, update, example }) => [
       [schema, { type: "object", example: { ...example, ...COMMON_FIELDS } }],

@@ -75,6 +75,12 @@ export const departureRepository = {
     return Departure.exists(filter);
   },
 
+  // Los ids de las salidas que cumplen el filtro (sin las eliminadas): el carrito pregunta así
+  // cuáles de las suyas se ven en la tienda
+  findIds(filter) {
+    return Departure.distinct("_id", filter);
+  },
+
   // Las salidas de una experiencia, también las eliminadas: solo lo que hace falta
   // para rehacer su slug
   findAllByExperience(experienceId) {

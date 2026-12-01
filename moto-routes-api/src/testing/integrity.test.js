@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { CartItem } from "../models/cartItem.model.js";
 import { Category } from "../models/category.model.js";
 import { Departure } from "../models/departure.model.js";
 import { Experience } from "../models/experience.model.js";
@@ -377,4 +378,38 @@ test("check:integrity detecta lo escrito por fuera de los services y repara lo q
 
   await Host.updateOne({ _id: host._id }, { deletedAt: new Date() });
   assert.deepEqual(await checkIntegrity(), []);
+});
+
+test("check:integrity borra las líneas del carrito sin carrito o sin salida; una salida eliminada no es un problema", async () => {
+  const { checkIntegrity, fixIntegrity } = await import("../services/integrity.service.js");
+  assert.deepEqual(await checkIntegrity(), []);
+  await api.post("/users", { name: "Con carrito", email: "carrito@example.com", password: TEST_PASSWORD, roleId: data.rider._id });
+  const rider = await api.loginAs("carrito@example.com");
+  const departure = (
+    await api.post("/departures", {
+      experienceId: data.experience._id,
+      startAt: fromNow(20 * DAY),
+      endAt: fromNow(20 * DAY + 60 * 60 * 1000),
+      capacity: 4,
+      price: 60,
+    })
+  ).body;
+  const cart = (await rider.post("/cart/items", { departureId: departure._id })).body.data;
+
+  // Eliminada con soft delete: el carrito la enseña como no disponible, no hay nada que reparar
+  await api.patch(`/departures/${departure._id}/delete`);
+  assert.deepEqual(await checkIntegrity(), []);
+
+  // Escrituras a mano: una línea de un carrito que no existe y otra de una salida que no existe
+  const lost = await CartItem.create({ cartId: "6710a1b2c3d4e5f6a7b8c990", departureId: departure._id, experienceId: data.experience._id, quantity: 1, price: 60 });
+  await Departure.deleteOne({ _id: departure._id }).setOptions(withDeleted);
+  const details = (await checkIntegrity()).map(({ collection, id, detail }) => `${collection} ${id}: ${detail}`);
+  assert.deepEqual(details.sort(), [
+    `cart_items ${cart.items[0]._id}: departureId references a missing Departure`,
+    `cart_items ${lost._id}: cartId references a missing Cart`,
+  ].sort());
+
+  await fixIntegrity(await checkIntegrity());
+  assert.deepEqual(await checkIntegrity(), []);
+  assert.equal(await CartItem.countDocuments(), 0);
 });

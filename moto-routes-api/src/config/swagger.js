@@ -10,8 +10,8 @@ const options = {
       version: "2.0.0",
       description:
         "API REST de Routly, la plataforma de rutas en moto: roles, usuarios, anfitriones, " +
-        "categorías, ubicaciones, rutas, experiencias, salidas, imágenes y opiniones. Todas las " +
-        "colecciones se activan, se desactivan y tienen papelera (soft delete).\n\n" +
+        "categorías, ubicaciones, rutas, experiencias, salidas, imágenes, opiniones y el carrito. Todas las " +
+        "colecciones se activan, se desactivan y tienen papelera (soft delete), salvo el carrito, que se vacía.\n\n" +
         "Autenticación con JWT: el login es del servicio de auth (POST /auth/login, puerto 3002), " +
         "que firma el token con RS256. Se envía en Authorization: Bearer <token> (botón Authorize) " +
         "o en la cookie de sesión del panel. Los endpoints con candado lo piden; " +
@@ -37,9 +37,9 @@ const options = {
             message: { type: "string", example: "Validation failed" },
             code: {
               type: "string",
-              enum: ["TOKEN_EXPIRED", "TOKEN_INVALID", "REVIEW_ALREADY_EXISTS", "OWN_TARGET", "COMMENT_REQUIRED_FOR_LOW_RATING", "INVALID_IMAGE", "PHOTO_TOO_LARGE", "TOO_MANY_PHOTOS"],
+              enum: ["TOKEN_EXPIRED", "TOKEN_INVALID", "REVIEW_ALREADY_EXISTS", "OWN_TARGET", "COMMENT_REQUIRED_FOR_LOW_RATING", "INVALID_IMAGE", "PHOTO_TOO_LARGE", "TOO_MANY_PHOTOS", "DEPARTURE_NOT_FOUND", "DEPARTURE_NOT_AVAILABLE", "NOT_ENOUGH_SEATS", "CART_FULL", "CART_ITEM_NOT_FOUND"],
               description:
-                "Solo en algunos errores: por qué no sirve el token (401) o qué regla de las opiniones no se cumple (400, 403, 409)",
+                "Solo en algunos errores: por qué no sirve el token (401) o qué regla de las opiniones o del carrito no se cumple (400, 403, 404, 409)",
             },
             details: {
               type: "array",

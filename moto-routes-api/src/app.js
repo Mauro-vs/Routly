@@ -8,6 +8,7 @@ import { swaggerSpec } from "./config/swagger.js";
 import { serveUploads } from "./config/uploads.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import bikeRoutes from "./routes/bike.routes.js";
+import cartRoutes from "./routes/cart.routes.js";
 import shopRoutes from "./routes/shop.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import departureRoutes from "./routes/departure.routes.js";
@@ -73,6 +74,8 @@ export function createApp() {
   app.use("/api/bikes", bikeRoutes);
   // Escribir opiniones y moderarlas (las públicas se leen en /api/shop)
   app.use("/api/reviews", reviewRoutes);
+  // El carrito de la sesión: siempre con login
+  app.use("/api/cart", cartRoutes);
   // La tienda pública: el Home, el Shop, el detalle de una experiencia y sus opiniones
   app.use("/api/shop", shopRoutes);
 

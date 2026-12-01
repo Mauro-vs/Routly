@@ -1,4 +1,6 @@
 import { Bike } from "../models/bike.model.js";
+import { Cart } from "../models/cart.model.js";
+import { CartItem } from "../models/cartItem.model.js";
 import { Category } from "../models/category.model.js";
 import { Departure } from "../models/departure.model.js";
 import { Experience } from "../models/experience.model.js";
@@ -21,7 +23,8 @@ import { ratingService } from "./rating.service.js";
  * MongoDB no tiene claves foráneas: la integridad la mantienen los services. Esto la verifica
  * desde fuera, por si algo se escribió sin pasar por ellos (un script, una edición a mano, un
  * proceso cortado a medias). Es una herramienta de mantenimiento, como el seed: lee y repara
- * directamente con los modelos, sin el filtro de eliminados. Nunca borra nada físicamente.
+ * directamente con los modelos, sin el filtro de eliminados. Nunca borra nada físicamente, salvo
+ * las líneas del carrito huérfanas (el carrito no tiene papelera).
  */
 
 const ALL = { withDeleted: true };
@@ -156,6 +159,24 @@ export async function checkIntegrity() {
       problem(`${kind}s`, id, `${field} is ${was} but its reviews give ${expected.average} (${expected.count})`,
         () => ratingService[`recalculate${kind[0].toUpperCase()}${kind.slice(1)}`](id))
     );
+  }
+
+  // 6. Líneas del carrito huérfanas: su carrito o su salida ya no existen → se borran (el carrito
+  //    no tiene papelera). Una salida eliminada con soft delete no es un problema: el carrito la
+  //    enseña como no disponible
+  const items = await CartItem.find({}).lean();
+  const [carts, departures] = await Promise.all([
+    parentsById(Cart, items.map((item) => item.cartId)),
+    parentsById(Departure, items.map((item) => item.departureId)),
+  ]);
+  for (const item of items) {
+    const detail = !carts.has(String(item.cartId))
+      ? "cartId references a missing Cart"
+      : !departures.has(String(item.departureId))
+        ? "departureId references a missing Departure"
+        : null;
+    if (!detail) continue;
+    problems.push(problem("cart_items", item._id, detail, () => CartItem.deleteOne({ _id: item._id })));
   }
 
   return problems;
