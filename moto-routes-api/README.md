@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/OpenAPI-3-1b7a4e?style=flat-square&labelColor=0c2419&logo=swagger&logoColor=c6f04d" alt="OpenAPI 3">
 </p>
 
-API REST de Routly. Gestiona diez colecciones relacionadas entre sí: roles, usuarios, anfitriones, categorías, ubicaciones, rutas, experiencias, salidas, imágenes y motos (el garaje de cada usuario). Todas se crean, se consultan (también por slug), se editan, se activan o desactivan, se eliminan con borrado lógico y se restauran. Además, cada cliente con sesión tiene su [carrito](#el-carrito) (`/api/cart`), en otras dos colecciones: `carts` y `cart_items`.
+API REST de Routly. Gestiona diez colecciones relacionadas entre sí: roles, usuarios, anfitriones, categorías, ubicaciones, rutas, experiencias, salidas, imágenes y motos (el garaje de cada usuario). Todas se crean, se consultan (también por slug), se editan, se activan o desactivan, se eliminan con borrado lógico y se restauran. Además, cada cliente con sesión tiene su [carrito](#el-carrito) (`/api/cart`), en otras dos colecciones: `carts` y `cart_items`, coherente con peticiones a la vez (transacciones y bloqueo) e idempotente al añadir (`idempotency_keys`).
 
 Forma parte del monorepo de Routly. La visión general del proyecto está en el [README de la raíz](../README.md), el diseño campo a campo de la base de datos en [`DATABASE.md`](../DATABASE.md) y el panel que consume esta API en [`moto-routes-dashboard`](../moto-routes-dashboard/README.md).
 
@@ -135,7 +135,8 @@ En desarrollo, `nodemon` vigila la carpeta `src/` y el archivo `.env`, y reinici
 | `src/testing/docs.test.js` | Que cada operación de Swagger con candado pide token y las demás no, los mensajes documentados y que cada listado documenta justo los query params que acepta |
 | `src/testing/public.test.js` | Lo que usa la tienda en `/api/experiences` y `/api/departures`: los filtros de experiencias por su ruta y por sus salidas, `priceFrom` y `nextDepartureAt`, sus órdenes, las fotos de categorías y ubicaciones, el anfitrión del detalle, `seatsLeft`, los índices con `explain()` y el número de consultas |
 | `src/testing/shop.test.js` | La tienda (`/api/shop`): los carruseles (solo lo que tiene experiencias, con cuántas), el Shop en `{ data, pagination }` con sus filtros por slug, la búsqueda con el índice de texto y por relevancia, el orden por precio con un filtro por slug, un slug que no existe, los 400, la misma vista con sesión de admin, el detalle con su galería, las salidas reservables, una salida completa y el número de consultas |
-| `src/testing/cart.test.js` | El carrito: los cinco endpoints sin sesión (401), el carrito vacío sin crearlo, añadir (el precio de la salida, sumar la misma salida, el tope de plazas), `NOT_ENOUGH_SEATS`, `DEPARTURE_NOT_AVAILABLE`, `DEPARTURE_NOT_FOUND` y `CART_FULL`, recalcular (precio nuevo, salida cancelada, llena o eliminada), `totals` y `totalItems` sin errores de coma flotante, la línea de otro usuario (404) y dos `POST` a la vez sin dos carritos |
+| `src/testing/cart.test.js` | El carrito: los cinco endpoints sin sesión (401), el carrito vacío sin crearlo, añadir (el precio de la salida, sumar la misma salida, el tope de plazas), `NOT_ENOUGH_SEATS`, `DEPARTURE_NOT_AVAILABLE`, `DEPARTURE_NOT_FOUND` y `CART_FULL`, recalcular (precio nuevo, salida cancelada, llena o eliminada), `totals` y `totalItems` sin errores de coma flotante, la línea de otro usuario (404) y dos `POST` a la vez sin dos carritos. Peticiones a la vez: 11 `POST` de la misma salida (10 entran, la 11.ª pasa del tope), 25 salidas a la vez (20 líneas y 5 `CART_FULL`), `POST` y `PATCH` a la vez, una transacción que falla no deja nada y dos usuarios no se bloquean |
+| `src/testing/idempotency.test.js` | La `Idempotency-Key` de `POST /api/cart/items`: la misma clave dos veces suma una vez y repite la respuesta (`Idempotent-Replayed`), sin clave o con claves distintas suma cada vez, la misma clave con otro body (422), la misma clave 5 veces a la vez (una sola suma), la de otro usuario es otra, una petición que falla suelta la clave, retomar una clave de una petición muerta (y 409 si sigue viva), una clave que no es un UUID (400) y los índices único y TTL |
 | `src/testing/slug.test.js` | Slug con sufijo del `_id`, que sigue al nombre, el de las salidas al renombrar su experiencia (también las eliminadas) y que no se puede cambiar a mano |
 | `src/testing/departure.test.js` | SKU inmutable y buscable en minúsculas, fechas ISO, salida en el futuro, plazas entre el mínimo y el máximo, dos salidas a la misma hora, estados y precio |
 | `src/testing/soft-delete.test.js` | Eliminar conserva el estado, listados y papelera, restaurar como estaba, cascada de imágenes, dependientes, referencias eliminadas, duplicados en la papelera y roles base |
@@ -290,6 +291,7 @@ src/
 │   ├── <recurso>.model.js         Uno por colección: role, user, profile, host, category,
 │   │                              location, route, experience, departure, image, bike. Exporta sus límites
 │   ├── cart.model.js              El carrito (carts) y CART_LIMITS; cartItem.model.js, sus líneas (cart_items)
+│   ├── idempotencyKey.model.js    Las Idempotency-Key ya usadas (idempotency_keys, TTL 24 h)
 │   ├── imageOwners.js             Colecciones que pueden tener imágenes
 │   ├── status.js                  Estados comunes
 │   ├── textIndex.js               Opciones del índice de texto de cada colección (?q=)
@@ -317,12 +319,14 @@ src/
 │   ├── authenticate.js            JWT RS256 → req.user (401, o 503 si auth no responde)
 │   ├── authorize.js               Roles (authorizeRoles, isAdmin) y propiedad (authorizeOwnership)
 │   ├── validate.js                Aplica los esquemas de Zod (params, query y body)
-│   └── errorHandler.js            404 y formato común de errores
+│   ├── idempotency.js             La cabecera Idempotency-Key de POST /api/cart/items
+│   └── errorHandler.js            404 y formato común de errores (y suelta la Idempotency-Key si falla)
 ├── docs/openapi.js                Documentación de todos los endpoints
 ├── utils/
 │   ├── errors.js                  notFound, conflict, badRequest, fieldError, unauthorized, forbidden
 │   ├── listQuery.js               Query params de los listados: filtro, orden y página (defineListQuery)
 │   ├── jwt.js                     createToken y verifyToken
+│   ├── transaction.js             withTransaction: una transacción de MongoDB (el carrito)
 │   ├── passwd.js                  Hash de contraseñas con Argon2id
 │   ├── access.js                  Reglas de ABAC (funciones puras)
 │   ├── *.test.js                  Tests unitarios de sku, jwt, passwd y access
@@ -365,6 +369,7 @@ erDiagram
     users ||--o| carts : "userId"
     carts ||--o{ cart_items : "cartId"
     departures ||--o{ cart_items : "departureId"
+    users ||--o{ idempotency_keys : "userId"
 ```
 
 | Colección | Campos propios | Relaciones (`ref`) | Al leer trae (`populate`) |
@@ -383,8 +388,9 @@ erDiagram
 | `bikes` | `brand`, `model`, `version`, `type`, `year`, `cc`, `hp`, `torque`, `weight`, `seatHeight`, `km`, `color`, `nickname`, `license` (calculado), `modifications`, `isPrimary`, `isPublic` | `userId` → `users` (el garaje de cada usuario) | `user`, `coverImage` |
 | `carts` | `status` (`active` u `ordered`), `totalItems`, `total`, `currency` | `userId` → `users` (un carrito activo por usuario) | (se lee con sus líneas, en `/api/cart`) |
 | `cart_items` | `quantity` (plazas), `price` (euros por persona, copiado de la salida) | `cartId` → `carts`, `departureId` → `departures` (la variante), `experienceId` → `experiences` | `departure`, `experience` |
+| `idempotency_keys` | `key` (la cabecera `Idempotency-Key`), `method`, `path`, `requestHash`, `state` (`processing` o `completed`), `lockedUntil`, `responseStatus`, `responseBody`, `expiresAt` (índice TTL: se borra sola a las 24 h) | `userId` → `users` (única por usuario y clave) | (interna: ver [Peticiones a la vez e idempotencia](#peticiones-a-la-vez-e-idempotencia)) |
 
-Además, **todas** (menos `profiles`, que sigue a su usuario, y las dos del carrito, que solo tienen `_id`, `createdAt` y `updatedAt`) tienen `_id`, `slug` (menos `images`), `status`, `isActive`, `deletedAt`, `createdAt` y `updatedAt`, que gestiona el servidor: si el cliente los envía, la API responde 400 (`<campo> is not allowed` o `<campo> cannot be changed`).
+Además, **todas** (menos `profiles`, que sigue a su usuario, y las dos del carrito e `idempotency_keys`, que solo tienen `_id`, `createdAt` y `updatedAt`) tienen `_id`, `slug` (menos `images`), `status`, `isActive`, `deletedAt`, `createdAt` y `updatedAt`, que gestiona el servidor: si el cliente los envía, la API responde 400 (`<campo> is not allowed` o `<campo> cannot be changed`).
 
 El detalle de cada campo (tipos, límites, valores por defecto, índices y reglas) está en [`DATABASE.md`](../DATABASE.md).
 
@@ -426,12 +432,13 @@ MongoDB no tiene claves foráneas ni borrado en cascada: un `ref` de Mongoose so
 | `bikes.userId` → `users` (1:N) | usuario activo; no se puede cambiar | **cascada** (con sus fotos) | el usuario tiene que existir |
 | `experiences.guideBikeId` / `departures.guideBikeId` → `bikes` (opcional) | moto activa, pública y del usuario del anfitrión | 409 si guía una experiencia activa o una salida futura | la moto tiene que existir |
 | `revokedtokens.userId` → `users` | la crea el logout | se borra sola (TTL) | — |
+| `idempotency_keys.userId` → `users` | la crea `POST /api/cart/items` con `Idempotency-Key` | se borra sola (TTL) | — |
 | `carts.userId` → `users` | el del token; uno activo por usuario | se queda (no se ve sin sesión) | — |
 | `cart_items.cartId` → `carts` y `departureId` → `departures` | salida que existe y se puede reservar | salida eliminada: la línea sigue, como no disponible | — |
 
 Todos los campos de referencia tienen índice.
 
-**1. Sin transacciones: doble comprobación.** El MongoDB local es standalone y no tiene transacciones, así que entre comprobar una referencia y escribir puede colarse otra petición: crear una ruta mientras se elimina su categoría. Cada lado escribe y después **vuelve a comprobar**:
+**1. El catálogo, sin transacciones: doble comprobación.** MongoDB ya es un replica set y el **carrito** hace cada cambio en una transacción (ver [Peticiones a la vez e idempotencia](#peticiones-a-la-vez-e-idempotencia)). El catálogo sigue sin ellas, así que entre comprobar una referencia y escribir puede colarse otra petición: crear una ruta mientras se elimina su categoría. Cada lado escribe y después **vuelve a comprobar**:
 - `confirmReferences`: después de crear, editar o restaurar, las referencias recién escritas siguen vivas. Si no, deshace la escritura (borra el alta, devuelve la referencia anterior o devuelve el documento a la papelera) y responde el mismo 400 de siempre.
 - `softDeleteWithCascades`: después de eliminar, el padre sigue sin dependientes vivos. Si se ha creado uno entretanto, se restaura todo y responde 409.
 
@@ -605,6 +612,7 @@ Cada consulta frecuente tiene su índice, así MongoDB no recorre la colección 
 | Únicos: `slug`, `email`, `sku`, el nombre de la categoría, la etiqueta del rol, el lugar | Cada colección | Que no se repitan (409) |
 | `{ coordinates: "2dsphere" }` | `locations` | Consultas geográficas |
 | `expiresAt` con TTL | `revokedtokens` | La lista negra se vacía sola cuando los tokens habrían caducado |
+| `{ userId, key }` único y `expiresAt` con TTL | `idempotency_keys` | Una clave por usuario (dos peticiones que la reservan a la vez chocan) y que caduque sola a las 24 h |
 
 Los índices los crea Mongoose al arrancar (`autoIndex`), y los tests, en su base de datos temporal (`syncIndexes`). Crearlos no cambia ningún documento.
 
@@ -733,7 +741,7 @@ Sigue las mismas capas que el resto: `routes/cart.routes.js` → `controllers/ca
 
 ### Reglas
 
-- **Un carrito activo por usuario**, con un índice único parcial (`userId` con `status: "active"`). Se crea al añadir la primera salida; si dos peticiones lo crean a la vez, la segunda choca con el índice y lee el que ya existe.
+- **Un carrito activo por usuario**, con un índice único parcial (`userId` con `status: "active"`). Se crea al añadir la primera salida, dentro de su transacción; si dos peticiones lo crean a la vez, la segunda choca con el índice y se repite una vez, ya con el carrito creado.
 - **Una línea por salida** (índice único `cartId` + `departureId`): añadir la misma salida otra vez suma plazas.
 - **Límites** (`CART_LIMITS`): como mucho 10 plazas de una misma salida (también al sumar) y 20 salidas distintas.
 - **El precio y los totales los pone la API.** Un `price`, `total` o `totalItems` en el body es un 400 (`is not allowed`).
@@ -784,10 +792,67 @@ Llevan un `code` para que la web los distinga sin leer el mensaje:
 | `NOT_ENOUGH_SEATS` | 409 | No quedan tantas plazas. `details` dice cuántas: `only 2 seats left` |
 | `CART_FULL` | 409 | Ya hay 20 salidas distintas en el carrito |
 | `CART_ITEM_NOT_FOUND` | 404 | La línea no está en mi carrito (la de otro usuario tampoco: no se confirma que exista) |
+| `IDEMPOTENCY_IN_PROGRESS` | 409 | Otra petición con la misma `Idempotency-Key` sigue en curso. Lleva `Retry-After: 1` |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | La `Idempotency-Key` ya se usó con otra petición (otro body) |
 
-Más de 10 plazas de una salida, también al sumar, es un 400 de validación en `quantity`.
+Más de 10 plazas de una salida, también al sumar, es un 400 de validación en `quantity`. Una `Idempotency-Key` que no es un UUID v4, un 400 en `Idempotency-Key`.
 
-En la gateway, `/api/cart` está en su tabla de rutas protegidas (`api cart`): el token se comprueba en la puerta.
+En la gateway, `/api/cart` está en su tabla de rutas protegidas (`api cart`): el token se comprueba en la puerta. La cabecera `Idempotency-Key` pasa tal cual a la API y `Idempotent-Replayed` vuelve al cliente.
+
+### Peticiones a la vez e idempotencia
+
+El carrito tiene que cuadrar aunque lleguen varias peticiones a la vez del mismo cliente (dos pestañas, doble clic) y aunque la misma llegue dos veces (la red corta la respuesta y se reintenta). Sin protección, pasa esto:
+
+| Carrera | Qué saldría mal | Qué lo evita |
+|---|---|---|
+| Dos `POST` de la misma salida a la vez | Las dos leen 9 plazas, suman 1 y guardan: 10 cuando deberían ser 11 (un 400), o se pierde una suma | El bloqueo del carrito: la segunda espera a que la primera termine y lee lo que dejó |
+| 21 salidas distintas a la vez con 19 en el carrito | Las dos cuentan 19 y entran: 21 líneas, por encima del tope | El mismo bloqueo: el recuento lo hace una detrás de otra |
+| Añadir y que falle a medias | El carrito creado sin línea, o la línea sin los totales | La transacción: o se guarda todo o nada |
+| La misma petición dos veces (doble clic, reintento) | Suma las plazas dos veces | La `Idempotency-Key` |
+
+**La transacción.** MongoDB tiene transacciones en un replica set (ver [Configuración](#configuración)). `utils/transaction.js` exporta `withTransaction(fn)`, que es `mongoose.connection.transaction(fn)`: abre una sesión, ejecuta `fn(session)` y hace commit; si algo lanza un error, deshace todo. Si choca con otra transacción (`TransientTransactionError`, por ejemplo un `WriteConflict`), la repite sola. Cada consulta de dentro lleva `{ session }`: por eso los repositorios del carrito la aceptan en todas sus funciones.
+
+**El bloqueo pesimista.** Lo primero que hace cada operación del carrito, dentro de su transacción, es `cartRepository.lock(userId, { session })`: un `findOneAndUpdate` del carrito con `$inc: { lockVersion: 1 }`. Escribir el documento lo bloquea hasta el commit, así que otra transacción que quiera ese carrito espera (o choca y se repite) y, cuando sigue, ya ve los cambios de la primera. Es lo mismo que en SQL:
+
+| SQL | MongoDB (Routly) |
+|---|---|
+| `BEGIN` | `withTransaction(async (session) => …)` |
+| `SELECT … FROM carts WHERE user_id = ? FOR UPDATE` | `Cart.findOneAndUpdate({ userId, status: "active" }, { $inc: { lockVersion: 1 } }, { session })` |
+| Leer y cambiar las líneas | `cartItemRepository.*(…, { session })` |
+| `COMMIT` (o `ROLLBACK` si falla) | Al terminar `fn` (o si lanza) |
+
+Al añadir, `lock` crea el carrito si no existe (`upsert`). Leer el carrito (`GET`) también lo bloquea, porque `recalculate` guarda los totales. Dos usuarios distintos no se bloquean: cada uno bloquea solo su carrito.
+
+**La idempotencia.** Cambiar las plazas, quitar una línea y vaciar ya son idempotentes: repetirlos deja lo mismo. Añadir no (repetirlo suma otra vez), así que `POST /api/cart/items` admite la cabecera `Idempotency-Key`, un UUID v4 que la web inventa por cada vez que el cliente pulsa "Añadir al carrito". El middleware `middlewares/idempotency.js` va en la ruta después de `authenticate` y `validate`, y guarda cada clave en `idempotency_keys` con un hash del body:
+
+```mermaid
+sequenceDiagram
+    participant W as Web
+    participant M as idempotency()
+    participant K as idempotency_keys
+    participant S as cartService.addItem
+    W->>M: POST /api/cart/items + Idempotency-Key
+    M->>K: ¿existe (userId, key)?
+    alt clave nueva
+        M->>K: la reserva (processing, lockedUntil +30 s)
+        M->>S: sigue
+        Note over S,K: en la misma transacción: suma las plazas y guarda la respuesta (completed)
+        S-->>W: 201 { data }
+    else ya completada, mismo body
+        K-->>W: 201 la respuesta guardada + Idempotent-Replayed: true
+    else otro body
+        M-->>W: 422 IDEMPOTENCY_KEY_REUSED
+    else otra petición la está usando
+        M-->>W: 409 IDEMPOTENCY_IN_PROGRESS + Retry-After: 1
+    end
+```
+
+- **Sin cabecera, todo como siempre**: cada `POST` suma.
+- **La respuesta se guarda en la transacción del cambio**: o se suman las plazas y queda la respuesta, o ninguna de las dos cosas. Nunca hay un cambio hecho sin su respuesta guardada.
+- **Si la petición falla** (`NOT_ENOUGH_SEATS`, un 500...), `errorHandler` suelta la clave antes de responder, y el cliente puede reintentar con la misma.
+- **Si la petición muere a medias** (se cae el servidor), la clave se queda en `processing` hasta su `lockedUntil` (30 s); después, otra petición con la misma clave la retoma.
+- **Dos peticiones con la misma clave a la vez**: la segunda choca con el índice único `{ userId, key }` y recibe el 409. La clave de otro usuario es otra clave.
+- **Caduca sola** a las 24 h (índice TTL en `expiresAt`).
 
 ## Activo / inactivo frente a eliminado
 

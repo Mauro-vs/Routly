@@ -530,7 +530,7 @@ npm run dev
 
 ## Hoja de ruta
 
-El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión. Lo siguiente son las reservas a partir del carrito: "Finalizar reserva" convertirá sus líneas en reservas y apartará las plazas de cada salida.
+El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión, coherente con peticiones a la vez (transacciones en un replica set y bloqueo pesimista) e idempotente al añadir. Lo siguiente son las reservas a partir del carrito: "Finalizar reserva" convertirá sus líneas en reservas y apartará las plazas de cada salida.
 
 | Estado | Bloque | Dónde | Para qué |
 |:---:|---|---|---|
@@ -546,6 +546,7 @@ El catálogo está hecho de punta a punta (API, panel y tests), la web pública 
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | API gateway | `moto-routes-gateway` | Una sola entrada para todo, con HTTPS, la web y el panel en su propio nombre, el token comprobado en la puerta y límites ([cómo está montada](#la-api-gateway)) |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Comunidad | `reviews` | Opiniones de las experiencias y los guías, con fotos y su resumen con IA |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Carrito | `carts`, `cart_items`, `/api/cart` | Solo con sesión: una línea por salida (la variante) con sus plazas y su precio, recalculado con el precio y las plazas libres de ahora, y en la web la página `/carrito` y "Añadir al carrito" en el detalle |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Coherencia del carrito | replica set `rs0`, `idempotency_keys` | Cada cambio en una transacción con el carrito bloqueado (como `SELECT … FOR UPDATE`), y `Idempotency-Key` al añadir: la misma petición repetida suma una sola vez |
 | ![siguiente](https://img.shields.io/badge/siguiente-c6f04d?style=flat-square&labelColor=0c2419) | Reservas | `bookings` | A partir del carrito: "Finalizar reserva" (ya en la web, desactivado) crea las reservas y aparta las plazas de cada salida |
 
 ## Autor
