@@ -10,48 +10,51 @@ const withRelations = (query) =>
     .populate("departure", DEPARTURE_FIELDS)
     .populate({ path: "experience", select: "title slug hostId", populate: { path: "host", select: "name slug" } });
 
-// Solo consultas: las reglas del carrito están en services/cart.service.js
+// Solo consultas: las reglas del carrito están en services/cart.service.js. Cada función acepta
+// { session } para ir dentro de la transacción del service; el populate la hereda
 export const cartItemRepository = {
   // Las líneas de un carrito, en el orden en que se añadieron, con su salida y su experiencia
-  findByCart(cartId) {
-    return withRelations(CartItem.find({ cartId }).sort({ createdAt: 1, _id: 1 })).lean();
+  findByCart(cartId, { session } = {}) {
+    return withRelations(CartItem.find({ cartId }, null, { session }).sort({ createdAt: 1, _id: 1 })).lean();
   },
 
   // Una línea, solo si es de ese carrito (la de otro usuario no se encuentra)
-  findInCart(cartId, itemId) {
-    return CartItem.findOne({ _id: itemId, cartId }).lean();
+  findInCart(cartId, itemId, { session } = {}) {
+    return CartItem.findOne({ _id: itemId, cartId }, null, { session }).lean();
   },
 
-  findByDeparture(cartId, departureId) {
-    return CartItem.findOne({ cartId, departureId }).lean();
+  findByDeparture(cartId, departureId, { session } = {}) {
+    return CartItem.findOne({ cartId, departureId }, null, { session }).lean();
   },
 
-  countByCart(cartId) {
-    return CartItem.countDocuments({ cartId });
+  countByCart(cartId, { session } = {}) {
+    return CartItem.countDocuments({ cartId }, { session });
   },
 
-  async create(data) {
-    return (await CartItem.create(data)).toObject();
+  async create(data, { session } = {}) {
+    const [item] = await CartItem.create([data], { session });
+    return item.toObject();
   },
 
   // Plazas y precio de una línea (al añadir otra vez la salida o al cambiar la cantidad)
-  updateById(id, data) {
-    return CartItem.findOneAndUpdate({ _id: id }, data, { returnDocument: "after", runValidators: true }).lean();
+  updateById(id, data, { session } = {}) {
+    return CartItem.findOneAndUpdate({ _id: id }, data, { session, returnDocument: "after", runValidators: true }).lean();
   },
 
   // Los precios nuevos que ha encontrado el recálculo, en una sola operación
-  updatePrices(changes) {
+  updatePrices(changes, { session } = {}) {
     if (changes.length === 0) return null;
     return CartItem.bulkWrite(
-      changes.map(({ _id, price }) => ({ updateOne: { filter: { _id }, update: { $set: { price } } } }))
+      changes.map(({ _id, price }) => ({ updateOne: { filter: { _id }, update: { $set: { price } } } })),
+      { session }
     );
   },
 
-  deleteById(id) {
-    return CartItem.deleteOne({ _id: id });
+  deleteById(id, { session } = {}) {
+    return CartItem.deleteOne({ _id: id }, { session });
   },
 
-  deleteByCart(cartId) {
-    return CartItem.deleteMany({ cartId });
+  deleteByCart(cartId, { session } = {}) {
+    return CartItem.deleteMany({ cartId }, { session });
   },
 };

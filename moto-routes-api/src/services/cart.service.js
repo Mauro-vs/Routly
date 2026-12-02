@@ -3,6 +3,7 @@ import { cartRepository } from "../repositories/cart.repository.js";
 import { cartItemRepository } from "../repositories/cartItem.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
 import { conflict, fieldError, notFound, withCode } from "../utils/errors.js";
+import { withTransaction } from "../utils/transaction.js";
 import { seatsLeftOf } from "./departure.service.js";
 import { imageService } from "./image.service.js";
 import { PUBLIC, scopeFilter } from "./visibility.js";
@@ -17,6 +18,13 @@ import { PUBLIC, scopeFilter } from "./visibility.js";
  * a mirar cada vez que se lee el carrito (recalculate).
  *
  * Toda operación devuelve el carrito entero ya recalculado: la web solo sustituye lo que tenía.
+ *
+ * Peticiones a la vez: cada operación es UNA transacción (utils/transaction.js) que empieza
+ * bloqueando el carrito del usuario (cartRepository.lock, el SELECT … FOR UPDATE de MongoDB). Así,
+ * dos peticiones del mismo usuario van una detrás de otra: la segunda ve lo que ha escrito la
+ * primera, y los topes (plazas por salida, salidas por carrito) y los totales siempre cuadran. Si
+ * algo falla a medias, no se guarda nada. Las salidas se leen fuera de la transacción: el carrito
+ * no las cambia (no aparta plazas).
  */
 
 // ---------- Errores (con code, para que la web los distinga sin leer el mensaje) ----------
@@ -95,25 +103,23 @@ function assertQuantity(quantity) {
   }
 }
 
-// El carrito activo del usuario. Si no tiene, lo crea; si otra petición lo acaba de crear a la
-// vez (choca con el índice único), lee ese
-async function activeCartOrCreate(userId) {
-  const cart = await cartRepository.findActiveByUser(userId);
-  if (cart) return cart;
-  try {
-    return await cartRepository.create(userId);
-  } catch (error) {
-    if (error?.code !== 11000) throw error;
-    return cartRepository.findActiveByUser(userId);
-  }
-}
-
 // La línea de ese carrito, o 404 (la de otro usuario tampoco se encuentra: no se confirma que exista)
-async function itemOf(userId, itemId) {
-  const cart = await cartRepository.findActiveByUser(userId);
-  const item = cart && (await cartItemRepository.findInCart(cart._id, itemId));
+async function itemOf(cart, itemId, session) {
+  const item = cart && (await cartItemRepository.findInCart(cart._id, itemId, { session }));
   if (!item) throw itemNotFound();
   return item;
+}
+
+// Una operación del carrito en su transacción. Si dos peticiones crean a la vez el carrito de un
+// usuario que no tenía, la segunda choca con el índice único de userId (11000) y su transacción se
+// deshace: se repite una vez, y entonces ya encuentra el carrito de la primera
+async function inCartTransaction(fn) {
+  try {
+    return await withTransaction(fn);
+  } catch (error) {
+    if (error?.code !== 11000 || error.keyPattern?.userId === undefined) throw error;
+    return withTransaction(fn);
+  }
 }
 
 // El carrito vacío: la misma forma que uno de verdad, sin crearlo
@@ -157,10 +163,11 @@ export const cartService = {
    * Vuelve a mirar cada línea con su salida de ahora y le pone un estado (CART_ITEM_STATUSES):
    * si el precio ha cambiado, lo actualiza en la línea y lo avisa (previousPrice) esta vez; si
    * pide más plazas de las libres o la salida ya no se puede reservar, la marca y deja de contar.
-   * Las líneas no se borran solas: el rider decide. Guarda los totales en el carrito.
+   * Las líneas no se borran solas: el rider decide. Guarda los totales en el carrito, en la misma
+   * transacción que el cambio (session), así nunca quedan unos totales que no cuadran con las líneas.
    */
-  async recalculate(cart) {
-    const items = await cartItemRepository.findByCart(cart._id);
+  async recalculate(cart, { session } = {}) {
+    const items = await cartItemRepository.findByCart(cart._id, { session });
     const visible = await visibleDepartures(items.map((item) => item.departureId));
     const now = new Date();
 
@@ -186,70 +193,81 @@ export const cartService = {
       return presentItem({ ...item, experience }, { status, stock: result.stock, price, previousPrice });
     });
 
-    await cartItemRepository.updatePrices(priceChanges);
-    const saved = await cartRepository.saveTotals(cart._id, { totalItems: totalItems(lines), total: totals(lines) });
+    await cartItemRepository.updatePrices(priceChanges, { session });
+    const saved = await cartRepository.saveTotals(cart._id, { totalItems: totalItems(lines), total: totals(lines) }, { session });
     return { _id: saved._id, items: lines, totalItems: saved.totalItems, total: saved.total, currency: saved.currency, updatedAt: saved.updatedAt };
   },
 
-  /** El carrito del usuario ya recalculado; si no tiene, uno vacío (sin crearlo). */
+  /**
+   * El carrito del usuario ya recalculado; si no tiene, uno vacío (sin crearlo). El recálculo
+   * escribe (precios nuevos y totales), así que también va en una transacción con el bloqueo.
+   */
   async find(user) {
-    const cart = await cartRepository.findActiveByUser(user.id);
-    return cart ? cartService.recalculate(cart) : emptyCart();
+    if (!(await cartRepository.findActiveByUser(user.id))) return emptyCart();
+    return inCartTransaction(async (session) => {
+      const cart = await cartRepository.lock(user.id, { session });
+      return cart ? cartService.recalculate(cart, { session }) : emptyCart();
+    });
   },
 
   /**
    * Añade plazas de una salida. Si ya estaba en el carrito, suma. Comprueba el stock con la
    * cantidad final y copia el precio y la experiencia de la salida. El carrito se crea aquí, la
-   * primera vez, y solo si la salida se puede añadir.
+   * primera vez; si la salida no se puede añadir, la transacción se deshace y no queda creado.
    */
   async addItem(user, { departureId, quantity }) {
     const departure = await departureRepository.findPlainById(departureId);
     if (!departure) throw departureNotFound();
 
-    const current = await cartRepository.findActiveByUser(user.id);
-    const existing = current && (await cartItemRepository.findByDeparture(current._id, departureId));
-    const finalQuantity = (existing?.quantity ?? 0) + quantity;
-    assertQuantity(finalQuantity);
-    if (!existing && current && (await cartItemRepository.countByCart(current._id)) >= CART_LIMITS.itemsMax) {
-      throw cartFull();
-    }
-    await assertAvailable(departure, finalQuantity);
+    return inCartTransaction(async (session) => {
+      const cart = await cartRepository.lock(user.id, { session, create: true });
+      const existing = await cartItemRepository.findByDeparture(cart._id, departureId, { session });
+      const finalQuantity = (existing?.quantity ?? 0) + quantity;
+      assertQuantity(finalQuantity);
+      if (!existing && (await cartItemRepository.countByCart(cart._id, { session })) >= CART_LIMITS.itemsMax) {
+        throw cartFull();
+      }
+      await assertAvailable(departure, finalQuantity);
 
-    if (existing) {
-      await cartItemRepository.updateById(existing._id, { quantity: finalQuantity, price: departure.price });
-    } else {
-      const cart = current ?? (await activeCartOrCreate(user.id));
-      await cartItemRepository.create({
-        cartId: cart._id,
-        departureId,
-        experienceId: departure.experienceId,
-        quantity,
-        price: departure.price,
-      });
-    }
-    return cartService.find(user);
+      if (existing) {
+        await cartItemRepository.updateById(existing._id, { quantity: finalQuantity, price: departure.price }, { session });
+      } else {
+        const line = { cartId: cart._id, departureId, experienceId: departure.experienceId, quantity, price: departure.price };
+        await cartItemRepository.create(line, { session });
+      }
+      return cartService.recalculate(cart, { session });
+    });
   },
 
   /** Cambia las plazas de una línea, comprobando el stock. */
   async updateItem(user, itemId, { quantity }) {
-    const item = await itemOf(user.id, itemId);
-    const departure = await departureRepository.findPlainById(item.departureId);
-    if (!departure) throw departureNotAvailable();
-    await assertAvailable(departure, quantity);
-    await cartItemRepository.updateById(item._id, { quantity, price: departure.price });
-    return cartService.find(user);
+    return inCartTransaction(async (session) => {
+      const cart = await cartRepository.lock(user.id, { session });
+      const item = await itemOf(cart, itemId, session);
+      const departure = await departureRepository.findPlainById(item.departureId);
+      if (!departure) throw departureNotAvailable();
+      await assertAvailable(departure, quantity);
+      await cartItemRepository.updateById(item._id, { quantity, price: departure.price }, { session });
+      return cartService.recalculate(cart, { session });
+    });
   },
 
   async removeItem(user, itemId) {
-    const item = await itemOf(user.id, itemId);
-    await cartItemRepository.deleteById(item._id);
-    return cartService.find(user);
+    return inCartTransaction(async (session) => {
+      const cart = await cartRepository.lock(user.id, { session });
+      const item = await itemOf(cart, itemId, session);
+      await cartItemRepository.deleteById(item._id, { session });
+      return cartService.recalculate(cart, { session });
+    });
   },
 
   /** Vacía el carrito: borra sus líneas. El carrito se queda (vacío) para la próxima vez. */
   async clear(user) {
-    const cart = await cartRepository.findActiveByUser(user.id);
-    if (cart) await cartItemRepository.deleteByCart(cart._id);
-    return cartService.find(user);
+    return inCartTransaction(async (session) => {
+      const cart = await cartRepository.lock(user.id, { session });
+      if (!cart) return emptyCart();
+      await cartItemRepository.deleteByCart(cart._id, { session });
+      return cartService.recalculate(cart, { session });
+    });
   },
 };

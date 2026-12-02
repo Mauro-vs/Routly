@@ -26,12 +26,15 @@ const cartSchema = new mongoose.Schema(
     totalItems: { type: Number, default: 0, min: 0, validate: integer },
     total: { type: Number, default: 0, min: 0, validate: twoDecimals },
     currency: { type: String, enum: [CART_CURRENCY], default: CART_CURRENCY },
+    // Solo para el bloqueo pesimista (cartRepository.lock): cada transacción del carrito empieza
+    // sumándole 1, y esa escritura deja el carrito bloqueado para las demás hasta el commit
+    lockVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
 
 // Un único carrito activo por usuario. Si dos peticiones lo crean a la vez, la segunda choca con
-// este índice y el service vuelve a leer el que ya existe
+// este índice y el service repite su transacción, que ya encuentra el carrito creado
 cartSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "active" } });
 
 export const Cart = mongoose.model("Cart", cartSchema);

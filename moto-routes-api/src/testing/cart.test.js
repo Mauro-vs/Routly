@@ -3,6 +3,7 @@ import { after, before, describe, test } from "node:test";
 import { CART_LIMITS, Cart } from "../models/cart.model.js";
 import { CartItem } from "../models/cartItem.model.js";
 import { Departure } from "../models/departure.model.js";
+import { cartRepository } from "../repositories/cart.repository.js";
 import { cartService } from "../services/cart.service.js";
 import { DAY, TEST_PASSWORD, fieldMessage, fromNow, seedBasics, startApi } from "./app.js";
 
@@ -316,5 +317,93 @@ describe("de quién es", () => {
     const userId = (await rider.get("/profile/me")).body._id;
     assert.equal(await Cart.countDocuments({ userId, status: "active" }), 1);
     assert.equal((await rider.get("/cart")).body.data.items.length, 2);
+  });
+});
+
+// Peticiones del mismo usuario a la vez: cada operación es una transacción que empieza bloqueando
+// su carrito, así que van una detrás de otra y nunca se pisan
+describe("peticiones a la vez", () => {
+  let n = 0;
+  async function newRider() {
+    n++;
+    await api.post("/users", { name: `Rider Vez ${n}`, email: `vez${n}@example.com`, password: TEST_PASSWORD, roleId: data.rider._id });
+    const rider = await api.loginAs(`vez${n}@example.com`);
+    rider.userId = (await rider.get("/profile/me")).body._id;
+    return rider;
+  }
+
+  // Lo que guarda el carrito tiene que cuadrar con sus líneas (todas "ok" en estas pruebas)
+  async function assertTotalsMatch(userId) {
+    const cart = await Cart.findOne({ userId, status: "active" }).lean();
+    const items = await CartItem.find({ cartId: cart._id }).lean();
+    assert.equal(cart.totalItems, items.reduce((sum, item) => sum + item.quantity, 0));
+    assert.equal(cart.total, items.reduce((sum, item) => sum + item.price * item.quantity, 0));
+    return { cart, items };
+  }
+
+  test(`${CART_LIMITS.quantityMax + 1} POST a la vez de la misma salida: una línea con ${CART_LIMITS.quantityMax} plazas y un 400`, async () => {
+    const rider = await newRider();
+    const departure = await newDeparture({ capacity: 10 });
+    const responses = await Promise.all(Array.from({ length: CART_LIMITS.quantityMax + 1 }, () => add(rider, departure, 1)));
+    const statuses = responses.map((response) => response.status).sort();
+    assert.deepEqual(statuses, [...Array(CART_LIMITS.quantityMax).fill(201), 400]);
+    const { items } = await assertTotalsMatch(rider.userId);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].quantity, CART_LIMITS.quantityMax);
+    assert.equal(await Cart.countDocuments({ userId: rider.userId }), 1);
+  });
+
+  test(`${CART_LIMITS.itemsMax + 5} POST a la vez de salidas distintas: ${CART_LIMITS.itemsMax} líneas y 5 CART_FULL`, async () => {
+    const rider = await newRider();
+    const departures = [];
+    for (let i = 0; i < CART_LIMITS.itemsMax + 5; i++) departures.push(await newDeparture());
+    const responses = await Promise.all(departures.map((departure) => add(rider, departure, 1)));
+    assert.equal(responses.filter((response) => response.status === 201).length, CART_LIMITS.itemsMax);
+    const full = responses.filter((response) => response.status === 409);
+    assert.equal(full.length, 5);
+    assert.ok(full.every((response) => response.body.code === "CART_FULL"));
+    const { items } = await assertTotalsMatch(rider.userId);
+    assert.equal(items.length, CART_LIMITS.itemsMax);
+  });
+
+  test("un POST y un PATCH a la vez sobre la misma línea: uno detrás del otro, nunca una mezcla", async () => {
+    const rider = await newRider();
+    const departure = await newDeparture({ capacity: 10 });
+    const line = (await add(rider, departure, 2)).body.data.items[0];
+    const [post, patch] = await Promise.all([add(rider, departure, 1), rider.patch(`/cart/items/${line._id}`, { quantity: 5 })]);
+    assert.equal(post.status, 201);
+    assert.equal(patch.status, 200);
+    const { items } = await assertTotalsMatch(rider.userId);
+    // PATCH y luego POST: 5 + 1. POST y luego PATCH: 5. Lo que no puede salir es 3 (el POST pisando al PATCH)
+    assert.ok([5, 6].includes(items[0].quantity), `quantity ${items[0].quantity}`);
+  });
+
+  test("si algo falla a medias no se guarda nada: ni la línea ni el carrito nuevo", async () => {
+    const rider = await newRider();
+    const departure = await newDeparture();
+    const saveTotals = cartRepository.saveTotals;
+    cartRepository.saveTotals = async () => {
+      throw new Error("fallo a propósito después de escribir la línea");
+    };
+    try {
+      assert.equal((await add(rider, departure, 2)).status, 500);
+    } finally {
+      cartRepository.saveTotals = saveTotals;
+    }
+    assert.equal(await Cart.countDocuments({ userId: rider.userId }), 0);
+    assert.equal(await CartItem.countDocuments({ departureId: departure._id }), 0);
+    // Y después funciona como siempre
+    assert.equal((await add(rider, departure, 2)).status, 201);
+    await assertTotalsMatch(rider.userId);
+  });
+
+  test("dos usuarios a la vez no se bloquean entre ellos", async () => {
+    const [a, b] = [await newRider(), await newRider()];
+    const departures = [];
+    for (let i = 0; i < 4; i++) departures.push(await newDeparture());
+    const responses = await Promise.all([...departures.map((d) => add(a, d, 1)), ...departures.map((d) => add(b, d, 1))]);
+    assert.ok(responses.every((response) => response.status === 201));
+    assert.equal((await assertTotalsMatch(a.userId)).items.length, 4);
+    assert.equal((await assertTotalsMatch(b.userId)).items.length, 4);
   });
 });
