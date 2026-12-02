@@ -163,6 +163,74 @@ describe('CartStore', () => {
     expect(store.status()).toBe('idle');
   });
 
+  describe('Idempotency-Key de "Añadir al carrito"', () => {
+    const input = { departureId: 'dep-a', quantity: 2 };
+    const ok = { data: cart([cartItem('a', { quantity: 2, subtotal: 240 })]) };
+    const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+    // Pulsa "Añadir" y responde con respond: devuelve la clave que llevaba la petición
+    async function addWith(value: { departureId: string; quantity: number }, respond: (request: ReturnType<HttpTestingController['expectOne']>) => void): Promise<string> {
+      const done = store.add(value);
+      const request = http.expectOne(`${URL}/items`);
+      const key = request.request.headers.get('Idempotency-Key') ?? '';
+      respond(request);
+      await done;
+      return key;
+    }
+    const success = (request: ReturnType<HttpTestingController['expectOne']>) => request.flush(ok, { status: 201, statusText: 'Created' });
+    const offline = (request: ReturnType<HttpTestingController['expectOne']>) => request.error(new ProgressEvent('error'));
+    const serverDown = (request: ReturnType<HttpTestingController['expectOne']>) => request.flush({ statusCode: 503, message: 'x' }, { status: 503, statusText: 'Unavailable' });
+    const noSeats = (request: ReturnType<HttpTestingController['expectOne']>) =>
+      request.flush({ statusCode: 409, message: 'x', code: 'NOT_ENOUGH_SEATS' }, { status: 409, statusText: 'Conflict' });
+
+    it('cada intención lleva su clave: un UUID v4, distinto cada vez', async () => {
+      const first = await addWith(input, success);
+      const second = await addWith(input, success);
+      expect(first).toMatch(UUID_V4);
+      expect(second).toMatch(UUID_V4);
+      expect(second).not.toBe(first);
+    });
+
+    it('tras un fallo de red o un 5xx, reintentar lo mismo reutiliza la clave; tras el éxito, la siguiente es nueva', async () => {
+      const first = await addWith(input, offline);
+      expect(store.error()).toContain('No hemos podido conectar');
+      const retried = await addWith(input, serverDown);
+      expect(retried).toBe(first);
+      const third = await addWith(input, success);
+      expect(third).toBe(first);
+      expect(store.totalItems()).toBe(2);
+      const next = await addWith(input, success);
+      expect(next).not.toBe(first);
+    });
+
+    it('tras un 4xx de negocio, o con otra salida u otras plazas, la clave es nueva', async () => {
+      const failed = await addWith(input, noSeats);
+      expect(await addWith(input, noSeats)).not.toBe(failed);
+
+      const lost = await addWith(input, offline);
+      expect(await addWith({ ...input, quantity: 3 }, success)).not.toBe(lost);
+    });
+
+    it('si la misma clave sigue en curso (IDEMPOTENCY_IN_PROGRESS), se reutiliza y se avisa', async () => {
+      const first = await addWith(input, (request) =>
+        request.flush({ statusCode: 409, message: 'x', code: 'IDEMPOTENCY_IN_PROGRESS' }, { status: 409, statusText: 'Conflict' }),
+      );
+      expect(store.error()).toBe('Todavía estamos añadiendo esa salida. Espera un momento.');
+      expect(await addWith(input, success)).toBe(first);
+    });
+
+    it('al cerrar sesión se olvida la clave pendiente', async () => {
+      signIn();
+      http.expectOne(URL).flush({ data: cart() });
+      const lost = await addWith(input, offline);
+      auth.clear();
+      TestBed.tick();
+      signIn();
+      http.expectOne(URL).flush({ data: cart() });
+      expect(await addWith(input, success)).not.toBe(lost);
+    });
+  });
+
   describe('cartErrorMessage', () => {
     it('traduce los code del carrito', () => {
       expect(cartErrorMessage(apiError(409, 'NOT_ENOUGH_SEATS', [{ field: 'quantity', message: 'only 1 seats left' }]))).toBe('Solo queda 1 plaza en esa salida.');
@@ -172,6 +240,8 @@ describe('CartStore', () => {
       expect(cartErrorMessage(apiError(404, 'DEPARTURE_NOT_FOUND'))).toBe('Esa salida ya no existe.');
       expect(cartErrorMessage(apiError(409, 'CART_FULL'))).toContain('máximo de salidas');
       expect(cartErrorMessage(apiError(404, 'CART_ITEM_NOT_FOUND'))).toContain('ya no estaba');
+      expect(cartErrorMessage(apiError(409, 'IDEMPOTENCY_IN_PROGRESS'))).toContain('Todavía estamos añadiendo');
+      expect(cartErrorMessage(apiError(422, 'IDEMPOTENCY_KEY_REUSED'))).toContain('nuestro lado');
     });
 
     it('y lo demás por su status', () => {

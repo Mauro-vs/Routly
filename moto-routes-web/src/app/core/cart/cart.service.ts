@@ -21,8 +21,13 @@ export class CartService {
     return (await this.api.get<{ data: Cart }>(CART_URL, {}, { signal })).data;
   }
 
-  async add(input: AddToCart): Promise<Cart> {
-    return (await this.api.post<{ data: Cart }>(`${CART_URL}/items`, input)).data;
+  /**
+   * idempotencyKey: un UUID v4 por intención del cliente (lo pone CartStore). Si la misma petición
+   * llega dos veces a la API, solo suma una vez y la segunda respuesta es la guardada.
+   */
+  async add(input: AddToCart, idempotencyKey: string): Promise<Cart> {
+    const headers = { 'Idempotency-Key': idempotencyKey };
+    return (await this.api.post<{ data: Cart }>(`${CART_URL}/items`, input, { headers })).data;
   }
 
   async setQuantity(itemId: string, quantity: number): Promise<Cart> {

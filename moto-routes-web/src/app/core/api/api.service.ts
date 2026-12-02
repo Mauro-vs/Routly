@@ -22,6 +22,11 @@ export interface GetOptions {
   timeoutMs?: number;
 }
 
+export interface PostOptions {
+  /** Cabeceras de más, por ejemplo Idempotency-Key */
+  headers?: Record<string, string>;
+}
+
 /**
  * Todas las peticiones de la web pasan por aquí: los stores llaman a este servicio y los componentes
  * llaman a su store. Nunca un componente pide nada a la API.
@@ -47,8 +52,8 @@ export class ApiService {
     return signal ? untilAborted(request, signal) : firstValueFrom(request);
   }
 
-  post<T>(url: string, body: unknown): Promise<T> {
-    return firstValueFrom(this.http.post<T>(url, body));
+  post<T>(url: string, body: unknown, { headers }: PostOptions = {}): Promise<T> {
+    return firstValueFrom(this.http.post<T>(url, body, { headers }));
   }
 
   patch<T>(url: string, body: unknown): Promise<T> {

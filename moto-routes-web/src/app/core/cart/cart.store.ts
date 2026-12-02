@@ -39,6 +39,9 @@ export function cartErrorMessage(error: unknown): string {
       return 'Tu carrito ya tiene el máximo de salidas distintas. Quita alguna para añadir otra.';
     case 'CART_ITEM_NOT_FOUND':
       return 'Esa salida ya no estaba en tu carrito.';
+    case 'IDEMPOTENCY_IN_PROGRESS':
+      return 'Todavía estamos añadiendo esa salida. Espera un momento.';
+    // IDEMPOTENCY_KEY_REUSED sería un fallo de la web: el mensaje genérico de su status
   }
 
   switch (error.status) {
@@ -54,6 +57,21 @@ export function cartErrorMessage(error: unknown): string {
       return 'Algo ha fallado de nuestro lado. Vuelve a intentarlo en unos minutos.';
   }
 }
+
+// ---------- La clave de "Añadir al carrito" ----------
+
+/**
+ * Un fallo tras el que no se sabe si la API llegó a añadir: sin conexión, tiempo de espera, 5xx,
+ * o la misma clave todavía en curso. Al reintentar lo mismo se reutiliza la clave: si la primera
+ * sí llegó, la API devuelve su respuesta guardada y no suma dos veces.
+ */
+function mightHaveArrived(error: unknown): boolean {
+  if (error instanceof TimeoutError) return true;
+  if (!(error instanceof HttpErrorResponse)) return false;
+  return error.status === 0 || error.status >= 500 || errorCode(error) === 'IDEMPOTENCY_IN_PROGRESS';
+}
+
+const sameAdd = (a: AddToCart, b: AddToCart): boolean => a.departureId === b.departureId && a.quantity === b.quantity;
 
 // ---------- El estado ----------
 
@@ -74,6 +92,8 @@ export class CartStore {
 
   // La carga en curso: si llega otra (o se cierra la sesión), se aborta y nunca pisa a la nueva
   private controller: AbortController | null = null;
+  // El último "Añadir al carrito" que falló sin saber si llegó: su entrada y su Idempotency-Key
+  private pendingAdd: { input: AddToCart; key: string } | null = null;
 
   private readonly _cart = signal<Cart>(EMPTY_CART);
   private readonly _status = signal<CartStatus>('idle');
@@ -133,11 +153,22 @@ export class CartStore {
     }
   }
 
-  /** Añade plazas de una salida. true si ha ido bien; si no, el motivo queda en error(). */
+  /**
+   * Añade plazas de una salida. true si ha ido bien; si no, el motivo queda en error().
+   *
+   * Cada intención del cliente lleva su Idempotency-Key (crypto.randomUUID()). Si falla sin saber
+   * si llegó (red, tiempo, 5xx), la clave se guarda y, si vuelve a pulsar con la misma salida y
+   * las mismas plazas, se reutiliza: la API no suma dos veces. Tras un éxito, un 4xx o con otra
+   * entrada, la siguiente clave es nueva.
+   */
   async add(input: AddToCart): Promise<boolean> {
+    const key = this.pendingAdd && sameAdd(this.pendingAdd.input, input) ? this.pendingAdd.key : crypto.randomUUID();
+    this.pendingAdd = null;
     this._adding.set(true);
     try {
-      return await this.change(() => this.service.add(input));
+      return await this.change(() => this.service.add(input, key), (error) => {
+        if (mightHaveArrived(error)) this.pendingAdd = { input, key };
+      });
     } finally {
       this._adding.set(false);
     }
@@ -164,6 +195,7 @@ export class CartStore {
   reset(): void {
     this.controller?.abort();
     this.controller = null;
+    this.pendingAdd = null;
     this._cart.set(EMPTY_CART);
     this._status.set('idle');
     this._error.set(null);
@@ -180,7 +212,8 @@ export class CartStore {
   }
 
   // Cualquier cambio: la respuesta es el carrito nuevo. Una carga en curso se aborta, que es más vieja
-  private async change(request: () => Promise<Cart>): Promise<boolean> {
+  // onError: lo que hace add con el fallo (guardar su clave), antes de traducirlo
+  private async change(request: () => Promise<Cart>, onError?: (error: unknown) => void): Promise<boolean> {
     this._error.set(null);
     try {
       const cart = await request();
@@ -189,6 +222,7 @@ export class CartStore {
       this._status.set('ready');
       return true;
     } catch (error) {
+      onError?.(error);
       this._error.set(cartErrorMessage(error));
       return false;
     }

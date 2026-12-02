@@ -64,6 +64,24 @@ describe('authInterceptor y AuthService', () => {
     expect(store.user()).toEqual(RIDER);
   });
 
+  it('al repetir tras renovar, la petición lleva las mismas cabeceras (la Idempotency-Key del carrito)', async () => {
+    await signIn();
+    const key = '3f1c9a52-7b4e-4d2a-9c61-0e8f5b2d7a14';
+    const result = firstValueFrom(http.post('/api/cart/items', { departureId: 'dep-a' }, { headers: { 'Idempotency-Key': key } }));
+
+    const first = backend.expectOne('/api/cart/items');
+    expect(first.request.headers.get('Idempotency-Key')).toBe(key);
+    first.flush({ code: 'TOKEN_EXPIRED' }, expired);
+    await settle();
+    backend.expectOne('/auth/refresh').flush(SESSION);
+    await settle();
+    const retry = backend.expectOne('/api/cart/items');
+    expect(retry.request.headers.get('Idempotency-Key')).toBe(key);
+    retry.flush({ data: null });
+
+    await result;
+  });
+
   it('un 401 con sesión: renueva con /auth/refresh y repite la petición', async () => {
     await signIn();
     const result = firstValueFrom(http.get('/auth/me'));
