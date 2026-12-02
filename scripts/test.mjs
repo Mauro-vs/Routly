@@ -17,7 +17,9 @@ import {
   green,
   installMissing,
   looksLikeError,
+  REPLICA_SET_STEPS,
   mongoAddress,
+  mongoReplicaSet,
   mongoUp,
   ok,
   red,
@@ -95,6 +97,10 @@ if (selected.includes(SERVICES.api) && !(await mongoUp())) {
   process.exit(1);
 }
 if (!(await installMissing(selected))) process.exit(1);
+if (selected.includes(SERVICES.api) && (await mongoReplicaSet()) === false) {
+  fail(red(REPLICA_SET_STEPS));
+  process.exit(1);
+}
 
 const rows = [];
 for (const service of selected) {

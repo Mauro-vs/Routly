@@ -62,7 +62,7 @@ Copiar `.env.example` a `.env` y ajustar los valores:
 ```
 NODE_ENV=development
 PORT=3000
-MONGODB_URI=mongodb://localhost:27017/moto_routes
+MONGODB_URI=mongodb://localhost:27017/moto_routes?replicaSet=rs0
 CORS_ORIGIN=http://localhost:4200
 AUTH_JWKS_URL=http://localhost:3002/auth/.well-known/jwks.json
 # JWT_ISSUER=routly-auth
@@ -70,6 +70,8 @@ AUTH_JWKS_URL=http://localhost:3002/auth/.well-known/jwks.json
 TRUST_PROXY=0
 # COOKIE_SECURE=true
 ```
+
+`MONGODB_URI` apunta a un MongoDB que tiene que ser un **replica set** (aunque sea de un solo nodo, `rs0`): el carrito hace cada cambio en una transacción, y MongoDB solo las tiene así. Si no lo es, la API no arranca y dice cómo arreglarlo ([cómo pasar MongoDB a replica set](../README.md#mongodb-como-replica-set)).
 
 La API no firma tokens ni inicia sesiones: eso lo hace el servicio de auth (`moto-routes-auth`, puerto 3002). La API solo comprueba los tokens RS256 que firma auth, con la clave pública que este publica en su JWKS.
 
@@ -139,7 +141,7 @@ En desarrollo, `nodemon` vigila la carpeta `src/` y el archivo `.env`, y reinici
 | `src/testing/soft-delete.test.js` | Eliminar conserva el estado, listados y papelera, restaurar como estaba, cascada de imágenes, dependientes, referencias eliminadas, duplicados en la papelera y roles base |
 | `src/testing/validation.test.js` | Campos de más, `status` en el PATCH, vaciar con `null`, región vacía, límites, contraseña, idioma, `https`, etiqueta de rol, 413, respuestas iguales al GET y 404 frente a 400 |
 
-Los tokens de los tests los firma `src/testing/tokens.js` con un par de claves RSA de prueba, así que no hace falta tener el servicio de auth en marcha. Los de `src/testing/` son de integración: levantan la API real (routers, services y modelos, con `createApp()` de `src/app.js`, desde `src/testing/app.js`) sobre una base de datos temporal `routly_test_*` que se borra al terminar. Necesitan **MongoDB en marcha** en `mongodb://localhost:27017`, o en la URI de la variable `MONGODB_TEST_URI`. No tocan la base de datos de `MONGODB_URI`.
+Los tokens de los tests los firma `src/testing/tokens.js` con un par de claves RSA de prueba, así que no hace falta tener el servicio de auth en marcha. Los de `src/testing/` son de integración: levantan la API real (routers, services y modelos, con `createApp()` de `src/app.js`, desde `src/testing/app.js`) sobre una base de datos temporal `routly_test_*` que se borra al terminar. Necesitan **MongoDB en marcha como replica set** en `mongodb://localhost:27017/?replicaSet=rs0`, o en la URI de la variable `MONGODB_TEST_URI` (si no es un replica set, paran y lo dicen: el carrito usa transacciones). No tocan la base de datos de `MONGODB_URI`.
 
 Con el servidor en marcha, la documentación interactiva está en `http://localhost:3000/api/docs` y la comprobación de estado en `http://localhost:3000/health`.
 

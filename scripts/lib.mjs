@@ -2,6 +2,7 @@
 // dependencias, para que funcionen recién clonado el repositorio.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -211,6 +212,37 @@ export async function mongoUp() {
     socket.once("error", () => resolve(false));
   });
 }
+
+/**
+ * Si el MongoDB de MONGODB_URI es un replica set: el carrito de la API lo necesita para sus
+ * transacciones. Estos comandos no tienen dependencias, así que usa el driver de moto-routes-api;
+ * si todavía no tiene node_modules, o no se puede preguntar, devuelve null (no se sabe).
+ */
+export async function mongoReplicaSet() {
+  let MongoClient;
+  try {
+    ({ MongoClient } = createRequire(path.join(ROOT, "moto-routes-api", "package.json"))("mongodb"));
+  } catch {
+    return null;
+  }
+  const { host, port } = mongoAddress();
+  const client = new MongoClient(`mongodb://${host}:${port}`, { directConnection: true, serverSelectionTimeoutMS: 2000 });
+  try {
+    await client.connect();
+    const hello = await client.db("admin").command({ hello: 1 });
+    return Boolean(hello.setName);
+  } catch {
+    return null;
+  } finally {
+    await client.close().catch(() => {});
+  }
+}
+
+/** Cómo pasar el MongoDB local a replica set, para los avisos de dev y test. */
+export const REPLICA_SET_STEPS =
+  'MongoDB no es un replica set y el carrito de la API necesita transacciones. En Windows: añade "replication:" y debajo "  replSetName: rs0" ' +
+  'a mongod.cfg (C:\\Program Files\\MongoDB\\Server\\<versión>\\bin), reinicia el servicio (net stop MongoDB y net start MongoDB, como administrador) ' +
+  'y una sola vez, en mongosh: rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] }). Lo explica la Puesta en marcha del README';
 
 /** Node 20.19 o más (lo piden Angular 20 y la API). */
 export function nodeIsRecent() {

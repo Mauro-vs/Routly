@@ -386,7 +386,38 @@ Detrás de la gateway, auth, la API y la IA llevan `TRUST_PROXY=1` (ya viene as�
 ## Puesta en marcha
 
 > [!NOTE]
-> Necesitas **Node.js 20.19 o superior** y **MongoDB** en marcha en local. Nada más: los scripts de la raíz solo usan Node.
+> Necesitas **Node.js 20.19 o superior** y **MongoDB** en marcha en local, como **replica set** (abajo, cómo). Nada más: los scripts de la raíz solo usan Node.
+
+### MongoDB como replica set
+
+El carrito de la API hace cada cambio en una **transacción**, y MongoDB solo tiene transacciones en un replica set. Basta uno de **un solo nodo**: es el mismo `mongod` de siempre, arrancado con un nombre de replica set e iniciado una vez. Los datos que ya tengas se conservan.
+
+**En Windows** (MongoDB instalado como servicio):
+
+1. Abre como administrador `C:\Program Files\MongoDB\Server\<versión>\bin\mongod.cfg` y añade al final:
+   ```yaml
+   replication:
+     replSetName: rs0
+   ```
+2. Reinicia el servicio, en una terminal de administrador:
+   ```bash
+   net stop MongoDB
+   net start MongoDB
+   ```
+3. Una sola vez, en `mongosh` (o en la pestaña *MongoSH* de MongoDB Compass):
+   ```js
+   rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] })
+   ```
+   Con `host: "localhost:27017"`, y no el nombre del equipo, el driver no intenta conectar a un nombre que no resuelve.
+
+**Con Docker:**
+
+```bash
+docker run -d --name mongo -p 27017:27017 mongo:7 mongod --replSet rs0 --bind_ip_all
+docker exec mongo mongosh --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] })'
+```
+
+Para comprobarlo, `db.hello().setName` en `mongosh` tiene que decir `rs0`. La URI de los `.env.example` ya lleva `?replicaSet=rs0`. Si la API arranca contra un MongoDB que no es replica set, para y dice cómo arreglarlo; `npm run dev` y `npm test` lo comprueban antes de empezar.
 
 ### Arrancar todo con un comando
 
@@ -420,7 +451,7 @@ npm run dev
 
 La primera vez el navegador avisará en cada uno de que la conexión no es privada (el certificado es de desarrollo): *Configuración avanzada → Continuar*. Para que no avise, [créalo con mkcert](moto-routes-gateway/README.md#el-certificado).
 
-- **Antes de arrancar comprueba** lo que suele fallar: la versión de Node, que MongoDB responde, que existe el `.env` de la API, que auth tiene su clave y la gateway su certificado (si no, los crea), que los servicios llevan `TRUST_PROXY=1` y que los puertos están libres. Si algo falla, dice qué y cómo arreglarlo, y no arranca nada.
+- **Antes de arrancar comprueba** lo que suele fallar: la versión de Node, que MongoDB responde y es un replica set, que existe el `.env` de la API, que auth tiene su clave y la gateway su certificado (si no, los crea), que los servicios llevan `TRUST_PROXY=1` y que los puertos están libres. Si algo falla, dice qué y cómo arreglarlo, y no arranca nada.
 - **Instala solo** las dependencias (`npm install`) de las aplicaciones que aún no las tienen.
 - **Cada línea lleva su nombre** (`[auth]`, `[api]`, `[ai]`, `[panel]`, `[web]`, `[gateway]`) y **los errores salen en rojo**. Cuando todas responden, enseña sus URL.
 - **Si una se cae**, sale un bloque rojo con su nombre y las últimas líneas del error, y las demás siguen.

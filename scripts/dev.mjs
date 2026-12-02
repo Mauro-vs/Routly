@@ -22,7 +22,9 @@ import {
   info,
   installMissing,
   looksLikeError,
+  REPLICA_SET_STEPS,
   mongoAddress,
+  mongoReplicaSet,
   mongoUp,
   nodeIsRecent,
   ok,
@@ -59,8 +61,13 @@ else problems.push(`Node ${process.versions.node} es antiguo: Angular 20 pide la
 // La API y auth usan la misma base de datos
 if (selected.includes(SERVICES.api) || selected.includes(SERVICES.auth)) {
   const { host, port, fromEnv } = mongoAddress();
-  if (await mongoUp()) ok(`MongoDB responde en ${host}:${port}`);
-  else
+  if (await mongoUp()) {
+    ok(`MongoDB responde en ${host}:${port}`);
+    // El carrito de la API hace sus cambios en transacciones: sin replica set, la API no arranca
+    const replicaSet = await mongoReplicaSet();
+    if (replicaSet) ok("MongoDB es un replica set (transacciones)");
+    else if (replicaSet === false) problems.push(REPLICA_SET_STEPS);
+  } else
     problems.push(
       `MongoDB no responde en ${host}:${port}${fromEnv ? " (MONGODB_URI)" : ""}. Arráncalo: en Windows, "net start MongoDB" en una terminal de administrador, o abre MongoDB Compass y comprueba que conecta.`,
     );

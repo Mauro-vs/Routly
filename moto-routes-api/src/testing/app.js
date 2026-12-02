@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import mongoose from "mongoose";
 import { createApp } from "../app.js";
+import { assertReplicaSet } from "../config/db.js";
 import { User } from "../models/user.model.js";
 import { roleService } from "../services/role.service.js";
 import { userService } from "../services/user.service.js";
@@ -26,8 +27,8 @@ export const TEST_PASSWORD = "clave1234";
  * terminar. Usa createApp() (src/app.js), la misma app que server.js, pero sin conectar
  * con MONGODB_URI.
  *
- * El servidor se toma de MONGODB_TEST_URI (por defecto mongodb://localhost:27017):
- * hace falta tener MongoDB en marcha.
+ * El servidor se toma de MONGODB_TEST_URI (por defecto mongodb://localhost:27017/?replicaSet=rs0):
+ * hace falta tener MongoDB en marcha, y como replica set (el carrito usa transacciones).
  *
  * Crea un admin (ADMIN_EMAIL) y las peticiones de api van con su token. Para probar con
  * otro usuario, api.loginAs(email); sin sesión, api.anonymous. El login de verdad es del
@@ -41,18 +42,20 @@ export const TEST_PASSWORD = "clave1234";
  *   assert.equal((await rider.post("/categories", { name: "X" })).status, 403);
  */
 export async function startApi(name) {
-  const uri = process.env.MONGODB_TEST_URI ?? "mongodb://localhost:27017";
+  const uri = process.env.MONGODB_TEST_URI ?? "mongodb://localhost:27017/?replicaSet=rs0";
   // Una base de datos por archivo y por proceso: los archivos se ejecutan en paralelo
   const dbName = `routly_test_${name}_${process.pid}`;
 
   try {
     await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 3000 });
   } catch (error) {
-    throw new Error(`Los tests necesitan MongoDB en ${uri} (${error.message})`);
+    throw new Error(`Los tests necesitan MongoDB en ${uri}, como replica set (${error.message})`);
   }
   // Si algo falla a partir de aquí hay que cerrar la conexión: si no, el proceso de test se queda
   // esperando para siempre en lugar de enseñar el error
   try {
+    // Sin replica set no hay transacciones: mejor parar aquí con el motivo que fallar en el carrito
+    await assertReplicaSet();
     await mongoose.connection.dropDatabase();
     // Los índices únicos (slug, email, nombre...) tienen que existir antes de la primera prueba
     await Promise.all(mongoose.modelNames().map((model) => mongoose.model(model).syncIndexes()));
