@@ -9,7 +9,8 @@ export const cartController = {
   },
 
   async addItem(req, res) {
-    res.status(201).json({ data: await cartService.addItem(req.user, req.body) });
+    // req.idempotency: la Idempotency-Key reservada (middlewares/idempotency.js), o undefined
+    res.status(201).json({ data: await cartService.addItem(req.user, req.body, { idempotency: req.idempotency }) });
   },
 
   async updateItem(req, res) {

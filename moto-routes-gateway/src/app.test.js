@@ -20,6 +20,15 @@ describe("reparto por prefijo", () => {
           res.end(JSON.stringify({ ok: true }));
         },
       },
+      api: {
+        // Como la API cuando repite la respuesta guardada de una Idempotency-Key
+        "POST /api/cart/items": (req, res) => {
+          res.setHeader("idempotent-replayed", "true");
+          res.setHeader("content-type", "application/json");
+          res.statusCode = 201;
+          res.end(JSON.stringify({ key: req.headers["idempotency-key"] }));
+        },
+      },
     });
   });
   after(() => stack.close());
@@ -65,6 +74,19 @@ describe("reparto por prefijo", () => {
     assert.equal(body.body, '{"name":"Costa"}');
     assert.equal(body.headers.cookie, `routly_session=${token}; tema=oscuro`);
     assert.equal(body.headers.authorization, `Bearer ${token}`);
+  });
+
+  it("la Idempotency-Key llega a la API y su Idempotent-Replayed vuelve al cliente", async () => {
+    const key = "3f1c9a52-7b4e-4d2a-9c61-0e8f5b2d7a14";
+    const { status, headers, body } = await stack.gateway.request("/api/cart/items", {
+      method: "POST",
+      headers: { ...session, "content-type": "application/json", "idempotency-key": key },
+      body: JSON.stringify({ departureId: "6710a1b2c3d4e5f6a7b8c901" }),
+    });
+    assert.equal(status, 201);
+    assert.equal(body.key, key);
+    assert.equal(stack.api.requests.at(-1).headers["idempotency-key"], key);
+    assert.equal(headers.get("idempotent-replayed"), "true");
   });
 
   it("el Set-Cookie de auth llega tal cual: mismo Path y sin Domain", async () => {

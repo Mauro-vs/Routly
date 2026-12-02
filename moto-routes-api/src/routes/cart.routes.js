@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { cartController } from "../controllers/cart.controller.js";
 import { authenticate } from "../middlewares/authenticate.js";
+import { idempotency } from "../middlewares/idempotency.js";
 import { validate } from "../middlewares/validate.js";
 import { addItemSchema, itemParamSchema, updateItemSchema } from "../schemas/cart.schema.js";
 
@@ -11,7 +12,9 @@ const router = Router();
 
 router.get("/", authenticate, cartController.find);
 router.delete("/", authenticate, cartController.clear);
-router.post("/items", authenticate, validate({ body: addItemSchema }), cartController.addItem);
+// Añadir no es idempotente (repetirlo suma plazas otra vez): con Idempotency-Key se aplica una sola
+// vez (middlewares/idempotency.js). Cambiar, quitar y vaciar ya lo son: repetirlos deja lo mismo
+router.post("/items", authenticate, validate({ body: addItemSchema }), idempotency(), cartController.addItem);
 router.patch(
   "/items/:itemId",
   authenticate,

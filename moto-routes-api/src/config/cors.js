@@ -20,7 +20,9 @@ export const corsMiddleware = cors({
   origin: isProduction ? allowedOrigins : "*",
   methods: ["GET", "POST", "PATCH", "DELETE"],
   credentials: isProduction,
-  exposedHeaders: LIST_HEADERS,
+  // Idempotent-Replayed: la respuesta repetida de una Idempotency-Key (middlewares/idempotency.js).
+  // La cabecera Idempotency-Key ya se admite: sin allowedHeaders, cors acepta las que pida el navegador
+  exposedHeaders: [...LIST_HEADERS, "Idempotent-Replayed"],
 });
 
 // http://localhost:4200, http://127.0.0.1:3000...

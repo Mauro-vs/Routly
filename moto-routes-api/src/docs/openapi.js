@@ -1407,14 +1407,30 @@ const CART_PATHS = {
         description:
           `quantity de 1 a ${CART_LIMITS.quantityMax} (por defecto 1). Si la salida ya está en el carrito, se suman las plazas (como mucho ${CART_LIMITS.quantityMax}). ` +
           `El precio lo copia la API de la salida: price en el body es un 400. Como mucho ${CART_LIMITS.itemsMax} salidas distintas. ` +
-          "code: DEPARTURE_NOT_FOUND (404), DEPARTURE_NOT_AVAILABLE (409, cancelada, pasada u oculta), NOT_ENOUGH_SEATS (409, con las plazas libres en details) o CART_FULL (409).",
+          "code: DEPARTURE_NOT_FOUND (404), DEPARTURE_NOT_AVAILABLE (409, cancelada, pasada u oculta), NOT_ENOUGH_SEATS (409, con las plazas libres en details) o CART_FULL (409). " +
+          "Idempotente con la cabecera Idempotency-Key (un UUID v4): la misma petición repetida suma una sola vez y devuelve la misma respuesta, con Idempotent-Replayed: true. " +
+          "La clave dura 24 h; si la petición falla, queda libre para reintentar. code: IDEMPOTENCY_IN_PROGRESS (409, otra petición la está usando; Retry-After: 1) o IDEMPOTENCY_KEY_REUSED (422, ya se usó con otro body).",
         tags: CART_TAGS,
+        parameters: [
+          {
+            in: "header",
+            name: "Idempotency-Key",
+            required: false,
+            description: "Un UUID v4 por intención del usuario (crypto.randomUUID()). Se reutiliza al reintentar la misma petición",
+            schema: { type: "string", format: "uuid" },
+            example: "3f1c9a52-7b4e-4d2a-9c61-0e8f5b2d7a14",
+          },
+        ],
         requestBody: body("AddCartItemInput"),
         responses: {
-          201: cartData("El carrito con la salida añadida"),
-          400: error("Datos no válidos, o más plazas de las que admite el carrito"),
+          201: {
+            ...cartData("El carrito con la salida añadida (o la respuesta guardada de esa Idempotency-Key)"),
+            headers: { "Idempotent-Replayed": { description: "true si es la respuesta guardada de una petición repetida", schema: { type: "string" } } },
+          },
+          400: error("Datos no válidos, más plazas de las que admite el carrito o una Idempotency-Key que no es un UUID v4"),
           404: error("La salida no existe o está eliminada (DEPARTURE_NOT_FOUND)"),
-          409: error("La salida no se puede reservar, no quedan tantas plazas o el carrito está lleno"),
+          409: error("La salida no se puede reservar, no quedan tantas plazas, el carrito está lleno o la Idempotency-Key está en uso (IDEMPOTENCY_IN_PROGRESS)"),
+          422: error("La Idempotency-Key ya se usó con otra petición (IDEMPOTENCY_KEY_REUSED)"),
         },
       },
       "user",

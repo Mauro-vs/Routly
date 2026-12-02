@@ -73,8 +73,9 @@ export async function startApi(name) {
 
   // Un cliente con el token que se le pase (o sin ninguno)
   const client = (token) => {
-    const request = async (method, path, body) => {
-      const headers = { "content-type": "application/json" };
+    // extraHeaders: cabeceras de más (por ejemplo Idempotency-Key)
+    const request = async (method, path, body, extraHeaders = {}) => {
+      const headers = { "content-type": "application/json", ...extraHeaders };
       if (token) headers.authorization = `Bearer ${token}`;
       const response = await fetch(base + path, {
         method,
@@ -104,7 +105,7 @@ export async function startApi(name) {
     return {
       token,
       get: (path) => request("GET", path),
-      post: (path, body) => request("POST", path, body),
+      post: (path, body, headers) => request("POST", path, body, headers),
       patch: (path, body) => request("PATCH", path, body),
       delete: (path) => request("DELETE", path),
       upload,

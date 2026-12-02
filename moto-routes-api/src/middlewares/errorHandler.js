@@ -147,8 +147,12 @@ function normalizeError(err) {
   return { statusCode: 500, message: "Internal server error" };
 }
 
-export function errorHandler(err, req, res, next) {
+export async function errorHandler(err, req, res, next) {
   const { statusCode, message, details, code } = normalizeError(err);
+
+  // Una petición con Idempotency-Key que falla suelta su clave antes de responder: así el
+  // cliente puede reintentar con la misma (middlewares/idempotency.js)
+  if (req.idempotency) await req.idempotency.release().catch(() => {});
 
   // La traza completa solo se ve en el servidor, nunca en la respuesta
   if (statusCode >= 500) console.error(err);

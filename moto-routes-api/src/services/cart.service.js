@@ -2,6 +2,7 @@ import { CART_CURRENCY, CART_LIMITS } from "../models/cart.model.js";
 import { cartRepository } from "../repositories/cart.repository.js";
 import { cartItemRepository } from "../repositories/cartItem.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
+import { idempotencyKeyRepository } from "../repositories/idempotencyKey.repository.js";
 import { conflict, fieldError, notFound, withCode } from "../utils/errors.js";
 import { withTransaction } from "../utils/transaction.js";
 import { seatsLeftOf } from "./departure.service.js";
@@ -214,8 +215,11 @@ export const cartService = {
    * Añade plazas de una salida. Si ya estaba en el carrito, suma. Comprueba el stock con la
    * cantidad final y copia el precio y la experiencia de la salida. El carrito se crea aquí, la
    * primera vez; si la salida no se puede añadir, la transacción se deshace y no queda creado.
+   *
+   * Con idempotency (la Idempotency-Key de middlewares/idempotency.js), guarda la respuesta en la
+   * misma transacción: o se suman las plazas y queda la respuesta, o ninguna de las dos cosas.
    */
-  async addItem(user, { departureId, quantity }) {
+  async addItem(user, { departureId, quantity }, { idempotency } = {}) {
     const departure = await departureRepository.findPlainById(departureId);
     if (!departure) throw departureNotFound();
 
@@ -235,7 +239,13 @@ export const cartService = {
         const line = { cartId: cart._id, departureId, experienceId: departure.experienceId, quantity, price: departure.price };
         await cartItemRepository.create(line, { session });
       }
-      return cartService.recalculate(cart, { session });
+      const result = await cartService.recalculate(cart, { session });
+      if (idempotency) {
+        // En JSON, como sale en la respuesta: así la repetida es exactamente igual
+        const body = JSON.parse(JSON.stringify({ data: result }));
+        await idempotencyKeyRepository.complete(idempotency.id, { status: 201, body }, { session });
+      }
+      return result;
     });
   },
 
