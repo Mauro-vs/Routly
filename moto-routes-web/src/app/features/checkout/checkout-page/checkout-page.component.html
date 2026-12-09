@@ -36,7 +36,7 @@
               <div class="state done">
                 <ui-icon class="big" name="check" />
                 <h2>¡Reserva confirmada!</h2>
-                <p>Tus plazas ya son tuyas. Código: <strong class="num">{{ bookingCodes() }}</strong></p>
+                <p>Tus plazas ya son tuyas. {{ bookingCodes().includes(',') ? 'Códigos' : 'Código' }}: <strong class="num">{{ bookingCodes() }}</strong></p>
                 <a class="btn-primary" routerLink="/mi-cuenta">Ver mis reservas</a>
               </div>
             }

@@ -33,9 +33,9 @@ Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en
 
 | | Aplicación | Puerto | Prefijo | Para qué |
 |:---:|---|:---:|---|---|
-| <img src="docs/assets/icon-search.svg" width="28" alt=""> | [**Web pública**](moto-routes-web/README.md) | 4300 | | Un motero encuentra una salida guiada, ve el recorrido en el mapa y elige fecha; con su cuenta, guarda sus salidas en el carrito |
+| <img src="docs/assets/icon-search.svg" width="28" alt=""> | [**Web pública**](moto-routes-web/README.md) | 4300 | | Un motero encuentra una salida guiada, ve el recorrido en el mapa y elige fecha; con su cuenta, guarda sus salidas en el carrito, las reserva y las paga con Stripe |
 | <img src="docs/assets/icon-chart.svg" width="28" alt=""> | [**Panel**](moto-routes-dashboard/README.md) | 4200 | | Los administradores gestionan el catálogo, las salidas, los usuarios y las imágenes |
-| <img src="docs/assets/icon-docs.svg" width="28" alt=""> | [**API**](moto-routes-api/README.md) | 3000 | `/api` | Las diez colecciones, los permisos de cada rol, la tienda pública (`/api/shop`) y el carrito de cada cliente (`/api/cart`) |
+| <img src="docs/assets/icon-docs.svg" width="28" alt=""> | [**API**](moto-routes-api/README.md) | 3000 | `/api` | Las diez colecciones, los permisos de cada rol, la tienda pública (`/api/shop`) el carrito de cada cliente (`/api/cart`) y sus pedidos, reservas y pagos con Stripe (`/api/orders`, `/api/payments`) |
 | <img src="docs/assets/icon-lock.svg" width="28" alt=""> | [**Auth**](moto-routes-auth/README.md) | 3002 | `/auth` | Inicia, renueva y cierra las sesiones, y es el único que firma los tokens |
 | <img src="docs/assets/icon-sparkle.svg" width="28" alt=""> | [**IA**](moto-routes-ai/README.md) | 3001 | `/ai` | El bloque Routly IA del detalle, el mapa del recorrido y el asistente |
 | <img src="docs/assets/icon-gateway.svg" width="28" alt=""> | [**API gateway**](moto-routes-gateway/README.md) | 4000 | todo | La única puerta de entrada: HTTPS, reparte cada prefijo a su servicio, sirve la web y el panel, y comprueba el token en la puerta |
@@ -131,6 +131,14 @@ Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en
   <tr>
     <td align="center"><sub><b>Carrito</b>: solo con sesión; la API recalcula el precio y las plazas libres cada vez que se lee</sub></td>
     <td align="center"><sub><b>Añadir al carrito</b>: la salida elegida y cuántas plazas</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/web-reserva-confirmada.png" alt="La página Tu reserva con la reserva confirmada, sus códigos y el resumen del pedido"></td>
+    <td><img src="docs/screenshots/web-mis-reservas.png" alt="Mi cuenta con Mis reservas: dos salidas confirmadas con su código, fecha, plazas e importe"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Reserva pagada</b>: el pago con Stripe lo confirma la API, nunca la web</sub></td>
+    <td align="center"><sub><b>Mis reservas</b>: en Mi cuenta, cada salida con su código y su estado</sub></td>
   </tr>
 </table>
 
@@ -436,6 +444,8 @@ La clave privada de auth (`moto-routes-auth/keys/private.pem`) y el certificado 
 
 En `moto-routes-ai/.env` va la clave de la IA (`AI_API_KEY`), que es gratis y sin tarjeta: se crea en [console.groq.com/keys](https://console.groq.com/keys). Sin clave todo arranca igual: el tiempo y las paradas salen, y los textos de la IA y el asistente esperan a que la pongas.
 
+Para **pagar las reservas** hace falta una cuenta de [Stripe](https://dashboard.stripe.com/test/apikeys) en modo de prueba (gratis, no cobra nada de verdad). Su clave secreta (`sk_test_...`) va en `moto-routes-api/.env` como `STRIPE_SECRET_KEY`, y nunca en el código ni en la web; la publicable (`pk_test_...`) ya está en `moto-routes-web/src/environments/`. Sin clave secreta todo arranca igual: el carrito y los pedidos funcionan, y pagar responde `503 PAYMENTS_UNAVAILABLE`. Para que Stripe avise a la API (el webhook), `stripe listen --forward-to localhost:3000/api/payments/webhook` da el `STRIPE_WEBHOOK_SECRET` (`whsec_...`). Las tarjetas de prueba y los pasos están en [Probarlo en local](moto-routes-api/README.md#probarlo-en-local).
+
 ```bash
 npm run seed
 ```
@@ -530,7 +540,7 @@ npm run dev
 
 ## Hoja de ruta
 
-El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión, coherente con peticiones a la vez (transacciones en un replica set y bloqueo pesimista) e idempotente al añadir. Lo siguiente son las reservas a partir del carrito: "Finalizar reserva" convertirá sus líneas en reservas y apartará las plazas de cada salida.
+El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión, coherente con peticiones a la vez (transacciones en un replica set y bloqueo pesimista) e idempotente al añadir. Y desde el carrito se reserva y se paga con Stripe: "Finalizar reserva" crea el pedido y aparta las plazas 15 minutos, la web pinta el formulario de Stripe y la API confirma el pago (también por webhook) y reserva las plazas ([Reservas y pagos](moto-routes-api/README.md#reservas-y-pagos)).
 
 | Estado | Bloque | Dónde | Para qué |
 |:---:|---|---|---|
@@ -547,7 +557,8 @@ El catálogo está hecho de punta a punta (API, panel y tests), la web pública 
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Comunidad | `reviews` | Opiniones de las experiencias y los guías, con fotos y su resumen con IA |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Carrito | `carts`, `cart_items`, `/api/cart` | Solo con sesión: una línea por salida (la variante) con sus plazas y su precio, recalculado con el precio y las plazas libres de ahora, y en la web la página `/carrito` y "Añadir al carrito" en el detalle |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Coherencia del carrito | replica set `rs0`, `idempotency_keys` | Cada cambio en una transacción con el carrito bloqueado (como `SELECT … FOR UPDATE`), y `Idempotency-Key` al añadir: la misma petición repetida suma una sola vez |
-| ![siguiente](https://img.shields.io/badge/siguiente-c6f04d?style=flat-square&labelColor=0c2419) | Reservas | `bookings` | A partir del carrito: "Finalizar reserva" (ya en la web, desactivado) crea las reservas y aparta las plazas de cada salida |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Reservas | `orders`, `order_items`, `bookings` | Del carrito a un pedido en una transacción: aparta las plazas de cada salida 15 minutos y caduca solo si no se paga; en la web, Mis reservas en Mi cuenta |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Pagos | `payments`, `stripe_events`, `/api/payments` | Stripe PaymentIntents con el Payment Element en `/reserva/:orderId`; la API confirma con `/confirm` y con el webhook firmado, sin cobrar dos veces y reembolsando si las plazas ya no están |
 
 ## Autor
 

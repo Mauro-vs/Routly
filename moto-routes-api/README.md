@@ -19,7 +19,7 @@ Forma parte del monorepo de Routly. La visión general del proyecto está en el 
 - [Lenguaje y librerías](#lenguaje-y-librerías)
 - [Instalación](#instalación) · [Configuración](#configuración) · [Ejecución](#ejecución) · [Seed](#seed)
 - [Arquitectura](#arquitectura) · [Estructura del proyecto](#estructura-del-proyecto)
-- [Colecciones y relaciones](#colecciones-y-relaciones) · [Endpoints](#endpoints) · [Consultas: filtros, búsqueda, orden y páginas](#consultas-filtros-búsqueda-orden-y-páginas) · [Índices](#índices) · [La parte pública](#la-parte-pública) · [El carrito](#el-carrito)
+- [Colecciones y relaciones](#colecciones-y-relaciones) · [Endpoints](#endpoints) · [Consultas: filtros, búsqueda, orden y páginas](#consultas-filtros-búsqueda-orden-y-páginas) · [Índices](#índices) · [La parte pública](#la-parte-pública) · [El carrito](#el-carrito) · [Reservas y pagos](#reservas-y-pagos)
 - [Activo / inactivo frente a eliminado](#activo--inactivo-frente-a-eliminado) · [Soft delete y papelera](#soft-delete-y-papelera) · [Integridad referencial](#integridad-referencial)
 - [Imágenes](#imágenes) · [SKU de las salidas](#sku-de-las-salidas)
 - [Validación (Zod)](#validación-zod) · [Manejo de errores](#manejo-de-errores)
@@ -69,6 +69,8 @@ AUTH_JWKS_URL=http://localhost:3002/auth/.well-known/jwks.json
 # JWT_AUDIENCE=routly
 TRUST_PROXY=0
 # COOKIE_SECURE=true
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...
 ```
 
 `MONGODB_URI` apunta a un MongoDB que tiene que ser un **replica set** (aunque sea de un solo nodo, `rs0`): el carrito hace cada cambio en una transacción, y MongoDB solo las tiene así. Si no lo es, la API no arranca y dice cómo arreglarlo ([cómo pasar MongoDB a replica set](../README.md#mongodb-como-replica-set)).
@@ -86,6 +88,8 @@ La API no firma tokens ni inicia sesiones: eso lo hace el servicio de auth (`mot
 `COOKIE_SECURE` (`true` o `false`) dice cómo se llama la cookie de sesión que pone el servicio de auth: con `Secure`, `__Secure-routly_session`. Sin definir, `true` en producción y `false` fuera. Tiene que valer lo mismo que en auth. La API solo lee la cookie: no la pone ni la borra.
 
 Un valor no válido en `AUTH_JWKS_URL`, `TRUST_PROXY` o `COOKIE_SECURE` para el servidor al arrancar, con el nombre de la variable en el error.
+
+`STRIPE_SECRET_KEY` es la clave **secreta** de Stripe en modo de prueba (Dashboard de Stripe → Developers → API keys, `sk_test_...`). Solo va en este `.env`: nunca en la web ni en git (la web usa la publicable, `pk_test_...`). Sin ella la API arranca igual y los pagos responden `503 PAYMENTS_UNAVAILABLE`. `STRIPE_WEBHOOK_SECRET` (`whsec_...`) es el secreto con el que Stripe firma los avisos del webhook; sin él, el webhook responde `503 WEBHOOK_UNAVAILABLE` y los pagos se confirman solo desde la web. Cómo conseguirlo en local: [Probarlo en local](#probarlo-en-local). Los tests no usan ninguna de las dos.
 
 `NODE_ENV` puede ser `development` o `production` y cambia el comportamiento de Helmet y Morgan (ver abajo), y el valor por defecto de `COOKIE_SECURE`.
 
@@ -137,6 +141,10 @@ En desarrollo, `nodemon` vigila la carpeta `src/` y el archivo `.env`, y reinici
 | `src/testing/shop.test.js` | La tienda (`/api/shop`): los carruseles (solo lo que tiene experiencias, con cuántas), el Shop en `{ data, pagination }` con sus filtros por slug, la búsqueda con el índice de texto y por relevancia, el orden por precio con un filtro por slug, un slug que no existe, los 400, la misma vista con sesión de admin, el detalle con su galería, las salidas reservables, una salida completa y el número de consultas |
 | `src/testing/cart.test.js` | El carrito: los cinco endpoints sin sesión (401), el carrito vacío sin crearlo, añadir (el precio de la salida, sumar la misma salida, el tope de plazas), `NOT_ENOUGH_SEATS`, `DEPARTURE_NOT_AVAILABLE`, `DEPARTURE_NOT_FOUND` y `CART_FULL`, recalcular (precio nuevo, salida cancelada, llena o eliminada), `totals` y `totalItems` sin errores de coma flotante, la línea de otro usuario (404) y dos `POST` a la vez sin dos carritos. Peticiones a la vez: 11 `POST` de la misma salida (10 entran, la 11.ª pasa del tope), 25 salidas a la vez (20 líneas y 5 `CART_FULL`), `POST` y `PATCH` a la vez, una transacción que falla no deja nada y dos usuarios no se bloquean |
 | `src/testing/idempotency.test.js` | La `Idempotency-Key` de `POST /api/cart/items`: la misma clave dos veces suma una vez y repite la respuesta (`Idempotent-Replayed`), sin clave o con claves distintas suma cada vez, la misma clave con otro body (422), la misma clave 5 veces a la vez (una sola suma), la de otro usuario es otra, una petición que falla suelta la clave, retomar una clave de una petición muerta (y 409 si sigue viva), una clave que no es un UUID (400) y los índices único y TTL |
+| `src/testing/seats.test.js` | Las plazas apartadas: `seatsHeld` no se acepta en el body y cuenta como ocupada (`seatsLeft`, `isFull`, `?full=`, la capacidad), las escrituras condicionales `hold`, `book`, `release` y `bookLate` (20 pedidos a la vez a por 5 plazas, nunca negativos, nada apartado si la transacción falla), una reserva activa por usuario y salida, un pago por pedido, importes que no cambian y los puntos nuevos de `check:integrity` |
+| `src/testing/order.test.js` | Del carrito al pedido: quién puede (401, el admin 403), el pedido con sus líneas, pago, reservas, plazas apartadas y el carrito vacío, `CART_EMPTY`, `CART_NOT_READY`, `CART_TOTAL_CHANGED`, `OWN_EXPERIENCE`, `BOOKING_ALREADY_EXISTS`, cinco riders a por dos plazas, un fallo a mitad que no deja nada, la `Idempotency-Key`, caducar a los 15 minutos (y `POST /orders/expire`), cancelar, cancelar y caducar a la vez, mis reservas, los listados del admin y del anfitrión y `DEPARTURE_HAS_BOOKINGS` |
+| `src/testing/payment.test.js` | Stripe (con un Stripe falso, `testing/fakeStripe.js`): un PaymentIntent por pedido aunque se pida a la vez, con el importe del pedido, `PAYMENT_MISMATCH`, los errores (404, 409, 403, Stripe caído 502, sin clave 503), confirmar (plazas de apartadas a reservadas), cinco confirmaciones a la vez, `processing` (202), tarjeta rechazada (402) y otra tarjeta, cancelar el PaymentIntent al caducar y el pago tardío (se confirma si caben; si no, un solo reembolso) |
+| `src/testing/webhook.test.js` | El webhook, firmado con el SDK de Stripe: firma que falta, de otra clave o con el body cambiado (400), sin `STRIPE_WEBHOOK_SECRET` (503), `succeeded` confirma sin `/confirm`, el mismo evento repetido y a la vez (una vez), webhook y `/confirm` a la vez, `processing` y `payment_failed`, tipos que no se tratan, PaymentIntents ajenos o que no cuadran, el pago tardío con reembolso único y que el resto de la API sigue leyendo JSON |
 | `src/testing/slug.test.js` | Slug con sufijo del `_id`, que sigue al nombre, el de las salidas al renombrar su experiencia (también las eliminadas) y que no se puede cambiar a mano |
 | `src/testing/departure.test.js` | SKU inmutable y buscable en minúsculas, fechas ISO, salida en el futuro, plazas entre el mínimo y el máximo, dos salidas a la misma hora, estados y precio |
 | `src/testing/soft-delete.test.js` | Eliminar conserva el estado, listados y papelera, restaurar como estaba, cascada de imágenes, dependientes, referencias eliminadas, duplicados en la papelera y roles base |
@@ -262,10 +270,11 @@ Si algo falla en cualquier punto (Zod, el service o Mongoose), el error llega a 
 1. `helmet`: cabeceras de seguridad.
 2. `cors`: orígenes permitidos y métodos `GET`, `POST` y `PATCH`.
 3. `morgan`: logs.
-4. `express.json({ limit: "50kb" })`: lee el body (más grande, 413).
-5. `GET /health`, `/api/docs`, `/api/profile` y los routers de las diez colecciones. Dentro de cada router, en cada ruta: `authenticate` y el rol (`adminOnly`, `hostOrAdmin`), después `validate()` y después el controlador. La propiedad la comprueba el service.
-6. `notFoundHandler`: 404 para cualquier otra URL.
-7. `errorHandler`: siempre el último.
+4. `/api/payments/webhook`, con su propio `express.raw` (la firma de Stripe se comprueba sobre el body en bruto).
+5. `express.json({ limit: "50kb" })`: lee el body (más grande, 413).
+6. `GET /health`, `/api/docs`, `/api/profile` y los routers de las diez colecciones. Dentro de cada router, en cada ruta: `authenticate` y el rol (`adminOnly`, `hostOrAdmin`), después `validate()` y después el controlador. La propiedad la comprueba el service.
+7. `notFoundHandler`: 404 para cualquier otra URL.
+8. `errorHandler`: siempre el último.
 
 La app la monta `createApp()` en `src/app.js` y la arranca `server.js`; los tests usan la misma `createApp()`. Antes de nada, `server.js` llama a `loadAuthConfig()`, que comprueba `AUTH_JWKS_URL`, `JWT_ISSUER` y `JWT_AUDIENCE`: si en producción falta la URL o alguna no es válida, el servidor no arranca. El JWKS no se descarga al arrancar sino con el primer token, así que la API arranca aunque auth aún no esté en marcha. El servidor solo empieza a escuchar cuando la conexión con MongoDB está lista. Si falla, el proceso termina con un error.
 
@@ -285,6 +294,7 @@ src/
 │   ├── helmet.js                  Cabeceras de seguridad
 │   ├── morgan.js                  Logs en consola y en logs/
 │   ├── proxy.js                   TRUST_PROXY: cuántos proxies hay delante
+│   ├── stripe.js                  El cliente de Stripe (503 sin STRIPE_SECRET_KEY) y el secreto del webhook
 │   └── swagger.js                 Definición OpenAPI
 ├── models/
 │   ├── revokedToken.model.js      Lista negra del logout (la escribe auth; la API solo la lee)
@@ -292,6 +302,9 @@ src/
 │   │                              location, route, experience, departure, image, bike. Exporta sus límites
 │   ├── cart.model.js              El carrito (carts) y CART_LIMITS; cartItem.model.js, sus líneas (cart_items)
 │   ├── idempotencyKey.model.js    Las Idempotency-Key ya usadas (idempotency_keys, TTL 24 h)
+│   ├── order.model.js             Los pedidos (orders); orderItem, payment y booking: sus líneas,
+│   │                              su pago y sus reservas
+│   ├── stripeEvent.model.js       Los avisos de Stripe ya tratados (stripe_events, TTL 30 días)
 │   ├── imageOwners.js             Colecciones que pueden tener imágenes
 │   ├── status.js                  Estados comunes
 │   ├── textIndex.js               Opciones del índice de texto de cada colección (?q=)
@@ -311,22 +324,26 @@ src/
 │   ├── integrity.service.js       La comprobación de npm run check:integrity
 │   ├── <recurso>.service.js       También profile.service.js (solo lo usa user.service.js) y
 │   │                              shop.service.js (la tienda: usa los de cada colección) y
-│   │                              cart.service.js (el carrito: stock, recálculo y totales)
+│   │                              cart.service.js (el carrito: stock, recálculo y totales),
+│   │                              order.service.js (pedidos y markPaid), payment.service.js
+│   │                              (Stripe y el webhook) y booking.service.js (leer reservas)
 │   └── references.js              Comprobaciones entre colecciones, doble comprobación y cascadas
 ├── controllers/<recurso>.controller.js   Más profile, shop y cart (review.controller atiende también las opiniones de /api/shop)
-├── routes/<recurso>.routes.js           Más profile (/api/profile), shop (/api/shop) y cart (/api/cart)
+├── routes/<recurso>.routes.js           Más profile (/api/profile), shop (/api/shop), cart (/api/cart),
+│                                        order, booking, payment y stripeWebhook (el webhook, en bruto)
 ├── middlewares/
 │   ├── authenticate.js            JWT RS256 → req.user (401, o 503 si auth no responde)
 │   ├── authorize.js               Roles (authorizeRoles, isAdmin) y propiedad (authorizeOwnership)
 │   ├── validate.js                Aplica los esquemas de Zod (params, query y body)
-│   ├── idempotency.js             La cabecera Idempotency-Key de POST /api/cart/items
+│   ├── idempotency.js             La cabecera Idempotency-Key de POST /api/cart/items y /api/orders
 │   └── errorHandler.js            404 y formato común de errores (y suelta la Idempotency-Key si falla)
 ├── docs/openapi.js                Documentación de todos los endpoints
 ├── utils/
 │   ├── errors.js                  notFound, conflict, badRequest, fieldError, unauthorized, forbidden
 │   ├── listQuery.js               Query params de los listados: filtro, orden y página (defineListQuery)
 │   ├── jwt.js                     createToken y verifyToken
-│   ├── transaction.js             withTransaction: una transacción de MongoDB (el carrito)
+│   ├── transaction.js             withTransaction: una transacción de MongoDB (el carrito y los pedidos)
+│   ├── money.js                   Euros ↔ céntimos (toCents, toEuros)
 │   ├── passwd.js                  Hash de contraseñas con Argon2id
 │   ├── access.js                  Reglas de ABAC (funciones puras)
 │   ├── *.test.js                  Tests unitarios de sku, jwt, passwd y access
@@ -337,6 +354,7 @@ src/
 │   └── objectId.js                Formato de un ObjectId
 ├── testing/
 │   ├── app.js                     startApi(): createApp() sobre una base de datos temporal, para los tests
+│   ├── fakeStripe.js              Un Stripe falso en memoria y signWebhook (firmar avisos como Stripe)
 │   └── *.test.js                  Tests de integración
 ├── seed.js                        Datos de ejemplo
 ├── check-integrity.js             Comprueba (y repara) la integridad referencial
@@ -370,6 +388,12 @@ erDiagram
     carts ||--o{ cart_items : "cartId"
     departures ||--o{ cart_items : "departureId"
     users ||--o{ idempotency_keys : "userId"
+    users ||--o{ orders : "userId"
+    orders ||--o{ order_items : "orderId"
+    orders ||--|| payments : "orderId"
+    orders ||--o{ bookings : "orderId"
+    departures ||--o{ bookings : "departureId"
+    departures ||--o{ order_items : "departureId"
 ```
 
 | Colección | Campos propios | Relaciones (`ref`) | Al leer trae (`populate`) |
@@ -383,14 +407,19 @@ erDiagram
 | `locations` | `city`, `region`, `country`, `latitude`, `longitude` | | |
 | `routes` | `title`, `description`, `difficulty`, `distance`, `duration` | `categoryId` → `categories`, `startLocationId` y `endLocationId` → `locations` | `category`, `startLocation`, `endLocation`, `coverImage` |
 | `experiences` | `title`, `description`, `meetingPoint`, `language`, `duration`, `minParticipants`, `maxParticipants` | `hostId` → `hosts`, `routeId` → `routes`, `guideBikeId` → `bikes` (opcional) | `host`, `route`, `guideBike` |
-| `departures` | `startAt`, `endAt`, `capacity`, `price`, `state`, `sku` | `experienceId` → `experiences`, `guideBikeId` → `bikes` (opcional) | `experience`, `guideBike` (la suya o la de su experiencia) |
+| `departures` | `startAt`, `endAt`, `capacity`, `price`, `state`, `sku`, `seatsBooked` (pagadas) y `seatsHeld` (apartadas por pedidos sin pagar), que solo cambia la API | `experienceId` → `experiences`, `guideBikeId` → `bikes` (opcional) | `experience`, `guideBike` (la suya o la de su experiencia) |
 | `images` | `url`, `alt`, `position`, `isCover` | `ownerType` + `ownerId` → cualquiera de `IMAGE_OWNERS` | |
 | `bikes` | `brand`, `model`, `version`, `type`, `year`, `cc`, `hp`, `torque`, `weight`, `seatHeight`, `km`, `color`, `nickname`, `license` (calculado), `modifications`, `isPrimary`, `isPublic` | `userId` → `users` (el garaje de cada usuario) | `user`, `coverImage` |
 | `carts` | `status` (`active` u `ordered`), `totalItems`, `total`, `currency` | `userId` → `users` (un carrito activo por usuario) | (se lee con sus líneas, en `/api/cart`) |
 | `cart_items` | `quantity` (plazas), `price` (euros por persona, copiado de la salida) | `cartId` → `carts`, `departureId` → `departures` (la variante), `experienceId` → `experiences` | `departure`, `experience` |
+| `orders` | `code` (`RTL-ORD-…`), `state` (`pending`, `paid`, `expired`, `cancelled`), `total`, `totalCents`, `totalItems`, `currency`, `expiresAt`, `paidAt`, `expiredAt`, `cancelledAt`, `lockVersion` | `userId` → `users` | (se lee con sus líneas, su pago y sus reservas, en `/api/orders`) |
+| `order_items` | `seats`, `unitPrice`, `subtotal` y una copia de la salida (`experienceTitle`, `experienceSlug`, `departureSku`, `startAt`, `endAt`): lo que se compró, aunque la salida cambie | `orderId` → `orders`, `departureId` → `departures`, `experienceId` → `experiences` | |
+| `payments` | `provider` (`stripe`), `state` (`pending`, `processing`, `paid`, `failed`, `cancelled`, `refunded`), `amountCents`, `currency`, `stripePaymentIntentId` (único), `stripeStatus`, `lastError`, `refundId`, `paidAt` | `orderId` → `orders` (uno por pedido), `userId` → `users` | |
+| `bookings` | `code` (`RTL-BKG-…`), `seats`, `unitPrice`, `totalPrice`, `state` (`pending_payment`, `confirmed`, `completed`, `expired`, `cancelled`), `confirmedAt`, `cancelledAt` | `userId` → `users`, `orderId` → `orders`, `paymentId` → `payments`, `departureId` → `departures` (una activa por usuario y salida), `experienceId` → `experiences` | `experience`, `departure` (y `user` en el panel) |
+| `stripe_events` | `eventId` (único), `type`, `paymentIntentId`, `processedAt`, `expiresAt` (índice TTL: se borra solo a los 30 días) | | (interna: los avisos del webhook ya tratados) |
 | `idempotency_keys` | `key` (la cabecera `Idempotency-Key`), `method`, `path`, `requestHash`, `state` (`processing` o `completed`), `lockedUntil`, `responseStatus`, `responseBody`, `expiresAt` (índice TTL: se borra sola a las 24 h) | `userId` → `users` (única por usuario y clave) | (interna: ver [Peticiones a la vez e idempotencia](#peticiones-a-la-vez-e-idempotencia)) |
 
-Además, **todas** (menos `profiles`, que sigue a su usuario, y las dos del carrito e `idempotency_keys`, que solo tienen `_id`, `createdAt` y `updatedAt`) tienen `_id`, `slug` (menos `images`), `status`, `isActive`, `deletedAt`, `createdAt` y `updatedAt`, que gestiona el servidor: si el cliente los envía, la API responde 400 (`<campo> is not allowed` o `<campo> cannot be changed`).
+Además, **todas** (menos `profiles`, que sigue a su usuario, y las dos del carrito, `idempotency_keys` y las cinco de pedidos y pagos, que solo tienen `_id`, `createdAt` y `updatedAt`) tienen `_id`, `slug` (menos `images`), `status`, `isActive`, `deletedAt`, `createdAt` y `updatedAt`, que gestiona el servidor: si el cliente los envía, la API responde 400 (`<campo> is not allowed` o `<campo> cannot be changed`).
 
 El detalle de cada campo (tipos, límites, valores por defecto, índices y reglas) está en [`DATABASE.md`](../DATABASE.md).
 
@@ -411,6 +440,7 @@ MongoDB no tiene claves foráneas, así que las relaciones las vigilan los servi
 | una ubicación | rutas (como origen o destino) | `Cannot delete a location that is used by routes` |
 | una ruta | experiencias | `Cannot delete a route that has experiences` |
 | una experiencia | salidas | `Cannot delete an experience that has departures` |
+| una salida | reservas activas (`pending_payment` o `confirmed`); tampoco se desactiva | `DEPARTURE_HAS_BOOKINGS` |
 
 4. **Restaurar comprueba las referencias.** Si una ruta se restaura y su categoría está en la papelera: 409 `Cannot restore: categoryId references a deleted category`. Un anfitrión, además, solo se restaura si su usuario sigue teniendo el rol `host`: 409 `Cannot restore: userId references a user without the host role`.
 
@@ -469,7 +499,9 @@ Tampoco salen en público los datos privados: de un anfitrión, `user` trae solo
 - imágenes vivas de un dueño eliminado;
 - usuarios sin perfil, perfiles sin usuario o con un `deletedAt` distinto del de su usuario;
 - anfitriones cuyo usuario ya no tiene el rol `host`;
-- líneas del carrito cuyo carrito o cuya salida ya no existen (con `--fix` se borran: el carrito no tiene papelera).
+- líneas del carrito cuyo carrito o cuya salida ya no existen (con `--fix` se borran: el carrito no tiene papelera);
+- salidas cuyas `seatsBooked` y `seatsHeld` no cuadran con sus reservas `confirmed` y `pending_payment` (con `--fix` se recalculan);
+- pedidos cuyo pago o reservas están en un estado que no le corresponde (un pedido pagado con una reserva sin confirmar, por ejemplo): solo se informa, lo decide una persona.
 
 Sale con código 1 si encuentra algo, así que sirve en un CI. Con `-- --fix` repara lo que se puede reparar solo, **sin borrar nada físicamente**: desactiva al hijo, manda la imagen a la papelera con su dueño o alinea el perfil con su usuario. El anfitrión sin rol `host` lo tiene que decidir una persona: solo se informa.
 
@@ -536,6 +568,21 @@ Carrito (siempre con sesión, y siempre el de quien la tiene; ver [El carrito](#
 | PATCH | `/api/cart/items/:itemId` | Cambiar las plazas de una línea: `{ quantity }` | 200 |
 | DELETE | `/api/cart/items/:itemId` | Quitar una línea | 200 |
 | DELETE | `/api/cart` | Vaciar el carrito | 200 |
+
+Pedidos, pagos y reservas (con sesión; ver [Reservas y pagos](#reservas-y-pagos)). Responden `{ data }`, salvo el listado del panel, que es un array con las cabeceras de página:
+
+| Método | Ruta | Quién | Descripción | Éxito |
+|--------|------|-------|-------------|-------|
+| POST | `/api/orders` | rider, host | El pedido con todo el carrito: `{ expectedTotal }`. Admite `Idempotency-Key` | 201 |
+| GET | `/api/orders/mine` | cualquiera | Mis últimos 50 pedidos | 200 |
+| GET | `/api/orders/:id` | el dueño | Un pedido mío, con líneas, pago y reservas | 200 |
+| PATCH | `/api/orders/:id/cancel` | el dueño | Cancelar un pedido sin pagar: las plazas vuelven a la salida | 200 |
+| POST | `/api/orders/expire` | admin | Caducar ya los pedidos vencidos (lo hace solo `server.js` cada minuto) | 200 |
+| POST | `/api/payments/:orderId/intent` | rider, host | El PaymentIntent del pedido (siempre el mismo): `{ clientSecret, amountCents, currency, expiresAt }` | 200 |
+| POST | `/api/payments/:orderId/confirm` | rider, host | Pregunta a Stripe y confirma el pedido; 202 si el banco aún lo procesa | 200 |
+| POST | `/api/payments/webhook` | Stripe (firma, sin sesión) | Los avisos de Stripe: `{ received: true }` | 200 |
+| GET | `/api/profile/me/bookings` | cualquiera | Mis reservas, de la salida más próxima a la más lejana | 200 |
+| GET | `/api/bookings` | admin, host | Las reservas (el anfitrión, las de sus experiencias), con página, orden y filtros | 200 |
 
 El `PATCH /:id` no acepta `status`: activar y desactivar solo se hace con `PATCH /:id/active`. Eliminar no es un estado: lo marca `deletedAt`.
 
@@ -613,6 +660,10 @@ Cada consulta frecuente tiene su índice, así MongoDB no recorre la colección 
 | `{ coordinates: "2dsphere" }` | `locations` | Consultas geográficas |
 | `expiresAt` con TTL | `revokedtokens` | La lista negra se vacía sola cuando los tokens habrían caducado |
 | `{ userId, key }` único y `expiresAt` con TTL | `idempotency_keys` | Una clave por usuario (dos peticiones que la reservan a la vez chocan) y que caduque sola a las 24 h |
+| `{ userId, departureId }` único parcial (solo `pending_payment` y `confirmed`) | `bookings` | Una reserva activa por usuario y salida, aunque dos pedidos lleguen a la vez |
+| `{ orderId }` único y `stripePaymentIntentId` único parcial | `payments` | Un pago por pedido y un PaymentIntent que no se repite |
+| `{ state, expiresAt }` | `orders` | El barrido de cada minuto: los `pending` vencidos |
+| `eventId` único y `expiresAt` con TTL | `stripe_events` | Un aviso de Stripe se trata una vez y se olvida a los 30 días |
 
 Los índices los crea Mongoose al arrancar (`autoIndex`), y los tests, en su base de datos temporal (`syncIndexes`). Crearlos no cambia ningún documento.
 
@@ -853,6 +904,140 @@ sequenceDiagram
 - **Si la petición muere a medias** (se cae el servidor), la clave se queda en `processing` hasta su `lockedUntil` (30 s); después, otra petición con la misma clave la retoma.
 - **Dos peticiones con la misma clave a la vez**: la segunda choca con el índice único `{ userId, key }` y recibe el 409. La clave de otro usuario es otra clave.
 - **Caduca sola** a las 24 h (índice TTL en `expiresAt`).
+
+## Reservas y pagos
+
+Del carrito a una reserva pagada con **Stripe** (modo de prueba). Toma como modelo la parte 10 del proyecto de clase (PaymentIntents con `/intent` y `/confirm`) y la amplía: aquí también se crean los pedidos, se apartan las plazas mientras se paga, hay webhook y cada paso aguanta peticiones repetidas y a la vez.
+
+La API es la única autoridad: el importe sale siempre del pedido (`totalCents`, calculado por la API) y una reserva solo se confirma cuando Stripe dice `succeeded` para **ese** pedido, **ese** importe y en euros. La tarjeta nunca pasa por Routly: la escribe el rider en el formulario de Stripe, dentro de la web.
+
+### El recorrido
+
+```mermaid
+sequenceDiagram
+    participant W as Web
+    participant A as API
+    participant S as Stripe
+    W->>A: POST /api/orders { expectedTotal } + Idempotency-Key
+    Note over A: transacción: bloquea el carrito, recalcula,<br/>aparta las plazas (seatsHeld), crea pedido,<br/>líneas, pago y reservas, vacía el carrito
+    A-->>W: 201 pedido pending (expiresAt = +15 min)
+    W->>A: POST /api/payments/:id/intent
+    A->>S: paymentIntents.create (clave order-id-intent)
+    A-->>W: clientSecret
+    W->>S: stripe.confirmPayment (Payment Element, 3D Secure si hace falta)
+    W->>A: POST /api/payments/:id/confirm
+    A->>S: paymentIntents.retrieve
+    Note over A: orderService.markPaid (transacción): plazas de<br/>apartadas a reservadas, reservas confirmed
+    A-->>W: 200 pedido paid
+    S--)A: POST /api/payments/webhook (payment_intent.succeeded)
+    Note over A: el mismo markPaid: ya está pagado, no hace nada
+```
+
+`orderService.markPaid` es la **única** función que confirma reservas: la usan `/confirm` y el webhook. Empieza bloqueando el pedido (`orderRepository.lock`, como el carrito), así que si las dos llegan a la vez van una detrás de otra y la segunda ve que ya está pagado.
+
+### Los estados
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: POST /api/orders (plazas apartadas)
+    pending --> paid: Stripe cobra (markPaid)
+    pending --> expired: 15 minutos sin pagar
+    pending --> cancelled: el rider lo cancela
+    expired --> paid: pagó tarde y aún caben
+    cancelled --> paid: pagó tarde y aún caben
+```
+
+| Pedido | Su pago | Sus reservas | Las plazas |
+|---|---|---|---|
+| `pending` | `pending`, `processing` o `failed` (se puede probar otra tarjeta) | `pending_payment` | En `seatsHeld` |
+| `paid` | `paid` | `confirmed` | En `seatsBooked` |
+| `expired` | `cancelled` (o `refunded` si pagó tarde sin plazas) | `expired` | Devueltas |
+| `cancelled` | `cancelled` | `cancelled` | Devueltas |
+
+### Las plazas apartadas
+
+Cada salida tiene `seatsBooked` (pagadas) y `seatsHeld` (apartadas por pedidos sin pagar). Las plazas libres son `capacity - seatsBooked - seatsHeld`: lo apartado no lo puede coger nadie más. Solo cuatro funciones de `departureRepository` cambian esos números, y cada una es un `updateOne` condicional con `$expr`, dentro de la transacción del pedido: si no se cumple la condición, no escribe nada.
+
+| Función | Cuándo | Condición |
+|---|---|---|
+| `hold` | Al crear el pedido | Que quepan (`seatsBooked + seatsHeld + n <= capacity`) y la salida se pueda reservar |
+| `book` | Al pagar | Que tenga esas plazas apartadas: pasan de `seatsHeld` a `seatsBooked` |
+| `release` | Al caducar o cancelar | Que tenga esas plazas apartadas: se devuelven |
+| `bookLate` | Un pago que llega después de caducar | Que quepan otra vez: van directas a `seatsBooked` |
+
+Así, 20 pedidos a la vez a por las 5 últimas plazas dan 5 pedidos y 15 `NOT_ENOUGH_SEATS`, nunca 6. `server.js` caduca cada 60 segundos los pedidos vencidos (`orderService.expirePending`) y cancela su PaymentIntent en Stripe.
+
+### Lo que puede pasar
+
+| Caso | Qué pasa |
+|---|---|
+| Doble clic en "Finalizar reserva" | La `Idempotency-Key` de `POST /api/orders` (la misma que en el carrito): un solo pedido |
+| Doble clic en "Pagar" o recargar la página | Un PaymentIntent por pedido: si ya existe se reutiliza, y si dos peticiones lo crean a la vez, la clave de Stripe `order-<id>-intent` hace que Stripe devuelva el mismo. Nunca dos cobros |
+| El precio cambió desde que lo vio | `409 CART_TOTAL_CHANGED` (el `expectedTotal` no cuadra): la web recarga el carrito y lo enseña |
+| 3D Secure | Stripe lleva al banco y vuelve a `/reserva/:id?payment_intent=…`; la web llama sola a `/confirm` |
+| El banco tarda | `/confirm` responde 202 con el pago en `processing`; la web vuelve a preguntar y el webhook lo cierra |
+| Tarjeta rechazada | `402 PAYMENT_FAILED`; el pedido sigue `pending` y se puede probar otra mientras no caduque |
+| El rider cierra la pestaña nada más pagar | Nadie llama a `/confirm`: lo confirma el webhook |
+| `/confirm` y el webhook a la vez | `markPaid` bloquea el pedido: se confirma una vez |
+| Pagó cuando el pedido ya había caducado | Si las plazas aún caben, se confirma (`bookLate`). Si no, se **reembolsa** con la clave `refund-<pi>` (una sola vez aunque lleguen la web y el webhook) y la respuesta es `409 PAYMENT_REFUNDED` |
+| El PaymentIntent no es de ese pedido o de ese importe | `409 PAYMENT_MISMATCH`: no se confirma nada |
+| Stripe no responde | `502 PAYMENT_PROVIDER_ERROR`: se puede reintentar |
+| La API no tiene `STRIPE_SECRET_KEY` | `503 PAYMENTS_UNAVAILABLE`; el resto de la API funciona |
+
+### El webhook
+
+`POST /api/payments/webhook` no lleva sesión: lo llama Stripe, y lo que prueba que es Stripe es la cabecera `Stripe-Signature`. La firma se calcula sobre el body **tal cual llega**, así que esta ruta (`routes/stripeWebhook.routes.js`) se monta en `app.js` **antes** de `express.json`, con `express.raw({ type: "application/json", limit: "100kb" })`. En la gateway es una excepción explícita (`PUBLIC` en `config/policies.js`): no pide sesión y reenvía el body y la cabecera sin tocarlos.
+
+| Evento | Qué hace |
+|---|---|
+| `payment_intent.succeeded` | Lo mismo que `/confirm`: `markPaid`, o el reembolso si pagó tarde sin plazas |
+| `payment_intent.processing` | El pago pasa a `processing` |
+| `payment_intent.payment_failed` | El pago pasa a `failed`, con el motivo en `lastError` |
+| Cualquier otro | Nada (200) |
+
+Stripe puede mandar el mismo evento más de una vez. Cada uno se guarda en `stripe_events` (`eventId` único) **en la misma transacción** que su cambio: el repetido choca con el índice y no hace nada. Si algo falla, la API responde 500 y Stripe lo reintenta solo. Un PaymentIntent que no es de ningún pedido (los de `stripe trigger`) o que no cuadra se marca como tratado y no toca nada.
+
+### Errores de pedidos y pagos
+
+| `code` | Código | Cuándo |
+|---|---|---|
+| `CART_EMPTY` | 409 | El carrito está vacío |
+| `CART_NOT_READY` | 409 | Alguna línea no se puede comprar (`details` con cada una) |
+| `CART_TOTAL_CHANGED` | 409 | El total no es el `expectedTotal` (`details` con el de ahora) |
+| `NOT_ENOUGH_SEATS` | 409 | Otro se llevó las plazas mientras tanto |
+| `OWN_EXPERIENCE` | 403 | Un anfitrión no reserva en sus experiencias |
+| `BOOKING_ALREADY_EXISTS` | 409 | Ya tiene una reserva activa en esa salida |
+| `ORDER_NOT_FOUND` | 404 | No existe o no es suyo |
+| `ORDER_NOT_PENDING`, `ORDER_EXPIRED` | 409 | El pedido ya no se puede pagar |
+| `PAYMENT_NOT_STARTED`, `PAYMENT_NOT_COMPLETED`, `PAYMENT_CANCELLED`, `PAYMENT_MISMATCH`, `PAYMENT_REFUNDED` | 409 | Ver la tabla de arriba |
+| `PAYMENT_FAILED` | 402 | Tarjeta rechazada |
+| `PAYMENT_PROVIDER_ERROR` | 502 | Stripe ha fallado |
+| `PAYMENTS_UNAVAILABLE`, `WEBHOOK_UNAVAILABLE` | 503 | Falta `STRIPE_SECRET_KEY` o `STRIPE_WEBHOOK_SECRET` |
+| `WEBHOOK_SIGNATURE_INVALID` | 400 | La firma falta o no vale |
+| `DEPARTURE_HAS_BOOKINGS` | 409 | Eliminar o desactivar una salida con reservas activas |
+
+### Las piezas
+
+- `services/order.service.js`: crear, caducar, cancelar y `markPaid`.
+- `services/payment.service.js`: solo habla con Stripe (`createIntent`, `confirm`, `applyPaymentIntent`, `verifyWebhook` y `handleWebhookEvent`). Los cambios de estado los deja a `markPaid`.
+- `services/booking.service.js`: leer reservas.
+- `config/stripe.js`: el cliente, el 503 sin clave y `setStripeForTests`.
+- `utils/money.js`: euros a céntimos y al revés, sin errores de coma flotante.
+
+Los tests nunca llaman a Stripe: usan `testing/fakeStripe.js`, que guarda en memoria lo que se crea, respeta las claves de idempotencia como Stripe y firma los webhooks con el SDK real.
+
+### Probarlo en local
+
+1. Pon tu clave secreta de prueba en `.env` (`STRIPE_SECRET_KEY=sk_test_...`) y arranca la API.
+2. Para el webhook, instala la [Stripe CLI](https://docs.stripe.com/stripe-cli), entra con `stripe login` y reenvía los avisos **directamente a la API** (sin la gateway ni su certificado):
+
+   ```bash
+   stripe listen --forward-to localhost:3000/api/payments/webhook
+   ```
+
+   La CLI imprime un `whsec_...`: ponlo en `STRIPE_WEBHOOK_SECRET` y reinicia la API.
+3. Paga en la web con una tarjeta de prueba: `4242 4242 4242 4242` (sale bien), `4000 0025 0000 3155` (pide 3D Secure) o `4000 0000 0000 9995` (rechazada por fondos), con cualquier fecha futura y un CVC de 3 cifras.
+4. `stripe trigger payment_intent.succeeded` manda un aviso de prueba. Su PaymentIntent no es de ningún pedido de Routly, así que la API responde 200 y no toca nada.
 
 ## Activo / inactivo frente a eliminado
 
