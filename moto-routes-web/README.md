@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/TypeScript-5.9_strict-1b7a4e?style=flat-square&labelColor=0c2419&logo=typescript&logoColor=c6f04d" alt="TypeScript 5.9 strict">
   <img src="https://img.shields.io/badge/zoneless-signals-1b7a4e?style=flat-square&labelColor=0c2419" alt="zoneless signals">
   <img src="https://img.shields.io/badge/AbortController-sin_carreras-1b7a4e?style=flat-square&labelColor=0c2419" alt="AbortController, sin carreras">
-  <img src="https://img.shields.io/badge/tests-155_Karma_%2B_Jasmine-1b7a4e?style=flat-square&labelColor=0c2419&logo=jasmine&logoColor=c6f04d" alt="155 tests con Karma y Jasmine">
+  <img src="https://img.shields.io/badge/tests-266_Karma_%2B_Jasmine-1b7a4e?style=flat-square&labelColor=0c2419&logo=jasmine&logoColor=c6f04d" alt="266 tests con Karma y Jasmine">
 </p>
 
 La cara pública de Routly, la plataforma de rutas en moto. Aquí un motero sin cuenta encuentra una salida guiada que le encaje (zona, tipo de carretera, anfitrión, fecha y precio) y la elige. Tiene tres pantallas: el **Home**, el **Shop** y el **detalle de una experiencia**. Además, el cliente puede crear su cuenta, entrar y ver **Mi cuenta**.
