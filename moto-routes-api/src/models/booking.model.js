@@ -45,6 +45,7 @@ const bookingSchema = new mongoose.Schema(
 );
 
 bookingSchema.virtual("departure", { ref: "Departure", localField: "departureId", foreignField: "_id", justOne: true });
+bookingSchema.virtual("user", { ref: "User", localField: "userId", foreignField: "_id", justOne: true });
 bookingSchema.virtual("experience", { ref: "Experience", localField: "experienceId", foreignField: "_id", justOne: true });
 
 // Una reserva activa (sin pagar o pagada) por usuario y salida: para más plazas, otra vez el

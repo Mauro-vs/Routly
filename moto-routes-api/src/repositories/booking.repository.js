@@ -27,6 +27,22 @@ export const bookingRepository = {
     );
   },
 
+  // El listado del panel (utils/listQuery.js): con quién reservó, su experiencia y su salida
+  findAll(filter = {}, { sort = { createdAt: -1 }, skip = 0, limit = 0 } = {}) {
+    return withExperience(Booking.find(filter).sort(sort).skip(skip).limit(limit))
+      .populate("user", "name email")
+      .lean();
+  },
+
+  count(filter = {}) {
+    return Booking.countDocuments(filter);
+  },
+
+  // Si una salida tiene reservas que ocupan plaza: entonces no se puede eliminar ni desactivar
+  hasActiveForDeparture(departureId) {
+    return Booking.exists({ departureId, state: { $in: [...ACTIVE_BOOKING_STATES] } });
+  },
+
   // Cambia el estado de todas las reservas de un pedido que estén en el estado "from"
   updateStateByOrder(orderId, from, data, { session } = {}) {
     return Booking.updateMany({ orderId, state: from }, data, { session, runValidators: true });

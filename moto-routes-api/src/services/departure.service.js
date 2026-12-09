@@ -1,10 +1,11 @@
 import { restoredStatus, statusFromActive } from "../models/status.js";
+import { bookingRepository } from "../repositories/booking.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
 import { bikeRepository } from "../repositories/bike.repository.js";
 import { experienceRepository } from "../repositories/experience.repository.js";
 import { hostRepository } from "../repositories/host.repository.js";
 import { canModifyDeparture, canModifyExperience, isAdminUser } from "../utils/access.js";
-import { conflict, fieldError, forbidden, notFound } from "../utils/errors.js";
+import { conflict, fieldError, forbidden, notFound, withCode } from "../utils/errors.js";
 import { madridDateParts } from "../utils/dates.js";
 import { buildSku } from "../utils/sku.js";
 import { buildSlug } from "../utils/slugify.js";
@@ -137,6 +138,14 @@ async function present(departures, scope) {
 function assertSeatsBookedFit(capacity, departure) {
   if (capacity < seatsTakenOf(departure)) {
     throw conflict("capacity is lower than the seats already booked");
+  }
+}
+
+// Una salida con reservas que ocupan plaza (sin pagar o pagadas) no se puede eliminar ni desactivar:
+// desaparecería de la tienda con riders dentro. Primero hay que cancelar esas reservas
+async function assertNoActiveBookings(departureId) {
+  if (await bookingRepository.hasActiveForDeparture(departureId)) {
+    throw withCode(conflict("Departure has active bookings"), "DEPARTURE_HAS_BOOKINGS");
   }
 }
 
@@ -278,11 +287,13 @@ export const departureService = {
     const current = await findCurrent(departureRepository, id, "Departure");
     await assertOwnDeparture(actor, current);
     if (current.isActive === isActive) return departureService.getById(id);
+    if (!isActive) await assertNoActiveBookings(id);
     return departureService.update(id, { status: statusFromActive(isActive) }, actor);
   },
 
   async remove(id, actor) {
     await assertOwnDeparture(actor, await findCurrent(departureRepository, id, "Departure"));
+    await assertNoActiveBookings(id);
     ensureWritten(await departureRepository.softDeleteById(id), "Departure");
   },
 

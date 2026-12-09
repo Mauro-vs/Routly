@@ -63,6 +63,7 @@ test("cada listado documenta justo los query params que acepta su esquema", asyn
     images: (await import("../schemas/image.schema.js")).imageListQuery,
     bikes: (await import("../schemas/bike.schema.js")).bikeListQuery,
     reviews: (await import("../schemas/review.schema.js")).reviewListQuery,
+    bookings: (await import("../schemas/order.schema.js")).bookingListQuery,
   };
 
   for (const [path, listQuery] of Object.entries(schemas)) {

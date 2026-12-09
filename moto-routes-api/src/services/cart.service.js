@@ -4,6 +4,7 @@ import { cartItemRepository } from "../repositories/cartItem.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
 import { idempotencyKeyRepository } from "../repositories/idempotencyKey.repository.js";
 import { conflict, fieldError, notFound, withCode } from "../utils/errors.js";
+import { toCents, toEuros } from "../utils/money.js";
 import { withTransaction } from "../utils/transaction.js";
 import { seatsLeftOf } from "./departure.service.js";
 import { imageService } from "./image.service.js";
@@ -43,12 +44,9 @@ function notEnoughSeats(stock) {
 
 // ---------- Cálculos ----------
 
-// En céntimos para no arrastrar errores de coma flotante (0.1 + 0.2)
-const toCents = (euros) => Math.round(euros * 100);
-const toEuros = (cents) => cents / 100;
-
-// Las líneas que se pueden comprar: las que cuentan en los totales
-const COUNTS = new Set(["ok", "price_changed"]);
+// Las líneas que se pueden comprar: las que cuentan en los totales (y las que pasan a un pedido)
+export const BUYABLE_ITEM_STATUSES = new Set(["ok", "price_changed"]);
+const COUNTS = BUYABLE_ITEM_STATUSES;
 
 /** Las plazas libres de una salida: las mismas que enseña la tienda (departure.service.js). */
 const stock = (departure) => seatsLeftOf(departure);

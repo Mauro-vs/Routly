@@ -7,7 +7,7 @@
  * API le responde 403.
  *
  * Lo que no está aquí es público: los GET de /api (incluidos /api/shop, salvo "mi opinión", las
- * fotos de las opiniones en /api/uploads y /api/docs; el carrito no, que va siempre con sesión),
+ * fotos de las opiniones en /api/uploads y /api/docs; el carrito, los pedidos y las reservas no, que van siempre con sesión),
  * el login, el registro, el refresh y el logout de auth, su JWKS, la IA (salvo /ai/admin) y los
  * /health.
  */
@@ -26,6 +26,8 @@ export const POLICIES = Object.freeze([
   { name: "api reviews", methods: READ, path: /^\/api\/reviews(\/|$)/ },
   // El carrito: es de quien tiene la sesión, también al leerlo
   { name: "api cart", path: /^\/api\/cart(\/|$)/ },
+  // Los pedidos (de quien tiene la sesión) y el listado de reservas (admin y anfitrión), también al leer
+  { name: "api orders and bookings", path: /^\/api\/(orders|bookings)(\/|$)/ },
   // Mi opinión de una experiencia o un anfitrión, para el formulario de la tienda
   { name: "api my review", methods: READ, path: /^\/api\/shop\/(experiences|hosts)\/[^/]+\/reviews\/mine\/?$/ },
   // La IA del panel (la salud del producto): solo admin, lo comprueba la API

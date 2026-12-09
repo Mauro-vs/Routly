@@ -8,6 +8,7 @@ import { swaggerSpec } from "./config/swagger.js";
 import { serveUploads } from "./config/uploads.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import bikeRoutes from "./routes/bike.routes.js";
+import bookingRoutes from "./routes/booking.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
 import shopRoutes from "./routes/shop.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
@@ -16,6 +17,7 @@ import experienceRoutes from "./routes/experience.routes.js";
 import hostRoutes from "./routes/host.routes.js";
 import imageRoutes from "./routes/image.routes.js";
 import locationRoutes from "./routes/location.routes.js";
+import orderRoutes from "./routes/order.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import roleRoutes from "./routes/role.routes.js";
@@ -76,6 +78,9 @@ export function createApp() {
   app.use("/api/reviews", reviewRoutes);
   // El carrito de la sesión: siempre con login
   app.use("/api/cart", cartRoutes);
+  // Del carrito al pedido (plazas apartadas hasta pagar) y el listado de reservas del panel
+  app.use("/api/orders", orderRoutes);
+  app.use("/api/bookings", bookingRoutes);
   // La tienda pública: el Home, el Shop, el detalle de una experiencia y sus opiniones
   app.use("/api/shop", shopRoutes);
 

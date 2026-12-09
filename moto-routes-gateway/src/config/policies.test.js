@@ -117,6 +117,21 @@ describe("requiresSession", () => {
     assert.equal(requiresSession("GET", "/api/cartography"), false);
   });
 
+  it("los pedidos y el listado de reservas, también al leerlos", () => {
+    for (const [method, path] of [
+      ["GET", "/api/orders/mine"],
+      ["GET", "/api/orders/6710a1b2c3d4e5f6a7b8c9b1"],
+      ["POST", "/api/orders"],
+      ["PATCH", "/api/orders/6710a1b2c3d4e5f6a7b8c9b1/cancel"],
+      ["GET", "/api/bookings"],
+      ["GET", "/api/bookings?state=confirmed"],
+      ["GET", "/api/profile/me/bookings"],
+    ]) {
+      assert.equal(requiresSession(method, path), true, `${method} ${path}`);
+    }
+    assert.equal(requiresSession("GET", "/api/ordersx"), false);
+  });
+
   it("ni un OPTIONS de CORS", () => {
     assert.equal(requiresSession("OPTIONS", "/api/users"), false);
   });
