@@ -9,7 +9,7 @@
  * Lo que no está aquí es público: los GET de /api (incluidos /api/shop, salvo "mi opinión", las
  * fotos de las opiniones en /api/uploads y /api/docs; el carrito, los pedidos y las reservas no, que van siempre con sesión),
  * el login, el registro, el refresh y el logout de auth, su JWKS, la IA (salvo /ai/admin) y los
- * /health.
+ * /health. Y las excepciones de PUBLIC, que ganan a la tabla.
  */
 
 const WRITE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -38,6 +38,18 @@ export const POLICIES = Object.freeze([
   { name: "auth password", methods: new Set(["PATCH"]), path: /^\/auth\/password\/?$/ },
 ]);
 
+/*
+ * Escrituras que no llevan sesión aunque "api writes" las cubra. Ganan a POLICIES.
+ * - El webhook de Stripe: quien llama es Stripe, no un usuario. Lo que prueba que es Stripe es la
+ *   firma (Stripe-Signature), que comprueba la API sobre el body tal cual: la gateway lo reenvía
+ *   sin tocarlo y no borra esa cabecera (cleanHeaders solo quita las de proxy e identidad).
+ */
+export const PUBLIC = Object.freeze([
+  { name: "stripe webhook", methods: new Set(["POST"]), path: /^\/api\/payments\/webhook\/?$/ },
+]);
+
+const matches = (policy, method, path) => (!policy.methods || policy.methods.has(method)) && policy.path.test(path);
+
 /** Normaliza la ruta como la ve Express: sin query, decodificada y en minúsculas (no distingue). */
 function normalize(pathname) {
   let path = pathname.split("?")[0];
@@ -53,5 +65,6 @@ function normalize(pathname) {
 export function requiresSession(method, pathname) {
   if (method === "OPTIONS") return false;
   const path = normalize(pathname);
-  return POLICIES.some((policy) => (!policy.methods || policy.methods.has(method)) && policy.path.test(path));
+  if (PUBLIC.some((policy) => matches(policy, method, path))) return false;
+  return POLICIES.some((policy) => matches(policy, method, path));
 }

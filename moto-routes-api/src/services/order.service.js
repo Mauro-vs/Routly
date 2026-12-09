@@ -317,11 +317,13 @@ export const orderService = {
    *   expired o cancelled  pagó tarde: se vuelven a reservar si caben (bookLate); si no, lanza
    *                        LatePaymentWithoutSeats, no se guarda nada y payment.service.js reembolsa
    *
-   * Devuelve el pedido pagado.
+   * Devuelve el pedido pagado. Con `record` (el webhook), lo llama dentro de la misma transacción:
+   * así el evento de Stripe queda marcado como tratado solo si el pedido se ha guardado.
    */
-  async markPaid(orderId, paymentIntent, now = new Date()) {
+  async markPaid(orderId, paymentIntent, now = new Date(), { record } = {}) {
     try {
       return await withTransaction(async (session) => {
+        if (record) await record(session);
         const order = await orderRepository.lock(orderId, { session });
         if (!order) throw orderNotFound();
         if (order.state === "paid") return present(order, { session });

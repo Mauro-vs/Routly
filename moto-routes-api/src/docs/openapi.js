@@ -1711,6 +1711,27 @@ const PAYMENT_PATHS = {
       "user",
     ),
   },
+  "/api/payments/webhook": {
+    post: {
+      summary: "Aviso de Stripe (webhook)",
+      description:
+        "Lo llama Stripe, no la web: sin sesión, lo que prueba que es Stripe es la cabecera Stripe-Signature, calculada con STRIPE_WEBHOOK_SECRET sobre el body exacto " +
+        "(por eso no se puede probar desde aquí). Trata payment_intent.succeeded (confirma el pedido como /confirm, o lo reembolsa si pagó tarde sin plazas), " +
+        "payment_intent.processing y payment_intent.payment_failed; los demás tipos, 200 sin hacer nada. Cada evento se trata una sola vez (colección stripe_events). " +
+        "Si falla, 500 y Stripe lo reintenta. code: WEBHOOK_SIGNATURE_INVALID (400), WEBHOOK_UNAVAILABLE (503, la API no tiene STRIPE_WEBHOOK_SECRET).",
+      tags: ["Payments"],
+      parameters: [{ name: "Stripe-Signature", in: "header", required: true, schema: { type: "string" }, example: "t=1733760000,v1=5257a869..." }],
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { type: "object" }, example: { id: "evt_3Q...", type: "payment_intent.succeeded", data: { object: { id: "pi_3Q...", status: "succeeded" } } } } },
+      },
+      responses: {
+        200: { description: "Recibido", content: { "application/json": { example: { received: true } } } },
+        400: error("Firma que falta o no vale (WEBHOOK_SIGNATURE_INVALID)"),
+        503: error("Webhook no configurado (WEBHOOK_UNAVAILABLE)"),
+      },
+    },
+  },
 };
 
 export const apiTags = [

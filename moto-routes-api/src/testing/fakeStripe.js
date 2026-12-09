@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import Stripe from "stripe";
 
 /**
  * Un Stripe falso para los tests (config/stripe.js setStripeForTests): guarda en memoria lo que se
@@ -67,6 +68,9 @@ export function createFakeStripe() {
       },
     },
 
+    // Las firmas de los webhooks, las del SDK de verdad: los tests firman con signWebhook
+    webhooks: Stripe.webhooks,
+
     refunds: {
       async create({ payment_intent }, { idempotencyKey } = {}) {
         const existing = refundsMade.find((refund) => refund.idempotencyKey === idempotencyKey);
@@ -82,4 +86,13 @@ export function createFakeStripe() {
       Object.assign(intents.get(id), { status, ...changes });
     },
   };
+}
+
+/**
+ * Un aviso de Stripe firmado como lo firmaría Stripe con ese secreto: { body, signature } para
+ * mandarlo a POST /api/payments/webhook.
+ */
+export function signWebhook(event, secret) {
+  const body = JSON.stringify(event);
+  return { body, signature: Stripe.webhooks.generateTestHeaderString({ payload: body, secret }) };
 }

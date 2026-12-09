@@ -39,7 +39,7 @@ function apiRoutes() {
   const files = Object.fromEntries(
     [...server.matchAll(/import (\w+) from "\.\/routes\/([\w.]+)"/g)].map(([, name, file]) => [name, file]),
   );
-  return [...server.matchAll(/app\.use\("(\/api\/[\w-]+)",\s*(\w+)\)/g)].flatMap(([, prefix, name]) =>
+  return [...server.matchAll(/app\.use\("(\/api\/[\w/-]+)",\s*(\w+)\)/g)].flatMap(([, prefix, name]) =>
     readRoutes(path.join(API, "routes", files[name]), prefix),
   );
 }
@@ -130,6 +130,17 @@ describe("requiresSession", () => {
       assert.equal(requiresSession(method, path), true, `${method} ${path}`);
     }
     assert.equal(requiresSession("GET", "/api/ordersx"), false);
+  });
+
+  it("los pagos piden sesión, salvo el webhook de Stripe (lo protege su firma)", () => {
+    assert.equal(requiresSession("POST", "/api/payments/6710a1b2c3d4e5f6a7b8c9b1/intent"), true);
+    assert.equal(requiresSession("POST", "/api/payments/6710a1b2c3d4e5f6a7b8c9b1/confirm"), true);
+    assert.equal(requiresSession("POST", "/api/payments/webhook"), false);
+    assert.equal(requiresSession("POST", "/API/Payments/Webhook/"), false);
+    // Solo ese: ni otro método ni lo que cuelgue de él
+    assert.equal(requiresSession("DELETE", "/api/payments/webhook"), true);
+    assert.equal(requiresSession("POST", "/api/payments/webhook/x"), true);
+    assert.equal(requiresSession("POST", "/api/payments/webhookx"), true);
   });
 
   it("ni un OPTIONS de CORS", () => {

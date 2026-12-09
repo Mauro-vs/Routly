@@ -11,6 +11,7 @@ import bikeRoutes from "./routes/bike.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
 import shopRoutes from "./routes/shop.routes.js";
+import stripeWebhookRoutes from "./routes/stripeWebhook.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import departureRoutes from "./routes/departure.routes.js";
 import experienceRoutes from "./routes/experience.routes.js";
@@ -45,6 +46,8 @@ export function createApp() {
   app.use(corsMiddleware);
   // En los tests no se registra cada petición: solo ensuciaría la salida y los logs
   if (process.env.NODE_ENV !== "test") app.use(morganMiddleware);
+  // El webhook de Stripe lee el body en bruto para comprobar su firma: va antes de express.json
+  app.use("/api/payments/webhook", stripeWebhookRoutes);
   // El body más grande es una experiencia con su descripción (unos 3 kB): 50 kB da margen
   // y corta peticiones desmedidas con un 413
   app.use(express.json({ limit: "50kb" }));

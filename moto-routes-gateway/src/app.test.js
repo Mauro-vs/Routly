@@ -89,6 +89,22 @@ describe("reparto por prefijo", () => {
     assert.equal(headers.get("idempotent-replayed"), "true");
   });
 
+  it("el webhook de Stripe pasa sin sesión, con el body byte a byte y su Stripe-Signature", async () => {
+    // Espacios, saltos de línea y acentos: si algo lo reformateara, la firma de Stripe no cuadraría
+    const body = '{\n  "id": "evt_1",  "type": "payment_intent.succeeded", "nota": "pedido de María"\n}';
+    const signature = "t=1733760000,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd";
+    const { status } = await stack.gateway.request("/api/payments/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "stripe-signature": signature },
+      body,
+    });
+    assert.equal(status, 200);
+    const received = stack.api.requests.at(-1);
+    assert.equal(received.url, "/api/payments/webhook");
+    assert.equal(received.body, body);
+    assert.equal(received.headers["stripe-signature"], signature);
+  });
+
   it("el Set-Cookie de auth llega tal cual: mismo Path y sin Domain", async () => {
     const { headers } = await stack.gateway.request("/auth/login", { method: "POST" });
     assert.deepEqual(headers.getSetCookie(), [

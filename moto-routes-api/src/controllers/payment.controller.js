@@ -13,4 +13,13 @@ export const paymentController = {
     const { status, order } = await paymentService.confirm(req.user, req.params.orderId);
     res.status(status).json({ data: order });
   },
+
+  // El aviso de Stripe: comprobar la firma, tratarlo y contestar enseguida. Un error es un 500 (o un
+  // 400 si la firma no vale) y Stripe lo reintenta solo
+  async webhook(req, res) {
+    const event = paymentService.verifyWebhook(req.body, req.get("stripe-signature"));
+    const result = await paymentService.handleWebhookEvent(event);
+    if (process.env.NODE_ENV !== "test") console.info(`Stripe webhook ${event.type} ${event.id}: ${result}`);
+    res.json({ received: true });
+  },
 };
