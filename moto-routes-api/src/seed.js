@@ -3,12 +3,16 @@ import { rm } from "node:fs/promises";
 import mongoose from "mongoose";
 import { loadUploadsConfig } from "./config/uploads.js";
 import { Bike } from "./models/bike.model.js";
+import { Booking } from "./models/booking.model.js";
 import { Category } from "./models/category.model.js";
 import { Departure } from "./models/departure.model.js";
 import { Experience } from "./models/experience.model.js";
 import { Host } from "./models/host.model.js";
 import { Image } from "./models/image.model.js";
 import { Location } from "./models/location.model.js";
+import { ORDER_HOLD_MINUTES, Order } from "./models/order.model.js";
+import { OrderItem } from "./models/orderItem.model.js";
+import { Payment } from "./models/payment.model.js";
 import { Profile } from "./models/profile.model.js";
 import { RevokedToken } from "./models/revokedToken.model.js";
 import { Review } from "./models/review.model.js";
@@ -26,11 +30,12 @@ import { roleService } from "./services/role.service.js";
 import { routeService } from "./services/route.service.js";
 import { userService } from "./services/user.service.js";
 import { SYSTEM_ACTOR } from "./utils/access.js";
+import { buildSku } from "./utils/sku.js";
 
 // Contraseña de todos los usuarios del seed. Solo para desarrollo.
 const DEV_PASSWORD = "routly-dev-1234";
 
-const MODELS = [Review, Image, Departure, Experience, Bike, Route, Location, Category, Host, Profile, RevokedToken, User, Role];
+const MODELS = [Booking, Payment, OrderItem, Order, Review, Image, Departure, Experience, Bike, Route, Location, Category, Host, Profile, RevokedToken, User, Role];
 
 const ROLES = [
   { name: "admin", label: "Administrador", description: "Gestiona todo el panel", isSystem: true },
@@ -498,6 +503,58 @@ const DEPARTURES = [
   { experience: "bodegas-rioja", start: inDays(45, 9), hours: 5, capacity: 10, price: 85 },
 ];
 
+/**
+ * Un pedido ya pagado con esas líneas, con su pago y sus reservas confirmadas, y las plazas sumadas
+ * a seatsBooked de cada salida: lo mismo que deja un pago de verdad, así check:integrity cuadra.
+ * Se escribe con los modelos, como el resto de datos que no tienen endpoint de alta.
+ */
+async function seedPaidOrder(user, lines) {
+  if (lines.length === 0) return;
+  const now = new Date();
+  const totalCents = lines.reduce((sum, { departure, seats }) => sum + Math.round(departure.price * 100) * seats, 0);
+  const order = await Order.create({
+    code: buildSku("ORD"),
+    userId: user._id,
+    state: "paid",
+    total: totalCents / 100,
+    totalCents,
+    totalItems: lines.reduce((sum, { seats }) => sum + seats, 0),
+    expiresAt: new Date(now.getTime() + ORDER_HOLD_MINUTES * 60 * 1000),
+    paidAt: now,
+  });
+  const payment = await Payment.create({ orderId: order._id, userId: user._id, state: "paid", amountCents: totalCents, paidAt: now });
+  for (const { departure, experience, seats } of lines) {
+    const totalPrice = (Math.round(departure.price * 100) * seats) / 100;
+    await OrderItem.create({
+      orderId: order._id,
+      departureId: departure._id,
+      experienceId: experience._id,
+      seats,
+      unitPrice: departure.price,
+      subtotal: totalPrice,
+      experienceTitle: experience.title,
+      experienceSlug: experience.slug,
+      departureSku: departure.sku,
+      startAt: departure.startAt,
+      endAt: departure.endAt,
+    });
+    await Booking.create({
+      code: buildSku("BKG"),
+      userId: user._id,
+      orderId: order._id,
+      paymentId: payment._id,
+      departureId: departure._id,
+      experienceId: experience._id,
+      seats,
+      unitPrice: departure.price,
+      totalPrice,
+      state: "confirmed",
+      confirmedAt: now,
+    });
+    await Departure.updateOne({ _id: departure._id }, { $inc: { seatsBooked: seats } });
+  }
+}
+
 const photo = (seed, size) => `https://picsum.photos/seed/${seed}/${size}`;
 const EXPERIENCE_PHOTOS = 4;
 
@@ -633,6 +690,7 @@ try {
     }
   }
 
+  const bookedLines = [];
   for (const { experience, start, hours, booked, ...departure } of DEPARTURES) {
     const created = await departureService.create({
       ...departure,
@@ -640,9 +698,10 @@ try {
       startAt: start,
       endAt: new Date(start.getTime() + hours * 60 * 60 * 1000),
     }, SYSTEM_ACTOR);
-    // Aún no hay reservas que las ocupen: las plazas reservadas de ejemplo se escriben directamente
-    if (booked) await Departure.updateOne({ _id: created._id }, { seatsBooked: booked });
+    if (booked) bookedLines.push({ departure: created, experience: experiences[experience], seats: booked });
   }
+  // Las plazas ya reservadas de ejemplo: un pedido pagado de Marta (sin Stripe: el seed no cobra)
+  await seedPaidOrder(users.marta, bookedLines);
 
   for (const Model of MODELS) {
     const count = await Model.countDocuments().setOptions({ withDeleted: true });

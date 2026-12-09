@@ -360,8 +360,8 @@ const RESOURCES = [
     description:
       "Fecha concreta de una experiencia. sku (RTL-DEP-AAMMDD-XXXXX) lo genera el servidor y no cambia nunca; el slug sí sigue a la fecha. " +
       "guideBike es la moto del guía de ese día: la suya (guideBikeId) o, si no tiene, la de su experiencia. " +
-      "seatsBooked son las plazas reservadas: no se envían (las cambiarán las reservas) y capacity no puede bajar de ellas (409). " +
-      "seatsLeft son las libres (capacity - seatsBooked) e isFull, si no queda ninguna: una salida completa no es reservable ni cuenta para el precio desde. " +
+      "seatsBooked son las plazas de reservas pagadas y seatsHeld las apartadas por pedidos sin pagar (solo en el panel): no se envían (las cambian los pedidos) y capacity no puede bajar de su suma (409). " +
+      "seatsLeft son las libres (capacity - seatsBooked - seatsHeld) e isFull, si no queda ninguna: una salida completa no es reservable ni cuenta para el precio desde. " +
       "?full=true lista las completas; ?full=false, las que tienen plazas.",
     example: {
       _id: "6710a1b2c3d4e5f6a7b8c950",
@@ -372,8 +372,9 @@ const RESOURCES = [
       capacity: 8,
       price: 89,
       state: "scheduled",
-      // Reservadas, libres (capacity - seatsBooked) y si está completa
+      // Reservadas, apartadas por pedidos sin pagar, libres (capacity - seatsBooked - seatsHeld) y si está completa
       seatsBooked: 5,
+      seatsHeld: 0,
       seatsLeft: 3,
       isFull: false,
       sku: "RTL-DEP-261108-7QX2M",

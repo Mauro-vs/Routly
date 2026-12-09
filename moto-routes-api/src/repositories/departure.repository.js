@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { Departure } from "../models/departure.model.js";
+import { Departure, SEATS_TAKEN } from "../models/departure.model.js";
 import { toUpdate } from "../utils/update.js";
 
 // guideBikeId de la experiencia: la salida hereda su moto del guía
@@ -7,14 +7,14 @@ const withExperience = (query) => query.populate("experience", "title slug guide
 
 /**
  * Una salida reservable: activa, programada, que todavía no ha empezado y con alguna plaza libre.
- * La usan los filtros de experiencias por sus salidas y el precio "desde" (y la usarán las
- * reservas). La comparación de plazas va en $expr: es entre dos campos del mismo documento.
+ * La usan los filtros de experiencias por sus salidas y el precio "desde". La comparación de
+ * plazas va en $expr: es entre campos del mismo documento.
  */
 export const reservable = (now = new Date()) => ({
   isActive: true,
   state: "scheduled",
   startAt: { $gte: now },
-  $expr: { $lt: [{ $ifNull: ["$seatsBooked", 0] }, "$capacity"] },
+  $expr: { $lt: [SEATS_TAKEN, "$capacity"] },
 });
 
 export const departureRepository = {
@@ -125,5 +125,56 @@ export const departureRepository = {
   // Solo para deshacer un alta que no ha llegado a usarse (su referencia se eliminó a la vez)
   deleteCreatedById(id) {
     return Departure.deleteOne({ _id: id });
+  },
+
+  /*
+   * Las plazas de los pedidos. Son las ÚNICAS escrituras que tocan seatsHeld y seatsBooked, y cada
+   * una es una sola escritura condicional: comprueba y cambia a la vez, así que dos pedidos a la vez
+   * nunca dejan más plazas ocupadas que capacity ni plazas negativas (no hay find → validar → save).
+   * Devuelven true si han cambiado la salida y false si la condición no se cumplía. Van dentro de la
+   * transacción del pedido ({ session }).
+   */
+
+  // Apartar plazas para un pedido sin pagar: solo si la salida sigue reservable y caben
+  async hold(departureId, seats, { session, now = new Date() } = {}) {
+    const result = await Departure.updateOne(
+      { _id: departureId, isActive: true, state: "scheduled", startAt: { $gt: now },
+        $expr: { $lte: [{ $add: [SEATS_TAKEN, seats] }, "$capacity"] } },
+      { $inc: { seatsHeld: seats } },
+      { session }
+    );
+    return result.modifiedCount === 1;
+  },
+
+  // Pedido pagado: las plazas apartadas pasan a ser suyas
+  async book(departureId, seats, { session } = {}) {
+    const result = await Departure.updateOne(
+      { _id: departureId, seatsHeld: { $gte: seats } },
+      { $inc: { seatsHeld: -seats, seatsBooked: seats } },
+      { session }
+    );
+    return result.modifiedCount === 1;
+  },
+
+  // Pedido caducado o cancelado: las plazas apartadas vuelven a la salida
+  async release(departureId, seats, { session } = {}) {
+    const result = await Departure.updateOne(
+      { _id: departureId, seatsHeld: { $gte: seats } },
+      { $inc: { seatsHeld: -seats } },
+      { session }
+    );
+    return result.modifiedCount === 1;
+  },
+
+  // Un pago que llega cuando el pedido ya caducó: sus plazas se soltaron, así que se reservan de
+  // nuevo directamente, con la misma condición que hold
+  async bookLate(departureId, seats, { session, now = new Date() } = {}) {
+    const result = await Departure.updateOne(
+      { _id: departureId, isActive: true, state: "scheduled", startAt: { $gt: now },
+        $expr: { $lte: [{ $add: [SEATS_TAKEN, seats] }, "$capacity"] } },
+      { $inc: { seatsBooked: seats } },
+      { session }
+    );
+    return result.modifiedCount === 1;
   },
 };

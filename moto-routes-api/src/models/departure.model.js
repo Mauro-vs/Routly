@@ -12,6 +12,10 @@ export const DEPARTURE_LIMITS = Object.freeze({ priceMax: 100000 });
 // state es lo que pasa en el mundo real; status, si se muestra en el panel
 export const DEPARTURE_STATES = Object.freeze(["scheduled", "cancelled", "completed"]);
 
+// Las plazas ocupadas, en una expresión de $expr: las pagadas (seatsBooked) más las apartadas por
+// pedidos sin pagar (seatsHeld). La usan reservable(), el filtro ?full y las escrituras de plazas
+export const SEATS_TAKEN = Object.freeze({ $add: [{ $ifNull: ["$seatsBooked", 0] }, { $ifNull: ["$seatsHeld", 0] }] });
+
 const departureSchema = new mongoose.Schema(
   {
     experienceId: { type: mongoose.Schema.Types.ObjectId, ref: "Experience", required: true },
@@ -24,6 +28,10 @@ const departureSchema = new mongoose.Schema(
     // schemas/departure.schema.js); el service no deja bajar capacity por debajo. Las plazas libres
     // (seatsLeft) y si está completa (isFull) se calculan con ellas en departure.service.js
     seatsBooked: { type: Number, default: 0, min: 0, validate: integer },
+    // Plazas apartadas por pedidos sin pagar (como mucho ORDER_HOLD_MINUTES). Al pagar pasan a
+    // seatsBooked; si el pedido caduca, vuelven. Solo las cambian las cuatro escrituras
+    // condicionales de departure.repository.js (hold, book, release, bookLate)
+    seatsHeld: { type: Number, default: 0, min: 0, validate: integer },
     // Euros por persona
     price: {
       type: Number,

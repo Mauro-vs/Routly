@@ -21,7 +21,7 @@ import {
   findRestorable,
 } from "./references.js";
 import { bikeService } from "./bike.service.js";
-import { assertVisible, scopeFilter } from "./visibility.js";
+import { assertVisible, PUBLIC, scopeFilter } from "./visibility.js";
 
 const SKU_TYPE = "DEP";
 const SKU_ATTEMPTS = 3;
@@ -105,26 +105,37 @@ const withGuideBikes = (departures, scope) =>
     scope
   );
 
+// Las plazas ocupadas: las de reservas pagadas (seatsBooked) y las apartadas por pedidos sin pagar
+// (seatsHeld)
+const seatsTakenOf = (departure) => (departure.seatsBooked ?? 0) + (departure.seatsHeld ?? 0);
+
 /**
- * Las plazas libres de una salida: la capacidad menos las reservadas (seatsBooked). Es lo que
- * comprobará una reserva antes de crearse (ver "Reservas" en DATABASE.md). Nunca negativo, por si
- * una salida antigua llegara con más reservas que plazas.
+ * Las plazas libres de una salida: la capacidad menos las ocupadas. Es lo que enseñan la tienda y
+ * el carrito, y lo mismo que comprueba departureRepository.hold al apartarlas. Nunca negativo, por
+ * si una salida antigua llegara con más reservas que plazas.
  */
-export const seatsLeftOf = (departure) => Math.max(0, departure.capacity - (departure.seatsBooked ?? 0));
+export const seatsLeftOf = (departure) => Math.max(0, departure.capacity - seatsTakenOf(departure));
 
 // Lo que se enseña de una salida además de lo suyo: la moto del guía, las plazas reservadas y
-// libres, y si está completa (la web la enseña, pero no deja reservarla)
+// libres, y si está completa (la web la enseña, pero no deja reservarla). Las apartadas (seatsHeld)
+// solo las ve el panel: en la tienda ya están descontadas de seatsLeft
 async function present(departures, scope) {
-  return (await withGuideBikes(departures, scope)).map((departure) => {
-    const seatsLeft = seatsLeftOf(departure);
-    return { ...departure, seatsBooked: departure.seatsBooked ?? 0, seatsLeft, isFull: seatsLeft === 0 };
+  return (await withGuideBikes(departures, scope)).map(({ seatsHeld = 0, ...departure }) => {
+    const seatsLeft = seatsLeftOf({ ...departure, seatsHeld });
+    return {
+      ...departure,
+      seatsBooked: departure.seatsBooked ?? 0,
+      ...(scope !== PUBLIC && { seatsHeld }),
+      seatsLeft,
+      isFull: seatsLeft === 0,
+    };
   });
 }
 
-// No se puede dejar una salida con menos plazas de las que ya tiene reservadas: 409, como bajar el
-// máximo de una experiencia por debajo de sus salidas (DATABASE.md, 14.3)
+// No se puede dejar una salida con menos plazas de las que ya están ocupadas (pagadas o apartadas):
+// 409, como bajar el máximo de una experiencia por debajo de sus salidas (DATABASE.md, 14.3)
 function assertSeatsBookedFit(capacity, departure) {
-  if (capacity < (departure.seatsBooked ?? 0)) {
+  if (capacity < seatsTakenOf(departure)) {
     throw conflict("capacity is lower than the seats already booked");
   }
 }

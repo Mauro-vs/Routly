@@ -2,7 +2,7 @@ import { CartItem } from "../models/cartItem.model.js";
 
 // Lo que hace falta de la salida para saber si se puede comprar y para pintar la línea. Una salida
 // eliminada no llega (el soft delete la filtra en el populate): la línea sale como no disponible
-const DEPARTURE_FIELDS = "slug sku startAt endAt price capacity seatsBooked state isActive";
+const DEPARTURE_FIELDS = "slug sku startAt endAt price capacity seatsBooked seatsHeld state isActive";
 
 // De la experiencia, su título y su slug; de su anfitrión, el nombre
 const withRelations = (query) =>
