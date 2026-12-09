@@ -19,6 +19,12 @@ export const paymentRepository = {
     return Payment.findOneAndUpdate({ orderId }, data, { session, returnDocument: "after", runValidators: true }).lean();
   },
 
+  // Cambia un pago que aún no está cobrado (processing, failed): uno ya pagado, cancelado o
+  // reembolsado no se toca aunque llegue tarde un aviso de Stripe
+  updateUnpaid(orderId, data, { session } = {}) {
+    return Payment.updateOne({ orderId, state: { $in: ["pending", "processing", "failed"] } }, data, { session, runValidators: true });
+  },
+
   // Guarda el PaymentIntent solo si el pago aún no tenía uno: si dos peticiones lo crean a la vez,
   // la segunda no pisa a la primera. Devuelve el pago tal como queda
   async setPaymentIntent(orderId, stripePaymentIntentId, { session } = {}) {

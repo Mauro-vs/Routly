@@ -1652,6 +1652,67 @@ const ORDER_PATHS = {
   },
 };
 
+// ---------- Pagar con Stripe: /api/payments ----------
+
+const orderIdPathParam = { in: "path", name: "orderId", required: true, schema: { type: "string" }, description: "ID del pedido (ObjectId)" };
+
+const PAYMENT_PATHS = {
+  "/api/payments/{orderId}/intent": {
+    post: secured(
+      {
+        summary: "Empezar a pagar un pedido",
+        description:
+          "Solo riders y anfitriones, y su propio pedido pending y sin caducar. Crea en Stripe el PaymentIntent del pedido (uno por pedido: si ya existe, el mismo) " +
+          "con el importe del pedido (totalCents, nunca del body) y devuelve su clientSecret para el formulario de Stripe en la web. Sin body. " +
+          "code: ORDER_NOT_FOUND (404), ORDER_NOT_PENDING, ORDER_EXPIRED, PAYMENT_CANCELLED, PAYMENT_MISMATCH (409), PAYMENT_PROVIDER_ERROR (502) o PAYMENTS_UNAVAILABLE (503, la API no tiene STRIPE_SECRET_KEY).",
+        tags: ["Payments"],
+        parameters: [orderIdPathParam],
+        responses: {
+          200: shopData("Lo que necesita el formulario de pago", { type: "object" }, {
+            clientSecret: "pi_3Q..._secret_...",
+            amountCents: 17800,
+            currency: "EUR",
+            expiresAt: "2026-12-09T16:15:00.000Z",
+          }),
+          400: error("ID inválido"),
+          403: error("El admin no compra"),
+          404: error("No existe o no es mío (ORDER_NOT_FOUND)"),
+          409: error("El pedido no está pending o ha caducado, o su PaymentIntent no sirve"),
+          502: error("Stripe ha fallado (PAYMENT_PROVIDER_ERROR): se puede reintentar"),
+          503: error("Pagos no disponibles (PAYMENTS_UNAVAILABLE)"),
+        },
+      },
+      "user",
+    ),
+  },
+  "/api/payments/{orderId}/confirm": {
+    post: secured(
+      {
+        summary: "Confirmar el pago de un pedido",
+        description:
+          "Después de stripe.confirmPayment en la web. La API pregunta a Stripe por el PaymentIntent del pedido (comprueba que es de ese pedido y de ese importe) y, si está cobrado, " +
+          "confirma las reservas y pasa las plazas de apartadas a reservadas, en una transacción. Idempotente: un pedido ya pagado se devuelve tal cual. " +
+          "Si se pagó cuando el pedido ya había caducado, se confirma si aún caben las plazas; si no, se reembolsa (PAYMENT_REFUNDED). " +
+          "code: PAYMENT_NOT_STARTED, PAYMENT_NOT_COMPLETED (falta 3D Secure), PAYMENT_CANCELLED, PAYMENT_MISMATCH, PAYMENT_REFUNDED (409), PAYMENT_FAILED (402, la tarjeta fue rechazada: details con el mensaje de Stripe; se puede probar otra).",
+        tags: ["Payments"],
+        parameters: [orderIdPathParam],
+        responses: {
+          200: orderData("El pedido pagado"),
+          202: orderData("Stripe aún lo está procesando (payment.state processing): volver a preguntar en unos segundos"),
+          400: error("ID inválido"),
+          402: error("Tarjeta rechazada (PAYMENT_FAILED)"),
+          403: error("El admin no compra"),
+          404: error("No existe o no es mío (ORDER_NOT_FOUND)"),
+          409: error("El pago no ha empezado, no ha terminado, se canceló, no cuadra o se reembolsó"),
+          502: error("Stripe ha fallado (PAYMENT_PROVIDER_ERROR): se puede reintentar"),
+          503: error("Pagos no disponibles (PAYMENTS_UNAVAILABLE)"),
+        },
+      },
+      "user",
+    ),
+  },
+};
+
 export const apiTags = [
   { name: "Profile", description: "El usuario de la sesión y su perfil. El perfil pertenece al usuario: nace, se elimina y se restaura con él." },
   ...RESOURCES.map(({ tag, description }) => ({ name: tag, ...(description && { description }) })),
@@ -1675,6 +1736,11 @@ export const apiTags = [
       `Un pedido pending aparta sus plazas ${ORDER_HOLD_MINUTES} minutos (seatsHeld de la salida); si no se paga, caduca (expired) y las plazas vuelven. ` +
       "Estados del pedido: pending, paid, expired, cancelled. De la reserva: pending_payment, confirmed, completed, expired, cancelled.",
   },
+  {
+    name: "Payments",
+    description:
+      "Stripe como capa de pago de los pedidos (PaymentIntents). El importe sale siempre del pedido y la API solo confirma las reservas cuando Stripe dice succeeded para ese pedido y ese importe.",
+  },
   { name: "Bookings", description: "Las reservas, para el panel. Se crean, se confirman y se sueltan con su pedido." },
   {
     name: "Shop",
@@ -1684,7 +1750,7 @@ export const apiTags = [
   },
 ];
 
-export const apiPaths = Object.assign({}, PROFILE_PATHS, ...RESOURCES.map(crudPaths), REVIEW_PATHS, CART_PATHS, ORDER_PATHS, SHOP_PATHS);
+export const apiPaths = Object.assign({}, PROFILE_PATHS, ...RESOURCES.map(crudPaths), REVIEW_PATHS, CART_PATHS, ORDER_PATHS, PAYMENT_PATHS, SHOP_PATHS);
 
 export const apiSchemas = {
   UpdateOwnUserInput: fromZod(updateOwnUserSchema),

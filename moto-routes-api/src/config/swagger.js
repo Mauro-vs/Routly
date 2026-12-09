@@ -37,9 +37,9 @@ const options = {
             message: { type: "string", example: "Validation failed" },
             code: {
               type: "string",
-              enum: ["TOKEN_EXPIRED", "TOKEN_INVALID", "REVIEW_ALREADY_EXISTS", "OWN_TARGET", "COMMENT_REQUIRED_FOR_LOW_RATING", "INVALID_IMAGE", "PHOTO_TOO_LARGE", "TOO_MANY_PHOTOS", "DEPARTURE_NOT_FOUND", "DEPARTURE_NOT_AVAILABLE", "NOT_ENOUGH_SEATS", "CART_FULL", "CART_ITEM_NOT_FOUND", "IDEMPOTENCY_IN_PROGRESS", "IDEMPOTENCY_KEY_REUSED", "CART_EMPTY", "CART_NOT_READY", "CART_TOTAL_CHANGED", "OWN_EXPERIENCE", "BOOKING_ALREADY_EXISTS", "ORDER_NOT_FOUND", "ORDER_NOT_PENDING", "DEPARTURE_HAS_BOOKINGS"],
+              enum: ["TOKEN_EXPIRED", "TOKEN_INVALID", "REVIEW_ALREADY_EXISTS", "OWN_TARGET", "COMMENT_REQUIRED_FOR_LOW_RATING", "INVALID_IMAGE", "PHOTO_TOO_LARGE", "TOO_MANY_PHOTOS", "DEPARTURE_NOT_FOUND", "DEPARTURE_NOT_AVAILABLE", "NOT_ENOUGH_SEATS", "CART_FULL", "CART_ITEM_NOT_FOUND", "IDEMPOTENCY_IN_PROGRESS", "IDEMPOTENCY_KEY_REUSED", "CART_EMPTY", "CART_NOT_READY", "CART_TOTAL_CHANGED", "OWN_EXPERIENCE", "BOOKING_ALREADY_EXISTS", "ORDER_NOT_FOUND", "ORDER_NOT_PENDING", "DEPARTURE_HAS_BOOKINGS", "ORDER_EXPIRED", "PAYMENT_NOT_STARTED", "PAYMENT_NOT_COMPLETED", "PAYMENT_FAILED", "PAYMENT_CANCELLED", "PAYMENT_MISMATCH", "PAYMENT_REFUNDED", "PAYMENT_PROVIDER_ERROR", "PAYMENTS_UNAVAILABLE"],
               description:
-                "Solo en algunos errores: por qué no sirve el token (401) o qué regla de las opiniones, del carrito o de los pedidos no se cumple (400, 403, 404, 409)",
+                "Solo en algunos errores: por qué no sirve el token (401) o qué regla de las opiniones, del carrito, de los pedidos o de los pagos no se cumple (400, 403, 404, 409)",
             },
             details: {
               type: "array",

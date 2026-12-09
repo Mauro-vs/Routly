@@ -18,6 +18,7 @@ import hostRoutes from "./routes/host.routes.js";
 import imageRoutes from "./routes/image.routes.js";
 import locationRoutes from "./routes/location.routes.js";
 import orderRoutes from "./routes/order.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import roleRoutes from "./routes/role.routes.js";
@@ -81,6 +82,8 @@ export function createApp() {
   // Del carrito al pedido (plazas apartadas hasta pagar) y el listado de reservas del panel
   app.use("/api/orders", orderRoutes);
   app.use("/api/bookings", bookingRoutes);
+  // Pagar un pedido con Stripe
+  app.use("/api/payments", paymentRoutes);
   // La tienda pública: el Home, el Shop, el detalle de una experiencia y sus opiniones
   app.use("/api/shop", shopRoutes);
 

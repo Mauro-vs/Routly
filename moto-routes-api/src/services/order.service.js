@@ -1,3 +1,4 @@
+import { getStripe } from "../config/stripe.js";
 import { ORDER_HOLD_MINUTES } from "../models/order.model.js";
 import { ROLES } from "../models/role.model.js";
 import { bookingRepository } from "../repositories/booking.repository.js";
@@ -20,9 +21,10 @@ import { BUYABLE_ITEM_STATUSES, cartService } from "./cart.service.js";
 /*
  * Los pedidos (/api/orders): pasar del carrito a unas reservas sin pagar, con sus plazas apartadas
  * ORDER_HOLD_MINUTES, y soltarlas si no se pagan (caducar) o si el rider se arrepiente (cancelar).
- * Pagar es cosa de Stripe (fase 3); este service será el único que confirme las reservas.
+ * Cobrar es cosa de Stripe (services/payment.service.js), pero el único que confirma las reservas
+ * es este service (markPaid), cuando Stripe ya ha dicho que está cobrado.
  *
- *   carrito ──create──▶ pedido pending (plazas en seatsHeld) ──pagado──▶ paid (fase 3)
+ *   carrito ──create──▶ pedido pending (plazas en seatsHeld) ──markPaid──▶ paid (plazas en seatsBooked)
  *                              │
  *                              ├──15 min sin pagar──▶ expired   (expirePending)
  *                              └──el rider lo cancela──▶ cancelled (cancel)
@@ -61,6 +63,16 @@ function notEnoughSeats(line) {
   const error = withCode(conflict("Not enough seats left in this departure"), "NOT_ENOUGH_SEATS");
   error.details = [{ field: `items.${line._id}`, message: "not enough seats left" }];
   return error;
+}
+
+/**
+ * Un pago que llega cuando el pedido ya había soltado sus plazas (caducado o cancelado) y ya no
+ * caben: markPaid deshace su transacción y payment.service.js devuelve el dinero.
+ */
+export class LatePaymentWithoutSeats extends Error {
+  constructor() {
+    super("The seats were released before the payment arrived");
+  }
 }
 
 // ---------- Ayudas ----------
@@ -137,6 +149,19 @@ function close(orderId, state, now = new Date()) {
     await paymentRepository.updateByOrder(orderId, { state: "cancelled" }, { session });
     return orderRepository.updateById(orderId, { state, [`${state}At`]: now }, { session });
   });
+}
+
+// Después de cerrar un pedido sin pagar, su PaymentIntent ya no sirve: se cancela en Stripe para que
+// nadie lo pague. Fuera de la transacción (Stripe no está en MongoDB) y sin que un fallo lo pare: si
+// aun así llegara a pagarse, markPaid lo trata como un pago tardío
+async function cancelPaymentIntent(orderId) {
+  const payment = await paymentRepository.findByOrder(orderId);
+  if (!payment?.stripePaymentIntentId) return;
+  try {
+    await getStripe().paymentIntents.cancel(payment.stripePaymentIntentId);
+  } catch (error) {
+    console.warn(`Could not cancel the PaymentIntent of order ${orderId}: ${error.message}`);
+  }
 }
 
 // ---------- El service ----------
@@ -241,6 +266,13 @@ export const orderService = {
     return present(order);
   },
 
+  /** Un pedido por su id, sin mirar de quién es: para los pagos y el webhook. */
+  async findById(id) {
+    const order = await orderRepository.findById(id);
+    if (!order) throw orderNotFound();
+    return present(order);
+  },
+
   /** Mis pedidos, del más reciente al más antiguo (los 50 últimos). */
   async mine(user) {
     const orders = await orderRepository.findByUser(user.id, { limit: 50 });
@@ -255,6 +287,7 @@ export const orderService = {
     const cancelled = await close(id, "cancelled");
     // Otro proceso lo ha pagado o caducado justo ahora
     if (!cancelled) throw orderNotPending();
+    await cancelPaymentIntent(id);
     return present(cancelled);
   },
 
@@ -266,8 +299,59 @@ export const orderService = {
   async expirePending(now = new Date()) {
     let expired = 0;
     for (const id of await orderRepository.findExpiredIds(now)) {
-      if (await close(id, "expired", now)) expired++;
+      if (!(await close(id, "expired", now))) continue;
+      await cancelPaymentIntent(id);
+      expired++;
     }
     return { expired };
+  },
+
+  /**
+   * Confirma un pedido que Stripe ya ha cobrado (paymentIntent con status succeeded, ya comprobado
+   * por payment.service.js). Es la ÚNICA función que confirma reservas: la usan la confirmación de
+   * la web y el webhook. Una transacción que empieza bloqueando el pedido, así que si las dos llegan
+   * a la vez van una detrás de otra y la segunda ve que ya está pagado:
+   *
+   *   paid                 no hace nada (idempotente)
+   *   pending              las plazas apartadas pasan a ser suyas (departureRepository.book)
+   *   expired o cancelled  pagó tarde: se vuelven a reservar si caben (bookLate); si no, lanza
+   *                        LatePaymentWithoutSeats, no se guarda nada y payment.service.js reembolsa
+   *
+   * Devuelve el pedido pagado.
+   */
+  async markPaid(orderId, paymentIntent, now = new Date()) {
+    try {
+      return await withTransaction(async (session) => {
+        const order = await orderRepository.lock(orderId, { session });
+        if (!order) throw orderNotFound();
+        if (order.state === "paid") return present(order, { session });
+
+        const late = order.state !== "pending";
+        const bookings = await bookingRepository.findByOrder(orderId, { session });
+        const from = late ? (order.state === "expired" ? "expired" : "cancelled") : "pending_payment";
+        for (const booking of bookings.filter((candidate) => candidate.state === from)) {
+          const ok = late
+            ? await departureRepository.bookLate(booking.departureId, booking.seats, { session, now })
+            : await departureRepository.book(booking.departureId, booking.seats, { session });
+          if (ok) continue;
+          if (late) throw new LatePaymentWithoutSeats();
+          // Un pedido pending siempre tiene sus plazas apartadas: si no, check:integrity lo dirá
+          throw new Error(`Order ${orderId} has no held seats in departure ${booking.departureId}`);
+        }
+
+        await bookingRepository.updateStateByOrder(orderId, from, { state: "confirmed", confirmedAt: now, cancelledAt: null }, { session });
+        await paymentRepository.updateByOrder(
+          orderId,
+          { state: "paid", paidAt: now, stripePaymentIntentId: paymentIntent.id, stripeStatus: paymentIntent.status, lastError: null },
+          { session }
+        );
+        const paid = await orderRepository.updateById(orderId, { state: "paid", paidAt: now }, { session });
+        return present(paid, { session });
+      });
+    } catch (error) {
+      // Mientras tanto el rider volvió a reservar esa salida: tampoco caben las de este pedido
+      if (error?.code === 11000 && error.keyPattern?.departureId !== undefined) throw new LatePaymentWithoutSeats();
+      throw error;
+    }
   },
 };
