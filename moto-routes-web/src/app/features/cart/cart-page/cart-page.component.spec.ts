@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { cart, cartItem } from '../../../core/cart/testing/cart.fixtures';
 import { CartPageComponent } from './cart-page.component';
@@ -60,5 +60,16 @@ describe('CartPageComponent', () => {
     const remove = http.expectOne('/api/cart/items/b');
     expect(remove.request.method).toBe('DELETE');
     remove.flush({ data: cart([cartItem('a', { quantity: 3, subtotal: 360 })]) });
+  });
+
+  it('"Finalizar reserva" crea el pedido y lleva a pagarlo', async () => {
+    const fixture = await render((http) => http.expectOne('/api/cart').flush({ data: cart([cartItem('a', { quantity: 2, subtotal: 240 })]) }));
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.checkout')!.click();
+    const request = http.expectOne('/api/orders');
+    expect(request.request.body).toEqual({ expectedTotal: 240 });
+    request.flush({ data: { _id: 'ord-1', state: 'pending' } }, { status: 201, statusText: 'Created' });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(navigate).toHaveBeenCalledWith(['/reserva', 'ord-1']);
   });
 });

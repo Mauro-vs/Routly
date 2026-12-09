@@ -5,12 +5,14 @@ import { CartLayoutComponent } from './cart-layout.component';
 
 @Component({
   imports: [CartLayoutComponent],
-  template: `<app-cart-layout [totalItems]="3" [total]="360" [canCheckout]="canCheckout" [checkoutAvailable]="available" checkoutReason="Aún no" (clear)="cleared = cleared + 1"><p class="projected">línea</p></app-cart-layout>`,
+  template: `<app-cart-layout [totalItems]="3" [total]="360" [canCheckout]="canCheckout" [checkoutAvailable]="available" checkoutReason="Aún no" [checkingOut]="checkingOut" (checkout)="checkouts = checkouts + 1" (clear)="cleared = cleared + 1"><p class="projected">línea</p></app-cart-layout>`,
 })
 class HostComponent {
   canCheckout = true;
   available = true;
   cleared = 0;
+  checkingOut = false;
+  checkouts = 0;
 }
 
 describe('CartLayoutComponent', () => {
@@ -46,5 +48,18 @@ describe('CartLayoutComponent', () => {
     const fixture = render(true, true);
     [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((button) => button.textContent?.includes('Vaciar'))!.click();
     expect(fixture.componentInstance.cleared).toBe(1);
+  });
+
+  it('"Finalizar reserva" emite checkout; mientras se crea el pedido, desactivado y lo dice', () => {
+    const fixture = render(true, true);
+    const element: HTMLElement = fixture.nativeElement;
+    checkout(element).click();
+    expect(fixture.componentInstance.checkouts).toBe(1);
+    expect(element.querySelector('#checkout-motivo')?.textContent).toContain('15 minutos');
+
+    fixture.componentInstance.checkingOut = true;
+    fixture.detectChanges();
+    expect(checkout(element).disabled).toBeTrue();
+    expect(checkout(element).textContent).toContain('Apartando tus plazas');
   });
 });

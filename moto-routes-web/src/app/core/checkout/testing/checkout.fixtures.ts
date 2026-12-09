@@ -1,4 +1,4 @@
-import type { StripeElements } from '@stripe/stripe-js';
+import type { Appearance, StripeElements } from '@stripe/stripe-js';
 
 import { Order } from '../checkout.models';
 import { StripePayResult } from '../stripe.service';
@@ -55,6 +55,9 @@ export const paidOrder = (overrides: Partial<Order> = {}): Order =>
  */
 export class FakeStripeService {
   calls = 0;
+  /** Lo que ha pedido el formulario: el clientSecret, el aspecto y el Payment Element montado */
+  readonly elementsCalls: { clientSecret: string; appearance?: Appearance }[] = [];
+  readonly fakeElements = new FakeElements();
   results: StripePayResult[] = [];
   /** Para probar el doble clic: confirmPayment no termina hasta llamar a release() */
   hold = false;
@@ -66,8 +69,46 @@ export class FakeStripeService {
     return this.results.shift() ?? {};
   }
 
+  async elements(clientSecret: string, appearance?: Appearance): Promise<StripeElements> {
+    this.elementsCalls.push({ clientSecret, appearance });
+    return this.fakeElements as unknown as StripeElements;
+  }
+
   release(): void {
     this.release_?.();
+  }
+}
+
+/** El Payment Element falso: guarda dónde se monta y deja lanzar su evento ready */
+export class FakePaymentElement {
+  mountedIn: HTMLElement | null = null;
+  destroyed = false;
+  private handlers = new Map<string, () => void>();
+  mount(target: HTMLElement): void {
+    this.mountedIn = target;
+  }
+  on(event: string, handler: () => void): this {
+    this.handlers.set(event, handler);
+    return this;
+  }
+  emit(event: string): void {
+    this.handlers.get(event)?.();
+  }
+  destroy(): void {
+    this.destroyed = true;
+  }
+}
+
+export class FakeElements {
+  readonly element = new FakePaymentElement();
+  created: string[] = [];
+  updates: unknown[] = [];
+  create(type: string): FakePaymentElement {
+    this.created.push(type);
+    return this.element;
+  }
+  update(options: unknown): void {
+    this.updates.push(options);
   }
 }
 

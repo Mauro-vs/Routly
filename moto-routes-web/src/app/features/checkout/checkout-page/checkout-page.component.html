@@ -1,0 +1,92 @@
+<section class="on-band head">
+  <div class="wrap">
+    <h1>Tu reserva</h1>
+    <p class="sub">Paga para confirmar tus plazas.</p>
+  </div>
+</section>
+
+<div class="wrap body" [attr.aria-busy]="store.phase() === 'loading'">
+  @switch (store.phase()) {
+    @case ('loading') {
+      <ui-skeleton height="260px" radius="var(--radius-lg)" />
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <ui-icon class="big" name="warning-circle" />
+        <p>{{ store.error() }}</p>
+        <a class="btn-primary" routerLink="/carrito">Volver al carrito</a>
+      </div>
+    }
+    @default {
+      <div class="layout">
+        <div class="main" aria-live="polite">
+          @switch (store.phase()) {
+            @case ('processing') {
+              <div class="state">
+                <ui-icon class="big spin" name="arrows-clockwise" />
+                <p><strong>Tu banco está confirmando el pago…</strong></p>
+                <p class="muted">No cierres esta página. Si tardara, también te avisaremos en Mis reservas.</p>
+                @if (store.error(); as error) {
+                  <p class="form-error" role="alert">{{ error }}</p>
+                  <button type="button" class="btn-primary" (click)="store.checkAgain()">Comprobar de nuevo</button>
+                }
+              </div>
+            }
+            @case ('paid') {
+              <div class="state done">
+                <ui-icon class="big" name="check" />
+                <h2>¡Reserva confirmada!</h2>
+                <p>Tus plazas ya son tuyas. Código: <strong class="num">{{ bookingCodes() }}</strong></p>
+                <a class="btn-primary" routerLink="/mi-cuenta">Ver mis reservas</a>
+              </div>
+            }
+            @case ('expired') {
+              <div class="state">
+                <ui-icon class="big" name="clock" />
+                <p>{{ store.error() ?? 'Se acabó el tiempo: las plazas han vuelto a la salida.' }}</p>
+                <a class="btn-primary" routerLink="/experiencias">Elegir otra salida</a>
+              </div>
+            }
+            @case ('refunded') {
+              <div class="state">
+                <ui-icon class="big" name="warning-circle" />
+                <p>{{ store.error() }}</p>
+                <a class="btn-primary" routerLink="/experiencias">Elegir otra salida</a>
+              </div>
+            }
+            @case ('cancelled') {
+              <div class="state">
+                <p>Has cancelado este pedido. Las plazas han vuelto a la salida.</p>
+                <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+              </div>
+            }
+            @default {
+              <h2>Pago</h2>
+              @if (store.phase() === 'failed' && store.error(); as error) {
+                <p class="form-error" role="alert">{{ error }}</p>
+              }
+            }
+          }
+
+          @if (showForm()) {
+            <app-payment-form
+              [clientSecret]="store.clientSecret()!"
+              [amount]="store.order()!.total"
+              [paying]="store.phase() === 'paying'"
+              (pay)="store.pay($event)"
+            />
+          }
+          @if (store.canCancel()) {
+            <button type="button" class="btn-ghost cancel" [disabled]="store.cancelling()" (click)="cancel()">Cancelar pedido</button>
+          }
+        </div>
+
+        @if (store.order(); as order) {
+          <app-order-summary [order]="order" [secondsLeft]="store.secondsLeft()" [counting]="showForm()" />
+        }
+      </div>
+    }
+  }
+</div>
+
+<ui-confirm-dialog title="¿Cancelar el pedido?" message="Las plazas volverán a la salida y no se te cobrará nada." confirmLabel="Cancelar pedido" [danger]="true" />

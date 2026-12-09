@@ -1,0 +1,10 @@
+<form class="pay" (submit)="submit($event)" [attr.aria-busy]="paying()">
+  <div #slot class="slot" [class.loading]="!ready()"></div>
+  @if (loadError()) {
+    <p class="form-error" role="alert">No hemos podido cargar el formulario de pago. Recarga la página para intentarlo otra vez.</p>
+  }
+  <button type="submit" class="btn-primary" [disabled]="!ready() || paying()">
+    {{ paying() ? 'Pagando…' : 'Pagar ' + price(amount()) }}
+  </button>
+  <p class="hint">Pago seguro con Stripe: Routly nunca ve los datos de tu tarjeta.</p>
+</form>

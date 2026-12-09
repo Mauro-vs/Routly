@@ -34,6 +34,8 @@
       [checkoutAvailable]="booking.available"
       [checkoutReason]="checkoutReason"
       [clearing]="store.clearing()"
+      [checkingOut]="store.checkingOut()"
+      (checkout)="checkout()"
       (clear)="clear()"
     >
       @for (item of store.items(); track item._id) {

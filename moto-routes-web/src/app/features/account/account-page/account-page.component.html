@@ -16,5 +16,8 @@
         <button class="btn-ghost" type="button" [disabled]="leaving()" (click)="logout(true)">Cerrar en todos los dispositivos</button>
       </div>
     </div>
+    @if (!store.isAdmin()) {
+      <app-my-bookings [bookings]="bookings.bookings()" [status]="bookings.status()" [error]="bookings.error()" (retry)="bookings.load()" />
+    }
   }
 </section>

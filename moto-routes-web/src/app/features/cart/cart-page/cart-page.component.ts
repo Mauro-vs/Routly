@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { BOOKING_UNAVAILABLE, BookingService } from '../../../core/booking/booking.service';
 import { CartStore } from '../../../core/cart/cart.store';
@@ -14,6 +14,7 @@ import { CartLayoutComponent } from '../components/cart-layout/cart-layout.compo
  * /carrito (solo con sesión: authGuard). Es la única pieza del carrito que habla con el store: los
  * componentes de UI (cart-layout y cart-item-details) solo pintan y avisan, y la página pasa sus
  * avisos al CartStore. Al entrar vuelve a pedir el carrito, así el precio y las plazas son los de ahora.
+ * "Finalizar reserva" crea el pedido (CartStore.checkout) y lleva a pagarlo en /reserva/:orderId.
  */
 @Component({
   selector: 'app-cart-page',
@@ -26,6 +27,7 @@ export class CartPageComponent {
   protected readonly store = inject(CartStore);
   protected readonly booking = inject(BookingService);
   protected readonly checkoutReason = BOOKING_UNAVAILABLE;
+  private readonly router = inject(Router);
   private readonly confirm = viewChild.required(ConfirmDialogComponent);
 
   /** Lo que sale debajo del título: cuántas salidas y plazas hay */
@@ -36,6 +38,11 @@ export class CartPageComponent {
 
   constructor() {
     void this.store.load();
+  }
+
+  protected async checkout(): Promise<void> {
+    const order = await this.store.checkout();
+    if (order) await this.router.navigate(['/reserva', order._id]);
   }
 
   protected async clear(): Promise<void> {

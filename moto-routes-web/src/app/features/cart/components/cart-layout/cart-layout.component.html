@@ -12,13 +12,23 @@
     @if (hasWarnings()) {
       <p class="hint">Revisa los avisos: el total solo cuenta las salidas que se pueden reservar.</p>
     }
-    <button type="button" class="btn-primary checkout" [disabled]="!checkoutAvailable() || !canCheckout()" aria-describedby="checkout-motivo">
-      Finalizar reserva
+    <button
+      type="button"
+      class="btn-primary checkout"
+      [disabled]="!checkoutAvailable() || !canCheckout() || checkingOut()"
+      [attr.aria-busy]="checkingOut()"
+      aria-describedby="checkout-motivo"
+      (click)="checkout.emit()"
+    >
+      {{ checkingOut() ? 'Apartando tus plazas…' : 'Finalizar reserva' }}
     </button>
+    @if (checkoutAvailable() && canCheckout()) {
+      <p id="checkout-motivo" class="hint">Te guardamos las plazas 15 minutos mientras pagas.</p>
+    }
     @if (!checkoutAvailable()) {
       <p id="checkout-motivo" class="hint">{{ checkoutReason() }}</p>
     }
-    <button type="button" class="btn-ghost" [disabled]="clearing()" (click)="clear.emit()">Vaciar carrito</button>
+    <button type="button" class="btn-ghost" [disabled]="clearing() || checkingOut()" (click)="clear.emit()">Vaciar carrito</button>
   </aside>
 </div>
 
