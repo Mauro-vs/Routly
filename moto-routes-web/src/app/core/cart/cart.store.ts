@@ -2,8 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TimeoutError } from 'rxjs';
 
-import { errorCode, isAbortError } from '../api/api-error';
+import { errorCode, isAbortError, mightHaveArrived } from '../api/api-error';
 import { AuthStore } from '../auth/auth.store';
+import { CART_CHANGED_CODES, checkoutErrorMessage } from '../checkout/checkout-errors';
+import { Order } from '../checkout/checkout.models';
+import { OrderService } from '../checkout/order.service';
 import { AddToCart, Cart, EMPTY_CART, countsInTotal } from './cart.models';
 import { CartService } from './cart.service';
 
@@ -60,17 +63,6 @@ export function cartErrorMessage(error: unknown): string {
 
 // ---------- La clave de "Añadir al carrito" ----------
 
-/**
- * Un fallo tras el que no se sabe si la API llegó a añadir: sin conexión, tiempo de espera, 5xx,
- * o la misma clave todavía en curso. Al reintentar lo mismo se reutiliza la clave: si la primera
- * sí llegó, la API devuelve su respuesta guardada y no suma dos veces.
- */
-function mightHaveArrived(error: unknown): boolean {
-  if (error instanceof TimeoutError) return true;
-  if (!(error instanceof HttpErrorResponse)) return false;
-  return error.status === 0 || error.status >= 500 || errorCode(error) === 'IDEMPOTENCY_IN_PROGRESS';
-}
-
 const sameAdd = (a: AddToCart, b: AddToCart): boolean => a.departureId === b.departureId && a.quantity === b.quantity;
 
 // ---------- El estado ----------
@@ -89,17 +81,21 @@ const sameAdd = (a: AddToCart, b: AddToCart): boolean => a.departureId === b.dep
 export class CartStore {
   private readonly service = inject(CartService);
   private readonly auth = inject(AuthStore);
+  private readonly orders = inject(OrderService);
 
   // La carga en curso: si llega otra (o se cierra la sesión), se aborta y nunca pisa a la nueva
   private controller: AbortController | null = null;
   // El último "Añadir al carrito" que falló sin saber si llegó: su entrada y su Idempotency-Key
   private pendingAdd: { input: AddToCart; key: string } | null = null;
+  // El último "Finalizar reserva" que falló sin saber si llegó: el total que se vio y su clave
+  private pendingCheckout: { total: number; key: string } | null = null;
 
   private readonly _cart = signal<Cart>(EMPTY_CART);
   private readonly _status = signal<CartStatus>('idle');
   private readonly _error = signal<string | null>(null);
   private readonly _adding = signal(false);
   private readonly _clearing = signal(false);
+  private readonly _checkingOut = signal(false);
   private readonly _pendingItemId = signal<string | null>(null);
 
   readonly cart = this._cart.asReadonly();
@@ -108,6 +104,8 @@ export class CartStore {
   readonly error = this._error.asReadonly();
   readonly adding = this._adding.asReadonly();
   readonly clearing = this._clearing.asReadonly();
+  /** Creando el pedido ("Finalizar reserva", desactivado mientras tanto) */
+  readonly checkingOut = this._checkingOut.asReadonly();
   /** La línea que se está cambiando o quitando, para desactivar sus botones */
   readonly pendingItemId = this._pendingItemId.asReadonly();
 
@@ -191,11 +189,46 @@ export class CartStore {
     }
   }
 
+  /**
+   * "Finalizar reserva": crea el pedido con todo el carrito y aparta sus plazas 15 minutos. Devuelve
+   * el pedido (la página va a /reserva/:id) o null, con el motivo en error().
+   *
+   * Manda el total que está viendo el rider (expectedTotal): si la API calcula otro (un precio
+   * nuevo) o alguna salida ya no se puede comprar, se relee el carrito para que lo vea antes de
+   * pagar. Como "Añadir", lleva una Idempotency-Key por intención: si falla sin saber si llegó, al
+   * volver a pulsar con el mismo total se reutiliza y la API no crea dos pedidos.
+   */
+  async checkout(): Promise<Order | null> {
+    if (this._checkingOut()) return null;
+    const total = this.total();
+    const key = this.pendingCheckout?.total === total ? this.pendingCheckout.key : crypto.randomUUID();
+    this.pendingCheckout = null;
+    this._checkingOut.set(true);
+    this._error.set(null);
+    try {
+      const order = await this.orders.create(total, key);
+      // La API ya ha vaciado el carrito en la misma transacción
+      this.controller?.abort();
+      this._cart.set(EMPTY_CART);
+      this._status.set('ready');
+      return order;
+    } catch (error) {
+      if (mightHaveArrived(error)) this.pendingCheckout = { total, key };
+      const message = checkoutErrorMessage(error);
+      if (CART_CHANGED_CODES.includes(errorCode(error) ?? '')) await this.load();
+      this._error.set(message);
+      return null;
+    } finally {
+      this._checkingOut.set(false);
+    }
+  }
+
   /** Olvida el carrito (al cerrar sesión): sin pedir nada. */
   reset(): void {
     this.controller?.abort();
     this.controller = null;
     this.pendingAdd = null;
+    this.pendingCheckout = null;
     this._cart.set(EMPTY_CART);
     this._status.set('idle');
     this._error.set(null);

@@ -68,3 +68,15 @@ export function errorCode(error: unknown): string | undefined {
   const code = (body as Record<string, unknown>)['code'];
   return typeof code === 'string' ? code : undefined;
 }
+
+/**
+ * Un fallo tras el que no se sabe si la API llegó a hacer el cambio: sin conexión, tiempo de espera,
+ * 5xx, o la misma Idempotency-Key todavía en curso. Al reintentar lo mismo se reutiliza la clave: si
+ * la primera sí llegó, la API devuelve su respuesta guardada y no lo hace dos veces. Lo usan "Añadir
+ * al carrito", "Finalizar reserva" y la confirmación del pago.
+ */
+export function mightHaveArrived(error: unknown): boolean {
+  if (error instanceof TimeoutError) return true;
+  if (!(error instanceof HttpErrorResponse)) return false;
+  return error.status === 0 || error.status >= 500 || errorCode(error) === 'IDEMPOTENCY_IN_PROGRESS';
+}

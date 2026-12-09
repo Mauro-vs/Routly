@@ -12,6 +12,12 @@ export const SHOP_URL = `${environment.apiUrl}/shop`;
 export const REVIEWS_URL = `${environment.apiUrl}/reviews`;
 /** El carrito de la sesión (siempre con login): /api/cart */
 export const CART_URL = `${environment.apiUrl}/cart`;
+/** Los pedidos de la sesión (del carrito al pago): /api/orders */
+export const ORDERS_URL = `${environment.apiUrl}/orders`;
+/** Pagar un pedido con Stripe: /api/payments */
+export const PAYMENTS_URL = `${environment.apiUrl}/payments`;
+/** El usuario de la sesión (sus reservas): /api/profile */
+export const PROFILE_URL = `${environment.apiUrl}/profile`;
 /** El servidor de IA: /ai */
 export const AI_URL = environment.aiUrl;
 

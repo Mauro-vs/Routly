@@ -252,4 +252,65 @@ describe('CartStore', () => {
       expect(cartErrorMessage(new Error('x'))).toContain('Algo ha fallado');
     });
   });
+
+  describe('checkout ("Finalizar reserva")', () => {
+    const ORDERS = '/api/orders';
+    type Request = ReturnType<HttpTestingController['expectOne']>;
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    async function loaded(): Promise<void> {
+      const load = store.load();
+      http.expectOne(URL).flush({ data: cart([cartItem('a', { quantity: 2, subtotal: 240 })]) });
+      await load;
+    }
+
+    // Pulsa "Finalizar reserva" y responde con respond: devuelve el resultado y la clave
+    async function checkoutWith(respond: (request: Request) => void) {
+      const done = store.checkout();
+      const request = http.expectOne(ORDERS);
+      const key = request.request.headers.get('Idempotency-Key') ?? '';
+      const body = request.request.body;
+      respond(request);
+      await settle();
+      return { done, key, body };
+    }
+
+    it('crea el pedido con el total que se ve y una clave; el carrito queda vacío', async () => {
+      await loaded();
+      const { done, key, body } = await checkoutWith((request) => request.flush({ data: { _id: 'ord-1', state: 'pending' } }, { status: 201, statusText: 'Created' }));
+      expect(body).toEqual({ expectedTotal: 240 });
+      expect(key).toMatch(/^[0-9a-f-]{36}$/);
+      expect((await done)?._id).toBe('ord-1');
+      expect(store.isEmpty()).toBeTrue();
+      expect(store.checkingOut()).toBeFalse();
+    });
+
+    it('el total ha cambiado: relee el carrito y enseña el aviso', async () => {
+      await loaded();
+      const { done } = await checkoutWith((request) =>
+        request.flush({ statusCode: 409, message: 'x', code: 'CART_TOTAL_CHANGED' }, { status: 409, statusText: 'Conflict' }),
+      );
+      http.expectOne(URL).flush({ data: cart([cartItem('a', { quantity: 2, price: 130, subtotal: 260, status: 'price_changed', previousPrice: 120 })]) });
+      expect(await done).toBeNull();
+      expect(store.total()).toBe(260);
+      expect(store.error()).toContain('El total del carrito ha cambiado');
+    });
+
+    it('sin red: al volver a pulsar con el mismo total reutiliza la clave; con otro total, nueva', async () => {
+      await loaded();
+      const lost = await checkoutWith((request) => request.error(new ProgressEvent('error')));
+      expect(await lost.done).toBeNull();
+      expect(store.error()).toContain('No hemos podido conectar');
+      const retried = await checkoutWith((request) => request.flush({ statusCode: 503, message: 'x' }, { status: 503, statusText: 'Unavailable' }));
+      await retried.done;
+      expect(retried.key).toBe(lost.key);
+
+      const load = store.load();
+      http.expectOne(URL).flush({ data: cart([cartItem('a', { quantity: 3, subtotal: 360 })]) });
+      await load;
+      const other = await checkoutWith((request) => request.flush({ data: { _id: 'ord-2' } }, { status: 201, statusText: 'Created' }));
+      await other.done;
+      expect(other.key).not.toBe(lost.key);
+    });
+  });
 });
