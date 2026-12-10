@@ -15,6 +15,7 @@ import { requiresSession } from "./policies.js";
 const ROOT = path.resolve(GATEWAY_ROOT, "..");
 const API = path.join(ROOT, "moto-routes-api", "src");
 const AUTH = path.join(ROOT, "moto-routes-auth", "src");
+const PAYMENT = path.join(ROOT, "moto-routes-payment", "src");
 
 // Los middlewares que exigen sesión. optionalAuth no: con él la ruta es pública
 const REQUIRES_AUTH = /\b(authenticate|adminOnly|hostOrAdmin|requireAuth)\b/;
@@ -44,6 +45,21 @@ function apiRoutes() {
   );
 }
 
+/**
+ * Las de pagos: cada router que app.js monta en /payments (router.use("/x", xRouter(...)) o sin
+ * subruta), leído de routes/x.routes.js. Además, app.js cierra /payments con router.use(authenticate):
+ * lo que no es de ningún router pide sesión.
+ */
+function paymentRoutes() {
+  const app = readFileSync(path.join(PAYMENT, "app.js"), "utf8");
+  const files = Object.fromEntries(
+    [...app.matchAll(/import \{ (\w+) \} from "\.\/routes\/([\w.]+)"/g)].map(([, name, file]) => [name, file]),
+  );
+  return [...app.matchAll(/router\.use\(\s*(?:"(\/[\w/-]*)",\s*)?(\w+Router)\(/g)].flatMap(([, subpath = "", name]) =>
+    readRoutes(path.join(PAYMENT, "routes", files[name]), `/payments${subpath}`),
+  );
+}
+
 describe("la tabla de políticas y las rutas de verdad", { skip: !existsSync(API) && "no está moto-routes-api al lado" }, () => {
   it("lee las rutas de la API (si sale 0, el test se ha quedado viejo)", () => {
     const routes = apiRoutes();
@@ -56,6 +72,17 @@ describe("la tabla de políticas y las rutas de verdad", { skip: !existsSync(API
       .filter((route) => requiresSession(route.method, route.path) !== route.protected)
       .map((route) => `${route.method} ${route.path} (API: ${route.protected ? "con sesión" : "pública"})`);
     assert.deepEqual(wrong, []);
+  });
+
+  it("pagos: igual", { skip: !existsSync(PAYMENT) && "no está moto-routes-payment al lado" }, () => {
+    const routes = paymentRoutes();
+    assert.ok(routes.length >= 3, `solo ${routes.length} rutas`);
+    const wrong = routes
+      .filter((route) => requiresSession(route.method, route.path) !== route.protected)
+      .map((route) => `${route.method} ${route.path} (pagos: ${route.protected ? "con sesión" : "pública"})`);
+    assert.deepEqual(wrong, []);
+    // Y lo que no es de ningún router lo cierra authenticate en app.js
+    assert.match(readFileSync(path.join(PAYMENT, "app.js"), "utf8"), /router\.use\(authenticate\);/);
   });
 
   it("auth: igual", { skip: !existsSync(AUTH) && "no está moto-routes-auth al lado" }, () => {
@@ -141,6 +168,37 @@ describe("requiresSession", () => {
     assert.equal(requiresSession("DELETE", "/api/payments/webhook"), true);
     assert.equal(requiresSession("POST", "/api/payments/webhook/x"), true);
     assert.equal(requiresSession("POST", "/api/payments/webhookx"), true);
+  });
+
+  it("pagos: todo con sesión salvo el webhook de Stripe, la clave de los QR y su salud", () => {
+    for (const [method, path] of [
+      ["POST", "/payments/checkout"],
+      ["GET", "/payments/orders/mine"],
+      ["GET", "/payments/tickets/6710a1b2c3d4e5f6a7b8c9b1"],
+      ["POST", "/payments/check-ins"],
+      ["DELETE", "/payments/check-ins/6710a1b2c3d4e5f6a7b8c9b1"],
+      ["GET", "/payments/admin/orders.csv"],
+      ["GET", "/payments/docs"],
+      ["GET", "/payments"],
+      // El webhook solo es público con POST y justo en su ruta
+      ["GET", "/payments/webhook"],
+      ["POST", "/payments/webhook/x"],
+      ["POST", "/payments/.well-known/jwks.json"],
+    ]) {
+      assert.equal(requiresSession(method, path), true, `${method} ${path}`);
+    }
+    for (const [method, path] of [
+      ["POST", "/payments/webhook"],
+      ["POST", "/Payments/Webhook/"],
+      ["GET", "/payments/.well-known/jwks.json"],
+      ["GET", "/payments/health"],
+      ["GET", "/payments/ready"],
+      ["HEAD", "/payments/health"],
+    ]) {
+      assert.equal(requiresSession(method, path), false, `${method} ${path}`);
+    }
+    // Otro prefijo que empieza igual no es de pagos
+    assert.equal(requiresSession("GET", "/paymentsx"), false);
   });
 
   it("ni un OPTIONS de CORS", () => {

@@ -123,12 +123,13 @@ export async function startGateway({ config = testConfig(), fetch, keys = testKe
   };
 }
 
-/** Arranca los tres servicios y los dos frontales (su ng serve) falsos, y una gateway que los apunta. */
-export async function startStack({ api = {}, auth = {}, ai = {}, web = {}, panel = {}, env = {}, keys } = {}) {
+/** Arranca los cuatro servicios y los dos frontales (su ng serve) falsos, y una gateway que los apunta. */
+export async function startStack({ api = {}, auth = {}, ai = {}, payment = {}, web = {}, panel = {}, env = {}, keys } = {}) {
   const upstreams = {
     api: await startUpstream(api),
     auth: await startUpstream(auth),
     ai: await startUpstream(ai),
+    payment: await startUpstream(payment),
     web: await startUpstream(web),
     panel: await startUpstream(panel),
   };
@@ -137,6 +138,7 @@ export async function startStack({ api = {}, auth = {}, ai = {}, web = {}, panel
       API_URL: upstreams.api.url,
       AUTH_URL: upstreams.auth.url,
       AI_URL: upstreams.ai.url,
+      PAYMENT_URL: upstreams.payment.url,
       WEB_URL: upstreams.web.url,
       PANEL_URL: upstreams.panel.url,
       ...env,

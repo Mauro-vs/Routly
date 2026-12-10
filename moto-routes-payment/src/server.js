@@ -1,0 +1,51 @@
+import "dotenv/config";
+import { createRemoteJWKSet } from "jose";
+import { createApp } from "./app.js";
+import { createStockClient } from "./clients/stockClient.js";
+import { connectDB, databaseIsUp } from "./config/db.js";
+import { loadConfig } from "./config/env.js";
+import { loadTicketKeys } from "./config/keys.js";
+import { sessionRepository } from "./repositories/session.repository.js";
+
+// Con una configuración o una clave de los QR que no valen no se arranca: lo dice y para
+let config;
+let ticketKeys;
+try {
+  config = loadConfig();
+  ticketKeys = await loadTicketKeys(config.tickets);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
+try {
+  await connectDB(config.mongodbUri);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
+// Las claves públicas de auth. jose descarga el JWKS la primera vez y lo guarda 10 minutos; con un
+// kid que no conoce (clave rotada) lo vuelve a pedir, como mucho una vez cada 30 s
+const sessionKeySet = createRemoteJWKSet(new URL(config.session.jwksUrl), {
+  timeoutDuration: 5_000,
+  cooldownDuration: 30_000,
+  cacheMaxAge: 10 * 60_000,
+});
+
+const app = createApp({
+  config,
+  ticketKeys,
+  sessionKeySet,
+  sessions: sessionRepository,
+  database: { isUp: () => databaseIsUp() },
+  stockClient: createStockClient(config.api),
+});
+
+app.listen(config.port, () => {
+  console.log(`Payments server running on http://localhost:${config.port}`);
+  console.log(`  Tokens checked with ${config.session.jwksUrl}`);
+  console.log(`  Stock from ${config.api.url}${config.api.token ? "" : " (INTERNAL_API_TOKEN not set: /internal not available yet)"}`);
+  console.log(`  QR keys: http://localhost:${config.port}/payments/.well-known/jwks.json (kid ${ticketKeys.kid.slice(0, 12)}...)`);
+  if (config.swagger) console.log(`  Docs: http://localhost:${config.port}/payments/docs`);
+});

@@ -39,6 +39,8 @@ describe("reparto por prefijo", () => {
     ["/auth/me", "auth"],
     ["/auth/.well-known/jwks.json", "auth"],
     ["/ai/experiences/costa/weather", "ai"],
+    ["/payments/orders/mine", "payment"],
+    ["/payments/.well-known/jwks.json", "payment"],
     ["/health", "api"],
   ]) {
     it(`${path} va a ${service}, con la misma ruta`, async () => {
@@ -103,6 +105,57 @@ describe("reparto por prefijo", () => {
     assert.equal(received.url, "/api/payments/webhook");
     assert.equal(received.body, body);
     assert.equal(received.headers["stripe-signature"], signature);
+  });
+
+  it("el webhook de Stripe del servicio de pagos también: sin sesión, byte a byte y con su firma", async () => {
+    const body = '{\n  "id": "evt_2",  "type": "payment_intent.succeeded", "nota": "pedido de María"\n}';
+    const signature = "t=1733760000,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd";
+    const { status } = await stack.gateway.request("/payments/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "stripe-signature": signature },
+      body,
+    });
+    assert.equal(status, 200);
+    const received = stack.payment.requests.at(-1);
+    assert.equal(received.url, "/payments/webhook");
+    assert.equal(received.body, body);
+    assert.equal(received.headers["stripe-signature"], signature);
+  });
+
+  it("lo demás de /payments pide sesión en la puerta: sin ella no llega al servicio", async () => {
+    const before = stack.payment.requests.length;
+    const { status, body } = await stack.gateway.request("/payments/orders/mine");
+    assert.equal(status, 401);
+    assert.equal(body.message, "Authentication required");
+    assert.equal(stack.payment.requests.length, before);
+    // Su salud y la clave de los QR, sí
+    for (const path of ["/payments/health", "/payments/ready", "/payments/.well-known/jwks.json"]) {
+      assert.equal((await stack.gateway.request(path)).status, 200, path);
+    }
+  });
+
+  it("/internal no existe desde fuera: 404 y no llega a nadie, ni con sesión ni disfrazado", async () => {
+    const counts = () => ["api", "auth", "ai", "payment", "web", "panel"].map((name) => stack[name].requests.length);
+    const before = counts();
+    for (const [method, path] of [
+      ["POST", "/internal/reservations"],
+      ["POST", "/internal/reservations/6710a1b2c3d4e5f6a7b8c9b1/confirm"],
+      ["GET", "/internal/users/6710a1b2c3d4e5f6a7b8c9b1/holder"],
+      ["GET", "/internal"],
+      ["POST", "/INTERNAL/reservations"],
+      ["POST", "/%69nternal/reservations"],
+    ]) {
+      const { status, body } = await stack.gateway.request(path, {
+        method,
+        headers: { ...session, "x-internal-token": "x".repeat(40), "content-type": "application/json" },
+        ...(method === "POST" && { body: "{}" }),
+      });
+      assert.equal(status, 404, `${method} ${path}`);
+      assert.equal(body.statusCode, 404);
+    }
+    assert.deepEqual(counts(), before);
+    // Lo que solo se parece sí sigue su camino (al frontal, que para 127.0.0.1 no hay)
+    assert.equal((await stack.gateway.request("/internals")).status, 421);
   });
 
   it("el Set-Cookie de auth llega tal cual: mismo Path y sin Domain", async () => {

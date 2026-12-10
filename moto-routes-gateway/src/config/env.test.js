@@ -10,6 +10,9 @@ describe("loadConfig", () => {
     assert.equal(config.services.auth.target, "http://127.0.0.1:3002");
     assert.equal(config.services.ai.target, "http://127.0.0.1:3001");
     assert.equal(config.services.ai.timeoutMs, 90_000);
+    assert.equal(config.services.payment.target, "http://127.0.0.1:3003");
+    assert.equal(config.services.payment.prefix, "/payments");
+    assert.equal(config.services.payment.timeoutMs, 15_000);
     assert.equal(config.accessLog, true);
     assert.equal(config.https, true);
     assert.equal(config.httpPort, null);

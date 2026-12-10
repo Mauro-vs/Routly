@@ -59,6 +59,7 @@ const envSchema = z.object({
   API_URL: url("http://127.0.0.1:3000"),
   AUTH_URL: url("http://127.0.0.1:3002"),
   AI_URL: url("http://127.0.0.1:3001"),
+  PAYMENT_URL: url("http://127.0.0.1:3003"),
 
   // Lo que se espera a que un servicio conteste (sin recibir nada) antes de dar un 504
   UPSTREAM_TIMEOUT_MS: milliseconds(15_000),
@@ -73,7 +74,7 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().trim().min(1).default("routly-auth"),
   JWT_AUDIENCE: z.string().trim().min(1).default("routly"),
 
-  // Límite general por IP para /api, /auth y /ai (los frontales no cuentan)...
+  // Límite general por IP para /api, /auth, /ai y /payments (los frontales no cuentan)...
   RATE_LIMIT_WINDOW_MS: milliseconds(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
   // ...y uno más estricto para lo que gasta cuota de la IA (el chat y los textos)
@@ -113,6 +114,7 @@ export function loadConfig(env = process.env) {
       api: Object.freeze({ name: "api", prefix: "/api", target: config.API_URL, timeoutMs: config.UPSTREAM_TIMEOUT_MS }),
       auth: Object.freeze({ name: "auth", prefix: "/auth", target: config.AUTH_URL, timeoutMs: config.UPSTREAM_TIMEOUT_MS }),
       ai: Object.freeze({ name: "ai", prefix: "/ai", target: config.AI_URL, timeoutMs: config.AI_TIMEOUT_MS }),
+      payment: Object.freeze({ name: "payment", prefix: "/payments", target: config.PAYMENT_URL, timeoutMs: config.UPSTREAM_TIMEOUT_MS }),
     }),
     auth: Object.freeze({
       jwksUrl: config.AUTH_JWKS_URL ?? `${config.AUTH_URL}/auth/.well-known/jwks.json`,

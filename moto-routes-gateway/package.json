@@ -1,7 +1,7 @@
 {
   "name": "moto-routes-gateway",
   "version": "1.0.0",
-  "description": "API gateway de Routly: la única puerta de entrada, con HTTPS. Reparte /api, /auth y /ai a su servicio y sirve la web y el panel, cada uno en su nombre",
+  "description": "API gateway de Routly: la única puerta de entrada, con HTTPS. Reparte /api, /auth, /ai y /payments a su servicio y sirve la web y el panel, cada uno en su nombre",
   "type": "module",
   "main": "src/server.js",
   "engines": {

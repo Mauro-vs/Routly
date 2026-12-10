@@ -14,13 +14,14 @@ describe("salud de la gateway", () => {
     }
   });
 
-  it("GET /gateway/ready: 200 si contestan los tres", async () => {
+  it("GET /gateway/ready: 200 si contestan los cuatro", async () => {
     const stack = await startStack();
     try {
       const { status, body } = await stack.gateway.request("/gateway/ready");
       assert.equal(status, 200);
-      assert.deepEqual(body, { ok: true, services: { api: "up", auth: "up", ai: "up" } });
+      assert.deepEqual(body, { ok: true, services: { api: "up", auth: "up", ai: "up", payment: "up" } });
       assert.ok(stack.ai.requests.some((request) => request.url === "/health"));
+      assert.ok(stack.payment.requests.some((request) => request.url === "/health"));
     } finally {
       await stack.close();
     }
@@ -28,13 +29,13 @@ describe("salud de la gateway", () => {
 
   it("GET /gateway/ready: 503 y cuál falla si uno está caído o no contesta", async () => {
     const stack = await startStack({
-      env: { AI_URL: await deadUrl(), HEALTH_TIMEOUT_MS: "200" },
+      env: { AI_URL: await deadUrl(), PAYMENT_URL: await deadUrl(), HEALTH_TIMEOUT_MS: "200" },
       auth: { "GET /health": () => {} }, // no contesta nunca
     });
     try {
       const { status, body } = await stack.gateway.request("/gateway/ready");
       assert.equal(status, 503);
-      assert.deepEqual(body, { ok: false, services: { api: "up", auth: "down", ai: "down" } });
+      assert.deepEqual(body, { ok: false, services: { api: "up", auth: "down", ai: "down", payment: "down" } });
     } finally {
       await stack.close();
     }

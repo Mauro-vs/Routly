@@ -34,6 +34,17 @@ export const SERVICES = {
     ready: "http://localhost:3000/health",
     color: 36,
   },
+  // El servicio de pagos: pedidos, Stripe, entradas con QR y check-in. Comprueba la sesión con el JWKS
+  // de auth y aparta las plazas en la API (/internal): arranca después de los dos. Está listo cuando
+  // MongoDB y la API le responden
+  payment: {
+    label: "payment",
+    dir: "moto-routes-payment",
+    dev: "npm run dev",
+    port: 3003,
+    ready: "http://localhost:3003/payments/ready",
+    color: 93,
+  },
   // El servidor de IA: sin base de datos, lee la tienda de la API (/api/shop)
   ai: {
     label: "ai",
@@ -59,7 +70,7 @@ export const SERVICES = {
     ready: "http://localhost:4300/",
     color: 33,
   },
-  // La API gateway: la única puerta de entrada, con HTTPS. Reparte /api, /auth y /ai y sirve la
+  // La API gateway: la única puerta de entrada, con HTTPS. Reparte /api, /auth, /ai y /payments y sirve la
   // web (routly.localhost) y el panel (panel.routly.localhost). Va la última: se apoya en todos
   gateway: {
     label: "gateway",

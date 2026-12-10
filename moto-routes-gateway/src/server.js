@@ -23,7 +23,7 @@ main.listen(config.port, () => {
   for (const { name, host, target, dist } of Object.values(config.frontends)) {
     console.log(`  ${name.padEnd(5)} ${scheme}://${host}:${config.port} → ${dist ?? target}`);
   }
-  for (const { prefix, target } of Object.values(config.services)) console.log(`  ${prefix.padEnd(5)} → ${target}`);
+  for (const { prefix, target } of Object.values(config.services)) console.log(`  ${prefix.padEnd(9)} → ${target}`);
 });
 
 redirect?.listen(config.httpPort, () => {

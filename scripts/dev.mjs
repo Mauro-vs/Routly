@@ -1,11 +1,11 @@
-// npm run dev: el servicio de auth, la API, el servidor de IA, el panel, la web y la gateway en una
-// sola terminal.
+// npm run dev: el servicio de auth, la API, pagos, el servidor de IA, el panel, la web y la gateway
+// en una sola terminal.
 //
 //   npm run dev               todos
 //   npm run dev -- api web    solo esas
 //
-// Antes de arrancar comprueba lo que suele fallar (Node, MongoDB, el .env, las claves de auth, el
-// certificado de la gateway, las
+// Antes de arrancar comprueba lo que suele fallar (Node, MongoDB, el .env, las claves de auth y de
+// los QR de pagos, el certificado de la gateway, las
 // dependencias y los puertos) y dice cómo arreglarlo. Cada línea lleva el nombre de quien la escribe y los errores
 // salen en rojo. Si uno se cae, se avisa y los demás siguen. Ctrl+C para todo.
 import { existsSync, readFileSync } from "node:fs";
@@ -58,8 +58,8 @@ const problems = [];
 if (nodeIsRecent()) ok(`Node ${process.versions.node}`);
 else problems.push(`Node ${process.versions.node} es antiguo: Angular 20 pide la 20.19 o más. Instala la LTS de https://nodejs.org`);
 
-// La API y auth usan la misma base de datos
-if (selected.includes(SERVICES.api) || selected.includes(SERVICES.auth)) {
+// La API, auth y pagos usan la misma base de datos
+if (selected.includes(SERVICES.api) || selected.includes(SERVICES.auth) || selected.includes(SERVICES.payment)) {
   const { host, port, fromEnv } = mongoAddress();
   if (await mongoUp()) {
     ok(`MongoDB responde en ${host}:${port}`);
@@ -97,6 +97,22 @@ if (selected.includes(SERVICES.auth)) {
 if ((selected.includes(SERVICES.panel) || selected.includes(SERVICES.api)) && !selected.includes(SERVICES.auth))
   info(yellow("Sin auth (npm run dev -- auth ...) no se puede iniciar sesión en el panel."));
 
+// Pagos arranca sin .env (todo tiene valor por defecto), pero necesita la clave Ed25519 que firma los
+// QR. En desarrollo es keys/tickets-private.pem, que no se sube: si falta, se crea más abajo con npm run keys.
+const paymentKeyPath = path.join(dirOf(SERVICES.payment), "keys", "tickets-private.pem");
+let needsPaymentKeys = false;
+if (selected.includes(SERVICES.payment)) {
+  const envPath = path.join(dirOf(SERVICES.payment), ".env");
+  const env = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
+  if (existsSync(envPath)) ok("moto-routes-payment/.env existe");
+  else info(dim("moto-routes-payment no tiene .env: arranca con los valores por defecto (los de .env.example)."));
+  const keyInEnv = /^\s*TICKET_PRIVATE_KEY(_FILE)?\s*=\s*\S/m.test(env);
+  if (existsSync(paymentKeyPath) || keyInEnv) ok("Clave de los QR de pagos");
+  else needsPaymentKeys = true;
+  if (!selected.includes(SERVICES.auth) || !selected.includes(SERVICES.api))
+    info(yellow("Pagos comprueba la sesión con auth y aparta las plazas en la API: sin ellos, /payments/ready no responde."));
+}
+
 // El servidor de IA arranca sin .env: el tiempo y las paradas funcionan, y los textos y el chat
 // esperan a que haya una clave de OpenRouter. Se avisa, pero no para nada.
 if (selected.includes(SERVICES.ai)) {
@@ -118,7 +134,7 @@ let needsGatewayCerts = false;
 if (selected.includes(SERVICES.gateway)) {
   if (existsSync(gatewayCertPath)) ok("Certificado de la gateway");
   else needsGatewayCerts = true;
-  const untrusted = [SERVICES.auth, SERVICES.api, SERVICES.ai].filter((service) => {
+  const untrusted = [SERVICES.auth, SERVICES.api, SERVICES.payment, SERVICES.ai].filter((service) => {
     const envPath = path.join(dirOf(service), ".env");
     const env = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
     return !/^\s*TRUST_PROXY\s*=\s*[1-9]/m.test(env);
@@ -158,6 +174,15 @@ if (needsAuthKeys) {
     process.exit(1);
   }
   ok("Clave de auth creada en moto-routes-auth/keys/private.pem");
+}
+
+if (needsPaymentKeys) {
+  info("moto-routes-payment no tiene la clave de los QR: npm run keys (crea keys/tickets-private.pem, que no se sube)...");
+  if ((await finished(run("npm run keys", { cwd: dirOf(SERVICES.payment) }))) !== 0) {
+    fail(red("No se ha podido crear la clave de los QR. Prueba a mano: cd moto-routes-payment && npm run keys"));
+    process.exit(1);
+  }
+  ok("Clave de los QR creada en moto-routes-payment/keys/tickets-private.pem");
 }
 
 if (needsGatewayCerts) {
@@ -245,6 +270,7 @@ async function waitReady(service) {
 const LINKS = {
   auth: ["Auth", "http://localhost:3002/auth", "Swagger: http://localhost:3002/auth/docs"],
   api: ["API", "http://localhost:3000/api", "Swagger: http://localhost:3000/api/docs"],
+  payment: ["Pagos", "http://localhost:3003/payments", "Swagger: http://localhost:3003/payments/docs"],
   ai: ["IA", "http://localhost:3001/health", "La web lo usa en /ai"],
   panel: ["Panel", "http://localhost:4200", "admin@routly.dev (contraseña del seed)"],
   web: ["Web", "http://localhost:4300", "Home, Shop y detalle"],

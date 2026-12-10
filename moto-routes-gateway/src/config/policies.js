@@ -1,5 +1,5 @@
 /*
- * Qué rutas exigen sesión en la puerta. Sale de las rutas reales de la API y de auth (y un test,
+ * Qué rutas exigen sesión en la puerta. Sale de las rutas reales de la API, de auth y de pagos (y un test,
  * policies.test.js, las lee y falla si alguna no encaja): si cambian allí, hay que cambiarlo aquí.
  *
  * La gateway solo mira si el token es auténtico. El rol, la propiedad del recurso, la lista negra
@@ -9,7 +9,11 @@
  * Lo que no está aquí es público: los GET de /api (incluidos /api/shop, salvo "mi opinión", las
  * fotos de las opiniones en /api/uploads y /api/docs; el carrito, los pedidos y las reservas no, que van siempre con sesión),
  * el login, el registro, el refresh y el logout de auth, su JWKS, la IA (salvo /ai/admin) y los
- * /health. Y las excepciones de PUBLIC, que ganan a la tabla.
+ * /health. Y las excepciones de PUBLIC, que ganan a la tabla: de pagos, todo pide sesión salvo el
+ * webhook de Stripe, la clave pública de los QR y su salud.
+ *
+ * /internal no está en ninguna tabla porque no se reparte: es la API interna que solo usa el servicio
+ * de pagos por la red interna, y la gateway responde 404 (app.js).
  */
 
 const WRITE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -36,6 +40,8 @@ export const POLICIES = Object.freeze([
   { name: "auth me", methods: READ, path: /^\/auth\/me\/?$/ },
   { name: "auth logout all", methods: new Set(["POST"]), path: /^\/auth\/logout-all\/?$/ },
   { name: "auth password", methods: new Set(["PATCH"]), path: /^\/auth\/password\/?$/ },
+  // Pagos (moto-routes-payment): todo con sesión, con cualquier método. Lo público, en PUBLIC
+  { name: "payments", path: /^\/payments(\/|$)/ },
 ]);
 
 /*
@@ -46,6 +52,12 @@ export const POLICIES = Object.freeze([
  */
 export const PUBLIC = Object.freeze([
   { name: "stripe webhook", methods: new Set(["POST"]), path: /^\/api\/payments\/webhook\/?$/ },
+  // Lo mismo para el webhook del servicio de pagos, adonde se muda en la fase 4
+  { name: "payments stripe webhook", methods: new Set(["POST"]), path: /^\/payments\/webhook\/?$/ },
+  // La clave pública de los QR: para comprobar una entrada sin conexión, como el JWKS de auth
+  { name: "payments jwks", methods: READ, path: /^\/payments\/\.well-known\/jwks\.json$/ },
+  // Su salud, como los /health de los demás
+  { name: "payments health", methods: READ, path: /^\/payments\/(health|ready)\/?$/ },
 ]);
 
 const matches = (policy, method, path) => (!policy.methods || policy.methods.has(method)) && policy.path.test(path);

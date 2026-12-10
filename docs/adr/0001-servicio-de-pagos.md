@@ -1,6 +1,6 @@
 # ADR-0001: sacar los pagos a un servicio propio (moto-routes-payment)
 
-**Estado:** Propuesto
+**Estado:** Aceptado (10-dic-2026, opción B)
 **Fecha:** 10-dic-2026
 **Decide:** Mauro
 **Relacionado:** `prompt-stripe-payment.md` (las 10 fases que siguen a este ADR)
@@ -123,7 +123,7 @@ Más en detalle:
 
 ## Próximos pasos
 
-1. [ ] Mauro revisa y acepta (o cambia) este ADR.
+1. [x] Mauro revisa y acepta (o cambia) este ADR.
 2. [ ] Fase 1: esqueleto de `moto-routes-payment`, gateway y `SERVICES`.
 3. [ ] Fase 2: `seat_reservations` y `/internal/reservations*` en la API, con su contrato.
 4. [ ] Fases 3-10 según `prompt-stripe-payment.md`.
