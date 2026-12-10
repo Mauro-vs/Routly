@@ -1,8 +1,12 @@
 /*
  * La documentación OpenAPI del servicio, en /payments/docs (solo fuera de producción). Escrita a
- * mano, como la de auth. Crece con cada fase: en la 1 solo están la salud y la clave de los QR.
+ * mano, como la de auth. Crece con cada fase: en la 3, el checkout y los pedidos.
  * Para probar lo que pide sesión: login en /auth/docs, copia el token y pulsa Authorize.
  */
+const error = (description) => ({ description, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } });
+const order = (description) => ({ description, content: { "application/json": { schema: { type: "object", properties: { data: { $ref: "#/components/schemas/Order" } } } } } });
+const idParam = { name: "id", in: "path", required: true, schema: { type: "string", pattern: "^[0-9a-f]{24}$" } };
+
 export function buildOpenApi() {
   return {
     openapi: "3.0.3",
@@ -26,6 +30,25 @@ export function buildOpenApi() {
             message: { type: "string" },
             code: { type: "string", description: "TOKEN_EXPIRED, TOKEN_INVALID o uno propio del servicio" },
             details: { type: "array", items: { type: "object", properties: { field: { type: "string" }, message: { type: "string" } } } },
+          },
+        },
+        Order: {
+          type: "object",
+          description: "Un pedido con sus líneas, su pago y (en el detalle) sus entradas. Importes en céntimos; total en euros",
+          properties: {
+            _id: { type: "string" },
+            code: { type: "string", example: "RTL-ORD-261210-7K2QX" },
+            state: { type: "string", enum: ["pending", "paid", "expired", "cancelled", "refunded"] },
+            stockState: { type: "string", enum: ["held", "confirmed", "released", "release_pending"] },
+            buyer: { type: "object", properties: { name: { type: "string" }, email: { type: "string" } } },
+            totalCents: { type: "integer", example: 22350 },
+            total: { type: "number", example: 223.5 },
+            totalItems: { type: "integer", example: 3 },
+            currency: { type: "string", example: "EUR" },
+            expiresAt: { type: "string", format: "date-time" },
+            items: { type: "array", items: { type: "object" } },
+            payment: { type: "object", nullable: true, properties: { state: { type: "string" }, amountCents: { type: "integer" } } },
+            tickets: { type: "array", items: { type: "object" } },
           },
         },
         Jwks: {
@@ -61,6 +84,70 @@ export function buildOpenApi() {
             200: { description: '{ ok: true, checks: { database: "up", api: "up" } }' },
             503: { description: "Algo no responde: el estado de cada uno en checks" },
           },
+        },
+      },
+      "/payments/checkout": {
+        post: {
+          tags: ["Pedidos"],
+          summary: "Crea el pedido desde el carrito (rider y host). Aparta las plazas 15 min",
+          description:
+            "Idempotency-Key (UUID v4) obligatoria: la misma clave devuelve el mismo pedido (Idempotent-Replayed: true), " +
+            "también si la primera vez la API no respondió (503 STOCK_UNAVAILABLE: reintenta con la misma clave). Los 409 " +
+            "de la API llegan tal cual: CART_EMPTY, CART_NOT_READY, CART_TOTAL_CHANGED, BOOKING_ALREADY_EXISTS, NOT_ENOUGH_SEATS " +
+            "(y 403 OWN_EXPERIENCE). 422 IDEMPOTENCY_KEY_REUSED con otro body.",
+          security: [{ bearer: [] }],
+          parameters: [{ name: "Idempotency-Key", in: "header", required: true, schema: { type: "string", format: "uuid" } }],
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: { type: "object", required: ["expectedTotal"], properties: { expectedTotal: { type: "number", example: 223.5 } } } } },
+          },
+          responses: {
+            201: order("El pedido pending, con líneas, pago y entradas"),
+            400: error("Sin Idempotency-Key o body no válido"),
+            401: error("Sin sesión"),
+            403: error("El admin no compra, o OWN_EXPERIENCE"),
+            409: error("Lo que diga la API (el carrito, las plazas...)"),
+            422: error("IDEMPOTENCY_KEY_REUSED"),
+            503: error("STOCK_UNAVAILABLE: la API no responde"),
+          },
+        },
+      },
+      "/payments/orders/mine": {
+        get: {
+          tags: ["Pedidos"],
+          summary: "Mis compras, paginado (X-Total-Count, X-Page, X-Limit)",
+          security: [{ bearer: [] }],
+          parameters: [
+            { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50, default: 10 } },
+          ],
+          responses: { 200: { description: "{ data: [Order] } (sin entradas)" }, 401: error("Sin sesión") },
+        },
+      },
+      "/payments/orders/{id}": {
+        get: {
+          tags: ["Pedidos"],
+          summary: "Un pedido con todo: su dueño o el admin",
+          security: [{ bearer: [] }],
+          parameters: [idParam],
+          responses: { 200: order("El pedido"), 404: error("ORDER_NOT_FOUND (también si es de otro)") },
+        },
+      },
+      "/payments/orders/{id}/cancel": {
+        patch: {
+          tags: ["Pedidos"],
+          summary: "Cancela un pedido sin pagar: sus plazas vuelven a la salida",
+          security: [{ bearer: [] }],
+          parameters: [idParam],
+          responses: { 200: order("El pedido cancelled"), 404: error("ORDER_NOT_FOUND"), 409: error("ORDER_NOT_PENDING") },
+        },
+      },
+      "/payments/admin/orders/expire": {
+        post: {
+          tags: ["Admin"],
+          summary: "Ejecuta ahora el barrido (el mismo que corre cada minuto)",
+          security: [{ bearer: [] }],
+          responses: { 200: { description: "{ data: { expired, released, releasePending } }" }, 403: error("No es admin") },
         },
       },
       "/payments/.well-known/jwks.json": {

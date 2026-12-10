@@ -6,6 +6,7 @@ import { connectDB, databaseIsUp } from "./config/db.js";
 import { loadConfig } from "./config/env.js";
 import { loadTicketKeys } from "./config/keys.js";
 import { sessionRepository } from "./repositories/session.repository.js";
+import { createOrderService } from "./services/order.service.js";
 
 // Con una configuración o una clave de los QR que no valen no se arranca: lo dice y para
 let config;
@@ -33,14 +34,30 @@ const sessionKeySet = createRemoteJWKSet(new URL(config.session.jwksUrl), {
   cacheMaxAge: 10 * 60_000,
 });
 
+const stockClient = createStockClient(config.api);
+// El mismo service para las peticiones y para el barrido
+const orderService = createOrderService({ stockClient });
+
 const app = createApp({
   config,
   ticketKeys,
   sessionKeySet,
   sessions: sessionRepository,
   database: { isUp: () => databaseIsUp() },
-  stockClient: createStockClient(config.api),
+  stockClient,
+  services: { orders: orderService },
 });
+
+// El barrido, cada minuto: caduca los pedidos sin pagar con el plazo pasado (y suelta sus plazas en
+// la API) y reintenta las liberaciones que se quedaron en release_pending. unref: no impide salir
+setInterval(() => {
+  orderService
+    .sweep()
+    .then(({ expired, released, releasePending }) => {
+      if (expired || released || releasePending) console.log(`Sweep: ${expired} expired, ${released} released, ${releasePending} pending release`);
+    })
+    .catch((error) => console.error("Sweep failed:", error.message));
+}, 60 * 1000).unref();
 
 app.listen(config.port, () => {
   console.log(`Payments server running on http://localhost:${config.port}`);

@@ -16,6 +16,8 @@ describe("loadConfig", () => {
     assert.equal(config.api.url, "http://localhost:3000");
     assert.equal(config.api.token, null);
     assert.equal(config.api.timeoutMs, 5_000);
+    assert.equal(config.orders.holdMinutes, 15);
+    assert.throws(() => loadConfig({ NODE_ENV: "test", ORDER_HOLD_MINUTES: "0" }), /ORDER_HOLD_MINUTES/);
     assert.equal(config.tickets.privateKeyFile, "keys/tickets-private.pem");
     assert.equal(config.swagger, true);
   });

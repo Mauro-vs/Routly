@@ -22,6 +22,10 @@ export function createLimiter({ name, limit, windowMs }) {
   });
 }
 
+// Crear un pedido: aparta plazas durante 15 minutos, así que tiene su propio límite (por IP, como los
+// demás: la gateway solo comprueba el token y no reparte por usuario)
+export const isCheckout = (req) => req.method === "POST" && /^\/payments\/checkout\/?$/i.test(req.path);
+
 // Lo que cuesta cuota de la IA: escribir los textos, el resumen de opiniones (de una experiencia o
 // de un guía) y el chat. El resto de /ai (tiempo, paradas, mapa) va con el límite general
 export const isCostlyAi = (req) =>

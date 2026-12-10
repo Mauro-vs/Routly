@@ -70,14 +70,14 @@ describe("el servicio de pagos", () => {
     });
 
     it("lo demás de /payments pide sesión, como la gateway: 401 sin ella, 404 con ella", async () => {
-      const anonymous = await app.request("/payments/orders/mine");
+      const anonymous = await app.request("/payments/nada-de-esto");
       assert.equal(anonymous.status, 401);
       assert.equal(anonymous.headers.get("www-authenticate"), "Bearer");
       assert.equal(anonymous.body.message, "Authentication required");
 
       const userId = app.memory.seed.user();
       const token = await signSessionToken(userId);
-      const withSession = await app.request("/payments/orders/mine", { headers: { authorization: `Bearer ${token}` } });
+      const withSession = await app.request("/payments/nada-de-esto", { headers: { authorization: `Bearer ${token}` } });
       assert.equal(withSession.status, 404);
       assert.equal(withSession.headers.get("cache-control"), "no-store");
     });

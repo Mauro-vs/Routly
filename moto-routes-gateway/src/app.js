@@ -5,7 +5,7 @@ import { bodyLimit } from "./middlewares/bodyLimit.js";
 import { cleanHeaders } from "./middlewares/cleanHeaders.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { gateAuth } from "./middlewares/gateAuth.js";
-import { createLimiter, isCostlyAi } from "./middlewares/rateLimit.js";
+import { createLimiter, isCheckout, isCostlyAi } from "./middlewares/rateLimit.js";
 import { requestId } from "./middlewares/requestId.js";
 import { createFrontends } from "./proxy/frontends.js";
 import { matchesPrefix, serviceProxy } from "./proxy/serviceProxy.js";
@@ -80,9 +80,11 @@ export function createApp({
   const toService = (req) => Object.values(config.services).some(({ prefix }) => matchesPrefix(req.path, prefix));
   const general = createLimiter(config.rateLimits.general);
   const ai = createLimiter(config.rateLimits.ai);
+  const checkout = createLimiter(config.rateLimits.checkout);
   const gate = gateAuth({ keys, ...config.auth });
   app.use((req, res, next) => (toService(req) ? general(req, res, next) : next()));
   app.use((req, res, next) => (isCostlyAi(req) ? ai(req, res, next) : next()));
+  app.use((req, res, next) => (isCheckout(req) ? checkout(req, res, next) : next()));
   app.use((req, res, next) => (toService(req) ? gate(req, res, next) : next()));
 
   // /api, /auth, /ai y /payments, cada uno a su servicio, sin reescribir la ruta. /health va a la API, como

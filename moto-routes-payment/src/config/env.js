@@ -52,6 +52,10 @@ const envSchema = z.object({
   // Lo que se espera a la API interna antes de darla por caída
   INTERNAL_API_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
 
+  // Minutos que un pedido sin pagar tiene sus plazas apartadas. Pasado ese tiempo, el barrido lo
+  // caduca y suelta las plazas en la API
+  ORDER_HOLD_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+
   // La clave Ed25519 que firma los QR de las entradas. En producción, por el entorno (PEM con \n
   // escapados si hace falta); en desarrollo, el archivo que crea npm run keys
   TICKET_PRIVATE_KEY: optionalText,
@@ -99,6 +103,7 @@ export function loadConfig(env = process.env) {
       token: config.INTERNAL_API_TOKEN,
       timeoutMs: config.INTERNAL_API_TIMEOUT_MS,
     }),
+    orders: Object.freeze({ holdMinutes: config.ORDER_HOLD_MINUTES }),
     tickets: Object.freeze({
       privateKey: config.TICKET_PRIVATE_KEY?.replace(/\\n/g, "\n") ?? null,
       privateKeyFile: config.TICKET_PRIVATE_KEY_FILE,

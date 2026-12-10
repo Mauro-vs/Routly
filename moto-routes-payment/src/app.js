@@ -3,12 +3,19 @@ import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
+import { createCheckoutController } from "./controllers/checkout.controller.js";
+import { createOrderController } from "./controllers/order.controller.js";
 import { createSystemController } from "./controllers/system.controller.js";
 import { buildOpenApi } from "./docs/openapi.js";
 import { createAuthenticate } from "./middlewares/authenticate.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { requestId } from "./middlewares/requestId.js";
+import { adminRouter } from "./routes/admin.routes.js";
+import { checkoutRouter } from "./routes/checkout.routes.js";
+import { ordersRouter } from "./routes/order.routes.js";
 import { systemRouter } from "./routes/system.routes.js";
+import { createCheckoutService } from "./services/checkout.service.js";
+import { createOrderService } from "./services/order.service.js";
 
 // Cada línea del registro con el id de la petición: el mismo que en la gateway y en la API
 morgan.token("id", (req) => req.id);
@@ -24,12 +31,14 @@ const LOG_FORMAT = ":method :url :status :response-time ms - :id";
  *   sessionKeySet  las claves públicas de auth (su JWKS) para comprobar la sesión
  *   sessions       usuarios, roles y lista negra, de solo lectura (repositories/session.repository.js)
  *   database       { isUp() } para /payments/ready
- *   stockClient    la API interna (clients/stockClient.js)
+ *   stockClient    la API interna (clients/stockClient.js); en los tests, testing/fakeStockClient.js
+ *   services       opcional: { checkout, orders } ya creados (server.js usa el mismo orderService
+ *                  para el barrido)
  *
  * Cómo sigue una petición: routes (URL, sesión y validación) → controllers (fábricas, sin
  * try/catch) → services (las reglas) → repositories (las consultas) → models.
  */
-export function createApp({ config, ticketKeys, sessionKeySet, sessions, database, stockClient }) {
+export function createApp({ config, ticketKeys, sessionKeySet, sessions, database, stockClient, services = {} }) {
   const isProduction = config.env === "production";
   const authenticate = createAuthenticate({
     keySet: sessionKeySet,
@@ -90,8 +99,15 @@ export function createApp({ config, ticketKeys, sessionKeySet, sessions, databas
     next();
   });
 
-  // Aquí irán los routers con sesión (checkout, pedidos, entradas, check-in, admin), cada uno con
-  // su authenticate en la ruta, como en la API (el test de políticas de la gateway los lee)
+  // Los routers con sesión, cada uno con su authenticate en la ruta, como en la API (el test de
+  // políticas de la gateway los lee de aquí). En las fases siguientes: entradas, check-in, Stripe
+  const checkoutService = services.checkout ?? createCheckoutService({ stockClient, config });
+  const orderService = services.orders ?? createOrderService({ stockClient });
+  const checkoutController = createCheckoutController({ checkoutService });
+  const orderController = createOrderController({ orderService });
+  router.use("/checkout", checkoutRouter({ controller: checkoutController, authenticate }));
+  router.use("/orders", ordersRouter({ controller: orderController, authenticate }));
+  router.use("/admin", adminRouter({ orderController, authenticate }));
 
   // Lo demás de /payments pide sesión, como dice la gateway: sin ella, 401; con ella, 404
   router.use(authenticate);

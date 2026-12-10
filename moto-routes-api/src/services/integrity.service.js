@@ -10,6 +10,7 @@ import { Image } from "../models/image.model.js";
 import { IMAGE_OWNERS } from "../models/imageOwners.js";
 import { Location } from "../models/location.model.js";
 import { Order } from "../models/order.model.js";
+import { API_ORDERS } from "../repositories/order.repository.js";
 import { Payment } from "../models/payment.model.js";
 import { Profile } from "../models/profile.model.js";
 import { ROLES, Role } from "../models/role.model.js";
@@ -200,7 +201,7 @@ export async function checkIntegrity() {
 async function seatsProblems() {
   const bookings = await Booking.find({ state: { $in: ["pending_payment", "confirmed", "completed"] } }).lean();
   const pendingOrders = new Set(
-    (await Order.distinct("_id", { _id: { $in: bookings.map((booking) => booking.orderId) }, state: "pending" })).map(String)
+    (await Order.distinct("_id", { _id: { $in: bookings.map((booking) => booking.orderId) }, state: "pending", ...API_ORDERS })).map(String)
   );
   const expected = new Map();
   for (const booking of bookings) {
@@ -247,7 +248,8 @@ const ORDER_RULES = {
 };
 
 async function orderProblems() {
-  const orders = await Order.find({}).lean();
+  // Solo los de la API: los del servicio de pagos (con stockState) los revisa pagos (FASE 4: quitar)
+  const orders = await Order.find(API_ORDERS).lean();
   const ids = orders.map((order) => order._id);
   const payments = new Map((await Payment.find({ orderId: { $in: ids } }).lean()).map((payment) => [String(payment.orderId), payment]));
   const bookingsByOrder = new Map();

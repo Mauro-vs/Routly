@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { rawRequest, startStack } from "../testing/helpers.js";
-import { isCostlyAi } from "./rateLimit.js";
+import { isCheckout, isCostlyAi } from "./rateLimit.js";
 
 describe("límites de peticiones", () => {
   it("el general corta con 429, Retry-After y el formato común", async () => {
@@ -43,6 +43,32 @@ describe("límites de peticiones", () => {
     } finally {
       await stack.close();
     }
+  });
+});
+
+describe("el del checkout", () => {
+  it("solo cuenta POST /payments/checkout: lo demás de pagos sigue con el general", async () => {
+    const stack = await startStack({ env: { CHECKOUT_RATE_LIMIT_MAX: "2", ACCESS_LOG: "true" } });
+    try {
+      const create = () => stack.gateway.request("/payments/checkout", { method: "POST" });
+      // Sin sesión: la puerta responde 401, pero cuenta igual (va antes)
+      assert.equal((await create()).status, 401);
+      assert.equal((await create()).status, 401);
+      const blocked = await create();
+      assert.equal(blocked.status, 429);
+      assert.equal(stack.gateway.logs.at(-1).blockedBy, "rate limit (checkout)");
+      assert.equal((await stack.gateway.request("/payments/orders/mine")).status, 401);
+      assert.equal((await stack.gateway.request("/payments/health")).status, 200);
+    } finally {
+      await stack.close();
+    }
+  });
+
+  it("isCheckout", () => {
+    assert.equal(isCheckout({ method: "POST", path: "/payments/checkout" }), true);
+    assert.equal(isCheckout({ method: "POST", path: "/payments/checkout/" }), true);
+    assert.equal(isCheckout({ method: "GET", path: "/payments/checkout" }), false);
+    assert.equal(isCheckout({ method: "POST", path: "/payments/orders/x1/cancel" }), false);
   });
 });
 
