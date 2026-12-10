@@ -30,5 +30,6 @@ desktop.ini
 *.md
 
 !README.md
+!docs/adr/*.md
 .code-review-graphignore
 moto-routes-dashboard/PRODUCT.md
