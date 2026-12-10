@@ -192,6 +192,16 @@ export const experienceRepository = {
     return Experience.distinct("_id", filter);
   },
 
+  // Su anfitrión y si pide documento a los titulares, para la foto de una reserva de plazas
+  // (reservation.service.js). requiresDocument no está en el esquema: sin él, sí (true)
+  findHostsAndRules(ids, { session } = {}) {
+    return Experience.find({ _id: { $in: ids } })
+      .select("hostId requiresDocument")
+      .setOptions({ withDeleted: true })
+      .session(session ?? null)
+      .lean();
+  },
+
   create(data) {
     return Experience.create(data);
   },

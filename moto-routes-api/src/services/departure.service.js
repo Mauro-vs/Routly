@@ -1,5 +1,6 @@
 import { restoredStatus, statusFromActive } from "../models/status.js";
 import { bookingRepository } from "../repositories/booking.repository.js";
+import { reservationRepository } from "../repositories/seatReservation.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
 import { bikeRepository } from "../repositories/bike.repository.js";
 import { experienceRepository } from "../repositories/experience.repository.js";
@@ -142,9 +143,14 @@ function assertSeatsBookedFit(capacity, departure) {
 }
 
 // Una salida con reservas que ocupan plaza (sin pagar o pagadas) no se puede eliminar ni desactivar:
-// desaparecería de la tienda con riders dentro. Primero hay que cancelar esas reservas
+// desaparecería de la tienda con riders dentro. Primero hay que cancelar esas reservas. Mientras
+// convivan los dos flujos (hasta la fase 4), las de los pedidos de la API y las plazas de los de pagos
 async function assertNoActiveBookings(departureId) {
-  if (await bookingRepository.hasActiveForDeparture(departureId)) {
+  const [bookings, reservations] = await Promise.all([
+    bookingRepository.hasActiveForDeparture(departureId),
+    reservationRepository.hasActiveForDeparture(departureId),
+  ]);
+  if (bookings || reservations) {
     throw withCode(conflict("Departure has active bookings"), "DEPARTURE_HAS_BOOKINGS");
   }
 }

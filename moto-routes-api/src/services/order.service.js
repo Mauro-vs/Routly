@@ -1,22 +1,21 @@
 import { getStripe } from "../config/stripe.js";
 import { ORDER_HOLD_MINUTES } from "../models/order.model.js";
-import { ROLES } from "../models/role.model.js";
 import { bookingRepository } from "../repositories/booking.repository.js";
 import { cartRepository } from "../repositories/cart.repository.js";
 import { cartItemRepository } from "../repositories/cartItem.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
-import { experienceRepository } from "../repositories/experience.repository.js";
-import { hostRepository } from "../repositories/host.repository.js";
 import { idempotencyKeyRepository } from "../repositories/idempotencyKey.repository.js";
 import { orderItemRepository } from "../repositories/orderItem.repository.js";
 import { orderRepository } from "../repositories/order.repository.js";
 import { paymentRepository } from "../repositories/payment.repository.js";
+import { reservationRepository } from "../repositories/seatReservation.repository.js";
 import { isAdminUser } from "../utils/access.js";
-import { conflict, createError, notFound, withCode } from "../utils/errors.js";
+import { conflict, notFound, withCode } from "../utils/errors.js";
 import { toCents, toEuros } from "../utils/money.js";
 import { buildSku } from "../utils/sku.js";
 import { withTransaction } from "../utils/transaction.js";
 import { BUYABLE_ITEM_STATUSES, cartService } from "./cart.service.js";
+import { assertNotOwnExperiences, bookingExists, cartEmpty, cartNotReady, notEnoughSeats, totalChanged } from "./checkoutRules.js";
 
 /*
  * Los pedidos (/api/orders): pasar del carrito a unas reservas sin pagar, con sus plazas apartadas
@@ -39,31 +38,11 @@ const HOLD_MS = ORDER_HOLD_MINUTES * 60 * 1000;
 
 // ---------- Errores (con code, para que la web los distinga sin leer el mensaje) ----------
 
-const cartEmpty = () => withCode(conflict("Cart is empty"), "CART_EMPTY");
 const orderNotFound = () => withCode(notFound("Order"), "ORDER_NOT_FOUND");
 const orderNotPending = () => withCode(conflict("Order is not pending"), "ORDER_NOT_PENDING");
-const ownExperience = () => withCode(createError("Hosts cannot book their own experiences", 403), "OWN_EXPERIENCE");
-const bookingExists = () => withCode(conflict("You already have a booking in this departure"), "BOOKING_ALREADY_EXISTS");
 
-// Las líneas que no se pueden comprar, una por detalle: la web las señala en el carrito
-function cartNotReady(lines) {
-  const error = withCode(conflict("Some departures in the cart cannot be booked"), "CART_NOT_READY");
-  error.details = lines.map((line) => ({ field: `items.${line._id}`, message: line.status }));
-  return error;
-}
-
-// El total ha cambiado desde que el rider lo vio (un precio nuevo): tiene que verlo antes de pagar
-function totalChanged(total) {
-  const error = withCode(conflict("The cart total has changed"), "CART_TOTAL_CHANGED");
-  error.details = [{ field: "expectedTotal", message: `the cart total is now ${total}` }];
-  return error;
-}
-
-function notEnoughSeats(line) {
-  const error = withCode(conflict("Not enough seats left in this departure"), "NOT_ENOUGH_SEATS");
-  error.details = [{ field: `items.${line._id}`, message: "not enough seats left" }];
-  return error;
-}
+// Los del carrito (CART_EMPTY, CART_NOT_READY, CART_TOTAL_CHANGED, NOT_ENOUGH_SEATS, OWN_EXPERIENCE y
+// BOOKING_ALREADY_EXISTS) son los de services/checkoutRules.js, los mismos que las reservas de pagos
 
 /**
  * Un pago que llega cuando el pedido ya había soltado sus plazas (caducado o cancelado) y ya no
@@ -76,15 +55,6 @@ export class LatePaymentWithoutSeats extends Error {
 }
 
 // ---------- Ayudas ----------
-
-// Un anfitrión no reserva en sus propias experiencias
-async function assertNotOwnExperiences(user, experienceIds) {
-  if (user.role !== ROLES.HOST) return;
-  const host = await hostRepository.findDuplicateByUser(user.id);
-  if (!host) return;
-  const own = await experienceRepository.findIds({ _id: { $in: experienceIds }, hostId: host._id });
-  if (own.length > 0) throw ownExperience();
-}
 
 // El pedido con sus líneas, su pago y sus reservas: lo que devuelven todos los endpoints
 async function present(order, { session } = {}) {
@@ -195,9 +165,12 @@ export const orderService = {
 
       await assertNotOwnExperiences(user, lines.map((line) => line.experienceId));
       const departureIds = lines.map((line) => line.departureId);
-      if ((await bookingRepository.findActiveDepartureIds(user.id, departureIds, { session })).length > 0) {
-        throw bookingExists();
-      }
+      // Mientras convivan los dos flujos (hasta la fase 4), también las plazas de los pedidos de pagos
+      const taken = [
+        ...(await bookingRepository.findActiveDepartureIds(user.id, departureIds, { session })),
+        ...(await reservationRepository.findActiveDepartureIds(user.id, departureIds, { session })),
+      ];
+      if (taken.length > 0) throw bookingExists();
 
       for (const line of lines) {
         if (!(await departureRepository.hold(line.departureId, line.quantity, { session, now }))) throw notEnoughSeats(line);

@@ -1,0 +1,272 @@
+{
+  "name": "internal-reservations",
+  "version": 1,
+  "description": "La API interna de plazas: lo que el servicio de pagos (moto-routes-payment) pide a la API (moto-routes-api) para apartar, confirmar y soltar las plazas de un pedido. Cada llamada es idempotente por orderId. La API comprueba que sus respuestas cumplen estos ejemplos (src/testing/contract.test.js) y pagos construye su fakeStockClient con ellos: si alguien cambia un lado, falla el test del otro. Ver docs/adr/0001-servicio-de-pagos.md.",
+  "baseUrl": "API_INTERNAL_URL (http://localhost:3000). Nunca por la gateway: responde 404 a /internal/**",
+  "headers": {
+    "X-Internal-Token": "INTERNAL_API_TOKEN, el mismo en los dos .env (32 caracteres o más). Sin él o con otro: 401",
+    "X-Request-Id": "Opcional: el UUID de la petición original (el de la gateway), para seguir la compra en los registros",
+    "Content-Type": "application/json"
+  },
+  "endpoints": {
+    "reserve": {
+      "method": "POST",
+      "path": "/internal/reservations",
+      "summary": "Aparta las plazas del carrito del usuario para el pedido orderId y vacía el carrito. Repetida con el mismo orderId devuelve la misma reserva (200) sin tocar nada.",
+      "examples": [
+        {
+          "name": "created",
+          "request": {
+            "body": {
+              "orderId": "6758a0c1e4b0a1b2c3d4e5f6",
+              "userId": "6710a1b2c3d4e5f6a7b8c901",
+              "expectedTotal": 223.5,
+              "expiresAt": "2026-12-10T16:15:00.000Z"
+            }
+          },
+          "response": {
+            "status": 201,
+            "body": {
+              "data": {
+                "orderId": "6758a0c1e4b0a1b2c3d4e5f6",
+                "userId": "6710a1b2c3d4e5f6a7b8c901",
+                "state": "held",
+                "lines": [
+                  {
+                    "departureId": "6710a1b2c3d4e5f6a7b8c9d1",
+                    "experienceId": "6710a1b2c3d4e5f6a7b8c9e1",
+                    "hostUserId": "6710a1b2c3d4e5f6a7b8c9f1",
+                    "seats": 2,
+                    "releasedSeats": 0,
+                    "unitPriceCents": 8900,
+                    "subtotalCents": 17800,
+                    "experienceTitle": "Pirineo en moto",
+                    "experienceSlug": "pirineo-en-moto",
+                    "coverImage": { "url": "https://images.example.com/pirineo.webp", "alt": "Curvas del Pirineo" },
+                    "departureSku": "RTL-PIR-261220-7K2QX",
+                    "startAt": "2026-12-20T08:00:00.000Z",
+                    "endAt": "2026-12-20T16:00:00.000Z",
+                    "requiresDocument": true
+                  },
+                  {
+                    "departureId": "6710a1b2c3d4e5f6a7b8c9d2",
+                    "experienceId": "6710a1b2c3d4e5f6a7b8c9e2",
+                    "hostUserId": "6710a1b2c3d4e5f6a7b8c9f2",
+                    "seats": 1,
+                    "releasedSeats": 0,
+                    "unitPriceCents": 4550,
+                    "subtotalCents": 4550,
+                    "experienceTitle": "Costa Brava al atardecer",
+                    "experienceSlug": "costa-brava-al-atardecer",
+                    "coverImage": null,
+                    "departureSku": "RTL-CBR-261221-3M9PL",
+                    "startAt": "2026-12-21T15:00:00.000Z",
+                    "endAt": "2026-12-21T19:00:00.000Z",
+                    "requiresDocument": true
+                  }
+                ],
+                "totalCents": 22350,
+                "totalItems": 3,
+                "expiresAt": "2026-12-10T16:15:00.000Z",
+                "confirmedAt": null,
+                "releasedAt": null,
+                "releaseReason": null
+              }
+            }
+          }
+        },
+        {
+          "name": "repeated",
+          "description": "El mismo orderId otra vez (pagos no recibió la respuesta): la misma foto, con 200",
+          "request": {
+            "body": {
+              "orderId": "6758a0c1e4b0a1b2c3d4e5f6",
+              "userId": "6710a1b2c3d4e5f6a7b8c901",
+              "expectedTotal": 223.5,
+              "expiresAt": "2026-12-10T16:15:00.000Z"
+            }
+          },
+          "response": { "status": 200, "sameDataAs": "created" }
+        },
+        {
+          "name": "CART_EMPTY",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5f7", "userId": "6710a1b2c3d4e5f6a7b8c902", "expectedTotal": 0, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": { "status": 409, "body": { "statusCode": 409, "error": "Conflict", "message": "Cart is empty", "code": "CART_EMPTY" } }
+        },
+        {
+          "name": "CART_NOT_READY",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5f8", "userId": "6710a1b2c3d4e5f6a7b8c901", "expectedTotal": 89, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": {
+            "status": 409,
+            "body": {
+              "statusCode": 409,
+              "error": "Conflict",
+              "message": "Some departures in the cart cannot be booked",
+              "code": "CART_NOT_READY",
+              "details": [{ "field": "items.6710a1b2c3d4e5f6a7b8c9a1", "message": "not_enough_seats" }]
+            }
+          }
+        },
+        {
+          "name": "CART_TOTAL_CHANGED",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5f9", "userId": "6710a1b2c3d4e5f6a7b8c901", "expectedTotal": 100, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": {
+            "status": 409,
+            "body": {
+              "statusCode": 409,
+              "error": "Conflict",
+              "message": "The cart total has changed",
+              "code": "CART_TOTAL_CHANGED",
+              "details": [{ "field": "expectedTotal", "message": "the cart total is now 120" }]
+            }
+          }
+        },
+        {
+          "name": "OWN_EXPERIENCE",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5fa", "userId": "6710a1b2c3d4e5f6a7b8c9f1", "expectedTotal": 89, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": { "status": 403, "body": { "statusCode": 403, "error": "Forbidden", "message": "Hosts cannot book their own experiences", "code": "OWN_EXPERIENCE" } }
+        },
+        {
+          "name": "BOOKING_ALREADY_EXISTS",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5fb", "userId": "6710a1b2c3d4e5f6a7b8c901", "expectedTotal": 89, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": { "status": 409, "body": { "statusCode": 409, "error": "Conflict", "message": "You already have a booking in this departure", "code": "BOOKING_ALREADY_EXISTS" } }
+        },
+        {
+          "name": "NOT_ENOUGH_SEATS",
+          "description": "Otro comprador se llevó las últimas plazas entre que se recalculó el carrito y se apartaron",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5fc", "userId": "6710a1b2c3d4e5f6a7b8c901", "expectedTotal": 89, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": {
+            "status": 409,
+            "body": {
+              "statusCode": 409,
+              "error": "Conflict",
+              "message": "Not enough seats left in this departure",
+              "code": "NOT_ENOUGH_SEATS",
+              "details": [{ "field": "items.6710a1b2c3d4e5f6a7b8c9a1", "message": "not enough seats left" }]
+            }
+          }
+        },
+        {
+          "name": "ORDER_ID_TAKEN",
+          "description": "Ese orderId ya tiene la reserva de otro usuario",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6", "userId": "6710a1b2c3d4e5f6a7b8c902", "expectedTotal": 89, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": { "status": 409, "body": { "statusCode": 409, "error": "Conflict", "message": "This orderId already has a reservation of another user", "code": "ORDER_ID_TAKEN" } }
+        },
+        {
+          "name": "USER_NOT_FOUND",
+          "request": { "body": { "orderId": "6758a0c1e4b0a1b2c3d4e5fd", "userId": "6710a1b2c3d4e5f6a7b8c999", "expectedTotal": 89, "expiresAt": "2026-12-10T16:15:00.000Z" } },
+          "response": { "status": 404, "body": { "statusCode": 404, "error": "Not Found", "message": "User not found", "code": "USER_NOT_FOUND" } }
+        }
+      ]
+    },
+    "confirm": {
+      "method": "POST",
+      "path": "/internal/reservations/:orderId/confirm",
+      "summary": "Las plazas de un pedido ya cobrado pasan a pagadas. held → book; released con late → bookLate si caben. Repetida: 200 con la misma reserva.",
+      "examples": [
+        {
+          "name": "confirmed",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" }, "body": {} },
+          "response": { "status": 200, "sameDataAs": "created", "with": { "state": "confirmed", "confirmedAt": "2026-12-10T16:05:12.000Z" } }
+        },
+        {
+          "name": "late",
+          "description": "Pagó cuando el pedido ya había caducado y todavía caben",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" }, "body": { "late": true } },
+          "response": { "status": 200, "sameDataAs": "created", "with": { "state": "confirmed", "confirmedAt": "2026-12-10T16:25:40.000Z" } }
+        },
+        {
+          "name": "SEATS_GONE",
+          "description": "Pagó tarde y ya no caben: pagos reembolsa (una sola vez)",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" }, "body": { "late": true } },
+          "response": { "status": 409, "body": { "statusCode": 409, "error": "Conflict", "message": "The seats were released and are no longer available", "code": "SEATS_GONE" } }
+        },
+        {
+          "name": "RESERVATION_RELEASED",
+          "description": "Las plazas se soltaron y no es un pago tardío (o ya se había reembolsado)",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" }, "body": {} },
+          "response": { "status": 409, "body": { "statusCode": 409, "error": "Conflict", "message": "The seats of this reservation were released", "code": "RESERVATION_RELEASED" } }
+        },
+        {
+          "name": "RESERVATION_NOT_FOUND",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e600" }, "body": {} },
+          "response": { "status": 404, "body": { "statusCode": 404, "error": "Not Found", "message": "Reservation not found", "code": "RESERVATION_NOT_FOUND" } }
+        }
+      ]
+    },
+    "release": {
+      "method": "POST",
+      "path": "/internal/reservations/:orderId/release",
+      "summary": "Devuelve plazas a la salida. Sin lines, todas (caducado, cancelado, compensación, reembolso entero); ya released: 200 sin tocar nada. Con lines, solo esas de una reserva pagada (reembolso de entradas sueltas), y releaseId obligatorio: el mismo otra vez no suelta nada más.",
+      "examples": [
+        {
+          "name": "released",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" }, "body": { "reason": "expired" } },
+          "response": {
+            "status": 200,
+            "sameDataAs": "created",
+            "with": { "state": "released", "releasedAt": "2026-12-10T16:16:00.000Z", "releaseReason": "expired" }
+          }
+        },
+        {
+          "name": "partially_released",
+          "request": {
+            "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" },
+            "body": { "reason": "refund", "releaseId": "re_3QbXk2E1a2b3c4d5", "lines": [{ "departureId": "6710a1b2c3d4e5f6a7b8c9d1", "seats": 1 }] }
+          },
+          "response": {
+            "status": 200,
+            "sameDataAs": "created",
+            "with": { "state": "partially_released", "confirmedAt": "2026-12-10T16:05:12.000Z" },
+            "linesWith": [{ "releasedSeats": 1 }, { "releasedSeats": 0 }]
+          }
+        },
+        {
+          "name": "RESERVATION_NOT_CONFIRMED",
+          "request": {
+            "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" },
+            "body": { "reason": "refund", "releaseId": "re_3QbXk2E1a2b3c4d6", "lines": [{ "departureId": "6710a1b2c3d4e5f6a7b8c9d1", "seats": 1 }] }
+          },
+          "response": { "status": 409, "body": { "statusCode": 409, "error": "Conflict", "message": "Only paid seats can be released partially", "code": "RESERVATION_NOT_CONFIRMED" } }
+        },
+        {
+          "name": "RELEASE_EXCEEDS_SEATS",
+          "request": {
+            "params": { "orderId": "6758a0c1e4b0a1b2c3d4e5f6" },
+            "body": { "reason": "refund", "releaseId": "re_3QbXk2E1a2b3c4d7", "lines": [{ "departureId": "6710a1b2c3d4e5f6a7b8c9d1", "seats": 3 }] }
+          },
+          "response": {
+            "status": 409,
+            "body": {
+              "statusCode": 409,
+              "error": "Conflict",
+              "message": "Cannot release more seats than the reservation has in this departure",
+              "code": "RELEASE_EXCEEDS_SEATS",
+              "details": [{ "field": "lines.6710a1b2c3d4e5f6a7b8c9d1", "message": "more seats than the reservation has left" }]
+            }
+          }
+        },
+        {
+          "name": "RESERVATION_NOT_FOUND",
+          "request": { "params": { "orderId": "6758a0c1e4b0a1b2c3d4e600" }, "body": { "reason": "compensation" } },
+          "response": { "status": 404, "body": { "statusCode": 404, "error": "Not Found", "message": "Reservation not found", "code": "RESERVATION_NOT_FOUND" } }
+        }
+      ]
+    }
+  },
+  "commonErrors": [
+    {
+      "name": "UNAUTHORIZED",
+      "description": "Sin X-Internal-Token o con uno que no es",
+      "response": { "status": 401, "body": { "statusCode": 401, "error": "Unauthorized", "message": "Authentication required" } }
+    },
+    {
+      "name": "VALIDATION",
+      "description": "Un body que no cumple el esquema (campos de más incluidos)",
+      "response": {
+        "status": 400,
+        "body": { "statusCode": 400, "error": "Bad Request", "message": "Validation failed", "details": [{ "field": "orderId", "message": "orderId is required" }] }
+      }
+    }
+  ]
+}

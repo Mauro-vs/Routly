@@ -3,6 +3,7 @@ import swaggerUi from "swagger-ui-express";
 import { corsMiddleware } from "./config/cors.js";
 import { helmetMiddleware } from "./config/helmet.js";
 import { morganMiddleware } from "./config/morgan.js";
+import { internalConfigFrom } from "./config/internal.js";
 import { applyTrustProxy } from "./config/proxy.js";
 import { swaggerSpec } from "./config/swagger.js";
 import { serveUploads } from "./config/uploads.js";
@@ -17,6 +18,7 @@ import departureRoutes from "./routes/departure.routes.js";
 import experienceRoutes from "./routes/experience.routes.js";
 import hostRoutes from "./routes/host.routes.js";
 import imageRoutes from "./routes/image.routes.js";
+import { internalRouter } from "./routes/internal.routes.js";
 import locationRoutes from "./routes/location.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
@@ -57,6 +59,11 @@ export function createApp() {
   app.get("/health", (req, res) => {
     res.json({ ok: true });
   });
+
+  // La API interna del servicio de pagos (apartar, confirmar y soltar plazas). Solo con
+  // INTERNAL_API_TOKEN: sin él no existe (404), y pagos responde 503 al intentar cobrar
+  const internal = internalConfigFrom();
+  if (internal.token) app.use("/internal", internalRouter({ token: internal.token, logRequests: process.env.NODE_ENV !== "test" }));
 
   // Las fotos de las opiniones (público): /api/uploads/reviews/<archivo>
   serveUploads(app);

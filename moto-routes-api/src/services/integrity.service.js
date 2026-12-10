@@ -17,6 +17,7 @@ import { Route } from "../models/route.model.js";
 import { STATUS } from "../models/status.js";
 import { User } from "../models/user.model.js";
 import { Review } from "../models/review.model.js";
+import { SeatReservation } from "../models/seatReservation.model.js";
 import { profileService } from "./profile.service.js";
 import { ratingService } from "./rating.service.js";
 
@@ -183,8 +184,11 @@ export async function checkIntegrity() {
   }
 
   // 7. Las plazas de cada salida tienen que cuadrar con sus reservas → se recalculan:
-  //    seatsBooked = las de sus reservas pagadas (confirmed y completed)
-  //    seatsHeld   = las de sus reservas sin pagar (pending_payment) de pedidos que siguen pending
+  //    seatsBooked = las de sus reservas pagadas (confirmed y completed) y las de las reservas de
+  //                  plazas de pagos confirmed o partially_released (menos las ya reembolsadas)
+  //    seatsHeld   = las de sus reservas sin pagar (pending_payment) de pedidos que siguen pending y
+  //                  las de las reservas de plazas de pagos held
+  //    Las dos fuentes mientras convivan los pedidos de la API y los de pagos (hasta la fase 4)
   problems.push(...(await seatsProblems()));
 
   // 8. Cada pedido, con su pago y sus reservas en el estado que le toca → lo decide una persona
@@ -204,6 +208,15 @@ async function seatsProblems() {
     if (booking.state !== "pending_payment") seats.seatsBooked += booking.seats;
     else if (pendingOrders.has(String(booking.orderId))) seats.seatsHeld += booking.seats;
     expected.set(String(booking.departureId), seats);
+  }
+  // Las plazas de los pedidos del servicio de pagos (seat_reservations)
+  for (const reservation of await SeatReservation.find({ state: { $in: ["held", "confirmed", "partially_released"] } }).lean()) {
+    for (const line of reservation.lines) {
+      const seats = expected.get(String(line.departureId)) ?? { seatsBooked: 0, seatsHeld: 0 };
+      if (reservation.state === "held") seats.seatsHeld += line.seats;
+      else seats.seatsBooked += line.seats - (line.releasedSeats ?? 0);
+      expected.set(String(line.departureId), seats);
+    }
   }
 
   // Las salidas con alguna plaza ocupada y las que tienen reservas, también las eliminadas

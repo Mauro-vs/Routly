@@ -49,6 +49,11 @@ export const hostRepository = {
     return Host.distinct("_id", filter);
   },
 
+  // El usuario de cada anfitrión (también en la papelera): el guía de una reserva de plazas
+  findUserIds(ids, { session } = {}) {
+    return Host.find({ _id: { $in: ids } }).select("userId").setOptions({ withDeleted: true }).session(session ?? null).lean();
+  },
+
   create(data) {
     return Host.create(data);
   },

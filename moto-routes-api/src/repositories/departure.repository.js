@@ -166,6 +166,16 @@ export const departureRepository = {
     return result.modifiedCount === 1;
   },
 
+  // Un reembolso de plazas ya pagadas (servicio de pagos): vuelven a la salida
+  async unbook(departureId, seats, { session } = {}) {
+    const result = await Departure.updateOne(
+      { _id: departureId, seatsBooked: { $gte: seats } },
+      { $inc: { seatsBooked: -seats } },
+      { session }
+    );
+    return result.modifiedCount === 1;
+  },
+
   // Un pago que llega cuando el pedido ya caducó: sus plazas se soltaron, así que se reservan de
   // nuevo directamente, con la misma condición que hold
   async bookLate(departureId, seats, { session, now = new Date() } = {}) {

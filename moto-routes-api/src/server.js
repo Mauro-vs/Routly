@@ -2,15 +2,24 @@ import "dotenv/config";
 import { createApp } from "./app.js";
 import { loadAuthConfig } from "./config/auth.js";
 import { loadCookieConfig } from "./config/cookies.js";
+import { internalConfigFrom } from "./config/internal.js";
 import { connectDB } from "./config/db.js";
 import { Route } from "./models/route.model.js";
 import { orderService } from "./services/order.service.js";
 import { ratingService } from "./services/rating.service.js";
+import { reservationService } from "./services/reservation.service.js";
 
 // Sin una AUTH_JWKS_URL válida (la clave pública del servicio de auth), o con la cookie mal
 // configurada, no se arranca: mejor fallar aquí que en la primera petición
 loadAuthConfig();
 loadCookieConfig();
+let internal;
+try {
+  internal = internalConfigFrom();
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 
 const PORT = process.env.PORT || 3000;
 const app = createApp();
@@ -25,10 +34,21 @@ connectDB()
     // retiene el proceso al cerrarlo. No va en createApp: los tests lo lanzan cuando les toca
     setInterval(() => {
       orderService.expirePending().catch((error) => console.error("Expiring orders failed:", error.message));
+      // La red de seguridad de las plazas de los pedidos de pagos: suelta las que no se confirmaron
+      // ni soltaron a tiempo (expiresAt + RESERVATION_GRACE_MINUTES)
+      reservationService
+        .releaseStale()
+        .then(({ released }) => released > 0 && console.log(`Released ${released} stale seat reservation(s)`))
+        .catch((error) => console.error("Releasing stale reservations failed:", error.message));
     }, 60 * 1000).unref();
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
       console.log(`  Tokens checked with ${loadAuthConfig().jwksUrl}`);
+      console.log(
+        internal.token
+          ? `  Internal API for payments on /internal (grace ${internal.graceMinutes} min)`
+          : "  INTERNAL_API_TOKEN not set: /internal is off (the payments service cannot hold seats)"
+      );
     });
   })
   .catch((err) => {

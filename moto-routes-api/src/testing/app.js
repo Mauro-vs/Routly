@@ -18,6 +18,10 @@ useTestKeys();
 const TEST_UPLOADS_DIR = mkdtempSync(path.join(tmpdir(), "routly-uploads-"));
 process.env.UPLOADS_DIR = TEST_UPLOADS_DIR;
 
+// La API interna del servicio de pagos (/internal) se monta con este secreto; api.internal lo manda
+export const TEST_INTERNAL_TOKEN = "test-internal-token-0123456789abcdef";
+process.env.INTERNAL_API_TOKEN ??= TEST_INTERNAL_TOKEN;
+
 export const ADMIN_EMAIL = "admin@test.dev";
 export const TEST_PASSWORD = "clave1234";
 
@@ -69,7 +73,18 @@ export async function startApi(name) {
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, () => resolve(listening));
   });
-  const base = `http://localhost:${server.address().port}/api`;
+  const origin = `http://localhost:${server.address().port}`;
+  const base = `${origin}/api`;
+
+  // La API interna, como la llama el servicio de pagos: con X-Internal-Token (o con headers a mano)
+  const internal = async (method, path, body, headers = { "x-internal-token": process.env.INTERNAL_API_TOKEN }) => {
+    const response = await fetch(`${origin}/internal${path}`, {
+      method,
+      headers: { "content-type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: response.status, headers: response.headers, body: await response.json() };
+  };
 
   // Un cliente con el token que se le pase (o sin ninguno)
   const client = (token) => {
@@ -132,6 +147,8 @@ export async function startApi(name) {
   return {
     ...admin,
     base,
+    origin,
+    internal,
     adminRole,
     anonymous: client(null),
     as: client,
