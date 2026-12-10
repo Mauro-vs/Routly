@@ -140,8 +140,8 @@ function normalizeError(err) {
     return { statusCode: err.status, message: err.message, details: err.details, code };
   }
 
-  // Un servicio del que depende la API no responde (el JWKS del servicio de auth) o falla (Stripe,
-  // 502): el cliente puede reintentar, y no debe cerrar la sesión como con un 401
+  // Un servicio del que depende la API no responde (el JWKS del servicio de auth) o falla (502):
+  // el cliente puede reintentar, y no debe cerrar la sesión como con un 401
   if (err?.status === 502 || err?.status === 503) {
     return { statusCode: err.status, message: err.message, code: err.publicCode ? err.code : undefined };
   }

@@ -19,6 +19,7 @@ import { createError, withCode } from "../utils/errors.js";
  *       "invalidSnapshot" la hace y devuelve una foto que no se puede guardar (para romper el paso 3)
  *       un code           la respuesta de error de ese ejemplo del contrato (CART_NOT_READY...)
  *   fake.seatsGone(orderId)             un confirm late de ese pedido dará SEATS_GONE
+ *   release con lines y releaseId       parcial, de una reserva pagada (reembolso de entradas)
  *   fake.calls                          todas las llamadas: { op, orderId, body, requestId }
  *   fake.reservations                   Map orderId → reserva
  */
@@ -138,10 +139,30 @@ export function createFakeStockClient() {
       });
     },
 
-    release(orderId, { reason, lines } = {}, { requestId } = {}) {
-      return run("release", "release", String(orderId), { reason, ...(lines && { lines }) }, requestId, () => {
+    release(orderId, { reason, releaseId, lines } = {}, { requestId } = {}) {
+      const body = { reason, ...(releaseId && { releaseId }), ...(lines && { lines }) };
+      return run("release", "release", String(orderId), body, requestId, () => {
         const reservation = reservations.get(String(orderId));
         if (!reservation) throw contractError("release", "RESERVATION_NOT_FOUND");
+        reservation.releases ??= [];
+        if (lines) {
+          // Parcial (reembolso de entradas sueltas): idempotente por releaseId, solo de una pagada
+          if (reservation.releases.includes(releaseId)) return reservation;
+          if (reservation.state !== "confirmed" && reservation.state !== "partially_released") {
+            throw contractError("release", "RESERVATION_NOT_CONFIRMED");
+          }
+          for (const { departureId, seats } of lines) {
+            const line = reservation.lines.find((candidate) => candidate.departureId === String(departureId));
+            if (!line || line.releasedSeats + seats > line.seats) throw contractError("release", "RELEASE_EXCEEDS_SEATS");
+          }
+          for (const { departureId, seats } of lines) {
+            reservation.lines.find((candidate) => candidate.departureId === String(departureId)).releasedSeats += seats;
+          }
+          const all = reservation.lines.every((line) => line.releasedSeats === line.seats);
+          reservation.releases.push(releaseId);
+          Object.assign(reservation, { state: all ? "released" : "partially_released", ...(all && { releasedAt: new Date().toISOString(), releaseReason: reason }) });
+          return reservation;
+        }
         if (reservation.state === "released") return reservation;
         Object.assign(reservation, {
           state: "released",

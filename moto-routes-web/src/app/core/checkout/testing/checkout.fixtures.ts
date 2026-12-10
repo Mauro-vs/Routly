@@ -1,6 +1,7 @@
 import type { Appearance, StripeElements } from '@stripe/stripe-js';
 
 import { Order } from '../checkout.models';
+import { PaymentsOrder } from '../payments.adapter';
 import { StripePayResult } from '../stripe.service';
 
 /** Un pedido como lo manda la API, con lo que haga falta cambiado. */
@@ -48,6 +49,45 @@ export const paidOrder = (overrides: Partial<Order> = {}): Order =>
     bookings: [{ _id: 'bkg-1', code: 'RTL-BKG-261209-9QW2M', departureId: 'dep-1', experienceId: 'exp-1', seats: 2, unitPrice: 120, totalPrice: 240, state: 'confirmed' }],
     ...overrides,
   });
+
+/** Un pedido como lo manda el servicio de pagos (/payments): céntimos en las líneas y entradas */
+export function paymentsOrder(overrides: Partial<PaymentsOrder> = {}): PaymentsOrder {
+  return {
+    _id: 'ord-1',
+    code: 'RTL-ORD-261209-4KX7P',
+    state: 'pending',
+    total: 240,
+    totalCents: 24000,
+    totalItems: 2,
+    currency: 'EUR',
+    expiresAt: '2026-12-09T16:15:00.000Z',
+    paidAt: null,
+    expiredAt: null,
+    cancelledAt: null,
+    createdAt: '2026-12-09T16:00:00.000Z',
+    items: [
+      {
+        _id: 'item-1',
+        departureId: 'dep-1',
+        experienceId: 'exp-1',
+        seats: 2,
+        unitPriceCents: 12000,
+        subtotalCents: 24000,
+        experienceTitle: 'Pirineo en moto',
+        experienceSlug: 'pirineo-en-moto',
+        departureSku: 'RTL-DEP-261108-7QX2M',
+        startAt: '2026-12-13T07:00:00.000Z',
+        endAt: '2026-12-13T15:00:00.000Z',
+      },
+    ],
+    payment: { state: 'pending', amountCents: 24000, lastError: null, paidAt: null },
+    tickets: [
+      { _id: 'tkt-1', code: 'RTL-TKT-261209-AB12C', state: 'pending_payment', orderItemId: 'item-1', departureId: 'dep-1', priceCents: 12000 },
+      { _id: 'tkt-2', code: 'RTL-TKT-261209-CD34E', state: 'pending_payment', orderItemId: 'item-1', departureId: 'dep-1', priceCents: 12000 },
+    ],
+    ...overrides,
+  };
+}
 
 /**
  * Un StripeService falso: nunca carga el script de Stripe. confirmPayment devuelve, por orden, lo

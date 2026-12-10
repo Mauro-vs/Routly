@@ -12,9 +12,9 @@ import { CODE_PATTERN } from "../utils/codes.js";
  *   stockState    held ──▶ confirmed | released | release_pending (hay que soltar y la API no respondió:
  *                 el barrido lo reintenta)
  *
- * CONVIVENCIA hasta la fase 4: la colección orders la comparten este servicio y los pedidos viejos
- * de la API. Los de aquí llevan SIEMPRE stockState (required) y los de la API nunca: cada uno filtra
- * por eso (OWN_ORDERS aquí, API_ORDERS en la API). En la fase 4 la API deja de tener pedidos.
+ * Desde la fase 4 la colección orders es solo de este servicio: los pedidos viejos de la API se
+ * pasaron con scripts/migrate-payments.mjs, que les pone stockState. OWN_ORDERS (todos llevan
+ * stockState) se queda como red: un pedido sin migrar no se ve ni se toca aquí.
  */
 export const ORDER_STATES = Object.freeze(["pending", "paid", "expired", "cancelled", "refunded"]);
 export const STOCK_STATES = Object.freeze(["held", "confirmed", "released", "release_pending"]);
@@ -22,7 +22,7 @@ export const ORDER_CURRENCY = "EUR";
 // Por qué se sueltan las plazas (el reason de /internal/reservations/:orderId/release)
 export const STOCK_RELEASE_REASONS = Object.freeze(["expired", "cancelled", "compensation", "refund"]);
 
-// El filtro de todas las consultas de pedidos de este servicio (ver CONVIVENCIA arriba)
+// El filtro de todas las consultas de pedidos de este servicio (ver arriba)
 export const OWN_ORDERS = Object.freeze({ stockState: { $exists: true } });
 
 const integer = { validator: Number.isInteger, message: "{PATH} must be an integer" };

@@ -5,8 +5,7 @@ const integer = { validator: Number.isInteger, message: "{PATH} must be an integ
 /*
  * Una línea de un pedido: una salida y sus plazas, con la foto que devolvió la API al apartarlas
  * (precio, título, fechas...). No cambia nunca: si luego cambia la salida, el pedido enseña lo que
- * se compró. Colección order_items, compartida con los pedidos viejos de la API hasta la fase 4
- * (se leen siempre por el orderId de un pedido propio).
+ * se compró. Colección order_items (con las líneas de los pedidos viejos de la API, migradas).
  */
 const orderItemSchema = new mongoose.Schema(
   {

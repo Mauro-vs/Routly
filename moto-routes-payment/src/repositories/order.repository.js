@@ -1,7 +1,7 @@
 import { OWN_ORDERS, Order } from "../models/order.model.js";
 
-// Los pedidos de este servicio. TODAS las consultas llevan OWN_ORDERS: hasta la fase 4 la colección
-// orders tiene también los pedidos viejos de la API, y esos no son de aquí (models/order.model.js).
+// Los pedidos de este servicio. TODAS las consultas llevan OWN_ORDERS: un pedido viejo de la API sin
+// migrar (scripts/migrate-payments.mjs) no es de aquí (models/order.model.js).
 // Cada función acepta { session } para ir dentro de la transacción del service
 export const orderRepository = {
   async create(data, { session }) {
@@ -38,7 +38,7 @@ export const orderRepository = {
 
   /**
    * El bloqueo de un pedido dentro de una transacción: una escritura (lockVersion) que hace esperar
-   * a cualquier otra transacción que lo toque. El barrido, cancelar y (fase 4) pagar van así uno
+   * a cualquier otra transacción que lo toque. El barrido, cancelar, pagar y reembolsar van así uno
    * detrás de otro. null si no existe.
    */
   lock(id, { session }) {

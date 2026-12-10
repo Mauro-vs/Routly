@@ -191,15 +191,16 @@ Qué rutas exigen sesión lo dice [`src/config/policies.js`](src/config/policies
 
 | Exigen sesión | Públicas |
 |---|---|
-| Cualquier `POST`, `PUT`, `PATCH` o `DELETE` en `/api` (también crear pedidos y pagar) | El resto de `GET` de `/api`, incluidos `/api/shop`, las fotos de las opiniones y `/api/docs` |
-| Todo `/api/users`, `/api/roles` y `/api/profile` (también mis reservas) | El webhook de Stripe (`POST /api/payments/webhook`): lo protege su firma, que comprueba la API |
+| Cualquier `POST`, `PUT`, `PATCH` o `DELETE` en `/api` | El resto de `GET` de `/api`, incluidos `/api/shop`, las fotos de las opiniones y `/api/docs` |
+| Todo `/api/users`, `/api/roles` y `/api/profile` | El webhook de Stripe (`POST /payments/webhook`): lo protege su firma, que comprueba pagos |
 | `GET /api/*/inactives` y `/api/*/deleted` | Login, registro, refresh y logout de auth, y su JWKS |
 | `GET /api/reviews` (todas las opiniones, del panel) y "mi opinión" de la tienda | Toda la IA (`/ai`), salvo `/ai/admin` |
-| Todo `/api/cart`, `/api/orders` y `/api/bookings`, también al leer | `/health` y `/gateway/*` |
+| Todo `/api/cart`, también al leer | `/health` y `/gateway/*` |
 | `/ai/admin` (la salud del producto, del panel) | Un `OPTIONS` (CORS), siempre |
-| `GET /auth/me`, `POST /auth/logout-all` y `PATCH /auth/password` | |
+| `GET /auth/me`, `POST /auth/logout-all` y `PATCH /auth/password` | La clave pública de los QR (`/payments/.well-known/jwks.json`) y `/payments/health` y `/ready` |
+| Todo `/payments` (pedidos, pagos y entradas), con cualquier método | |
 
-Las excepciones de `PUBLIC` (hoy solo el webhook) ganan a la tabla. Un test (`policies.test.js`) lee las rutas de la API y de auth y falla si alguna exige sesión allí y no en la tabla, o al revés.
+Las excepciones de `PUBLIC` (el webhook, la clave de los QR y la salud de pagos) ganan a la tabla. Un test (`policies.test.js`) lee las rutas de la API, de auth y de pagos y falla si alguna exige sesión allí y no en la tabla, o al revés.
 
 Responde **exactamente como la API**:
 

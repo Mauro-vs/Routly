@@ -56,6 +56,14 @@ const envSchema = z.object({
   // caduca y suelta las plazas en la API
   ORDER_HOLD_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
 
+  // Stripe (se mueven desde la API). La secreta (sk_test_... en pruebas) nunca llega a la web; sin
+  // ella el servicio arranca igual, pero cobrar responde 503 PAYMENTS_UNAVAILABLE. El secreto del
+  // webhook (whsec_...) firma los avisos de Stripe; sin él, el webhook responde 503
+  STRIPE_SECRET_KEY: optionalText,
+  STRIPE_WEBHOOK_SECRET: optionalText,
+  // Cuántas horas mira atrás la reconciliación con Stripe (npm run reconcile y el endpoint del admin)
+  RECONCILE_HOURS: z.coerce.number().int().min(1).max(24 * 30).default(48),
+
   // La clave Ed25519 que firma los QR de las entradas. En producción, por el entorno (PEM con \n
   // escapados si hace falta); en desarrollo, el archivo que crea npm run keys
   TICKET_PRIVATE_KEY: optionalText,
@@ -104,6 +112,11 @@ export function loadConfig(env = process.env) {
       timeoutMs: config.INTERNAL_API_TIMEOUT_MS,
     }),
     orders: Object.freeze({ holdMinutes: config.ORDER_HOLD_MINUTES }),
+    stripe: Object.freeze({
+      secretKey: config.STRIPE_SECRET_KEY,
+      webhookSecret: config.STRIPE_WEBHOOK_SECRET,
+      reconcileHours: config.RECONCILE_HOURS,
+    }),
     tickets: Object.freeze({
       privateKey: config.TICKET_PRIVATE_KEY?.replace(/\\n/g, "\n") ?? null,
       privateKeyFile: config.TICKET_PRIVATE_KEY_FILE,

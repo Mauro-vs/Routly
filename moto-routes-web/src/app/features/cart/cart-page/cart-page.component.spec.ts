@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { cart, cartItem } from '../../../core/cart/testing/cart.fixtures';
+import { paymentsOrder } from '../../../core/checkout/testing/checkout.fixtures';
 import { CartPageComponent } from './cart-page.component';
 
 describe('CartPageComponent', () => {
@@ -66,9 +67,9 @@ describe('CartPageComponent', () => {
     const fixture = await render((http) => http.expectOne('/api/cart').flush({ data: cart([cartItem('a', { quantity: 2, subtotal: 240 })]) }));
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.checkout')!.click();
-    const request = http.expectOne('/api/orders');
+    const request = http.expectOne('/payments/checkout');
     expect(request.request.body).toEqual({ expectedTotal: 240 });
-    request.flush({ data: { _id: 'ord-1', state: 'pending' } }, { status: 201, statusText: 'Created' });
+    request.flush({ data: paymentsOrder() }, { status: 201, statusText: 'Created' });
     await new Promise((resolve) => setTimeout(resolve));
     expect(navigate).toHaveBeenCalledWith(['/reserva', 'ord-1']);
   });

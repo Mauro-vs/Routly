@@ -8,6 +8,7 @@ import { AuthUser } from '../auth/auth.models';
 import { AuthStore, SESSION_KEY } from '../auth/auth.store';
 import { EMPTY_CART } from './cart.models';
 import { CartStore, cartErrorMessage } from './cart.store';
+import { paymentsOrder } from '../checkout/testing/checkout.fixtures';
 import { cart, cartItem } from './testing/cart.fixtures';
 
 const URL = '/api/cart';
@@ -254,7 +255,7 @@ describe('CartStore', () => {
   });
 
   describe('checkout ("Finalizar reserva")', () => {
-    const ORDERS = '/api/orders';
+    const ORDERS = '/payments/checkout';
     type Request = ReturnType<HttpTestingController['expectOne']>;
     const settle = () => new Promise((resolve) => setTimeout(resolve));
 
@@ -277,7 +278,7 @@ describe('CartStore', () => {
 
     it('crea el pedido con el total que se ve y una clave; el carrito queda vacío', async () => {
       await loaded();
-      const { done, key, body } = await checkoutWith((request) => request.flush({ data: { _id: 'ord-1', state: 'pending' } }, { status: 201, statusText: 'Created' }));
+      const { done, key, body } = await checkoutWith((request) => request.flush({ data: paymentsOrder() }, { status: 201, statusText: 'Created' }));
       expect(body).toEqual({ expectedTotal: 240 });
       expect(key).toMatch(/^[0-9a-f-]{36}$/);
       expect((await done)?._id).toBe('ord-1');
@@ -308,7 +309,7 @@ describe('CartStore', () => {
       const load = store.load();
       http.expectOne(URL).flush({ data: cart([cartItem('a', { quantity: 3, subtotal: 360 })]) });
       await load;
-      const other = await checkoutWith((request) => request.flush({ data: { _id: 'ord-2' } }, { status: 201, statusText: 'Created' }));
+      const other = await checkoutWith((request) => request.flush({ data: paymentsOrder({ _id: 'ord-2' }) }, { status: 201, statusText: 'Created' }));
       await other.done;
       expect(other.key).not.toBe(lost.key);
     });

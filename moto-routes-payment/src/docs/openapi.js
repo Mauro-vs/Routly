@@ -142,6 +142,81 @@ export function buildOpenApi() {
           responses: { 200: order("El pedido cancelled"), 404: error("ORDER_NOT_FOUND"), 409: error("ORDER_NOT_PENDING") },
         },
       },
+      "/payments/orders/{id}/intent": {
+        post: {
+          tags: ["Pagos"],
+          summary: "Crea o reutiliza el PaymentIntent del pedido (clave order-<id>-intent): uno por pedido",
+          security: [{ bearer: [] }],
+          parameters: [idParam],
+          responses: {
+            200: { description: "{ data: { clientSecret, amountCents, currency, expiresAt } }" },
+            404: error("ORDER_NOT_FOUND"),
+            409: error("ORDER_NOT_PENDING, ORDER_EXPIRED, PAYMENT_CANCELLED o PAYMENT_MISMATCH"),
+            502: error("PAYMENT_PROVIDER_ERROR: Stripe falló, se puede reintentar"),
+            503: error("PAYMENTS_UNAVAILABLE: sin STRIPE_SECRET_KEY"),
+          },
+        },
+      },
+      "/payments/orders/{id}/confirm": {
+        post: {
+          tags: ["Pagos"],
+          summary: "Pregunta a Stripe por el pago y, si está cobrado, da el pedido por pagado (markPaid). Idempotente",
+          security: [{ bearer: [] }],
+          parameters: [idParam],
+          responses: {
+            200: order("El pedido paid, con sus entradas valid"),
+            202: order("Stripe aún lo procesa: pago processing"),
+            402: error("PAYMENT_FAILED: tarjeta rechazada (se puede probar otra mientras el pedido siga pending)"),
+            409: error("PAYMENT_NOT_STARTED, PAYMENT_NOT_COMPLETED, PAYMENT_CANCELLED, PAYMENT_MISMATCH o PAYMENT_REFUNDED (pagó tarde sin plazas)"),
+            503: error("STOCK_UNAVAILABLE: la API no respondió; no se ha guardado nada, se puede reintentar"),
+          },
+        },
+      },
+      "/payments/webhook": {
+        post: {
+          tags: ["Pagos"],
+          summary: "Los avisos de Stripe (firmados con STRIPE_WEBHOOK_SECRET): succeeded, processing y payment_failed. Una vez por evento",
+          parameters: [{ name: "Stripe-Signature", in: "header", required: true, schema: { type: "string" } }],
+          responses: {
+            200: { description: "{ received: true }" },
+            400: error("WEBHOOK_SIGNATURE_INVALID"),
+            503: error("WEBHOOK_UNAVAILABLE o la API caída: Stripe lo repite"),
+          },
+        },
+      },
+      "/payments/admin/orders/{id}/refund": {
+        post: {
+          tags: ["Admin"],
+          summary: "Reembolsa un pedido pagado, entero o unas entradas, y suelta sus plazas en la API",
+          security: [{ bearer: [] }],
+          parameters: [idParam],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["reason"],
+                  properties: { ticketIds: { type: "array", items: { type: "string" } }, reason: { type: "string", minLength: 3, maxLength: 200 } },
+                },
+              },
+            },
+          },
+          responses: {
+            200: order("El pedido, paid (parcial) o refunded"),
+            403: error("No es admin"),
+            409: error("ORDER_NOT_PAID o TICKETS_NOT_REFUNDABLE"),
+          },
+        },
+      },
+      "/payments/admin/reconcile": {
+        post: {
+          tags: ["Admin"],
+          summary: "Reconciliación con Stripe: cobros succeeded de las últimas RECONCILE_HOURS horas sin su pedido pagado",
+          security: [{ bearer: [] }],
+          responses: { 200: { description: "{ data: { checked, paid, refunded, failed } }" }, 403: error("No es admin") },
+        },
+      },
       "/payments/admin/orders/expire": {
         post: {
           tags: ["Admin"],

@@ -54,7 +54,22 @@ export function presentOrder(order, { items = [], payment = null, tickets } = {}
     refundedCents: order.refundedCents ?? 0,
     createdAt: order.createdAt,
     items: items.map(presentItem),
-    payment: payment ? { state: payment.state, amountCents: payment.amountCents, paidAt: payment.paidAt ?? null } : null,
+    payment: payment
+      ? {
+          state: payment.state,
+          amountCents: payment.amountCents,
+          // El motivo del último rechazo de Stripe ("Your card was declined.")
+          lastError: payment.lastError ?? null,
+          paidAt: payment.paidAt ?? null,
+          refunds: (payment.refunds ?? []).map((refund) => ({
+            refundId: refund.refundId,
+            amountCents: refund.amountCents,
+            ticketIds: refund.ticketIds,
+            reason: refund.reason ?? null,
+            createdAt: refund.createdAt,
+          })),
+        }
+      : null,
     // Siempre en el mismo orden (por salida y código): igual al crearlo que al leerlo después
     ...(tickets && { tickets: [...tickets].sort(byStartAndCode).map(presentTicket) }),
   };

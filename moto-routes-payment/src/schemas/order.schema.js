@@ -11,6 +11,13 @@ export const checkoutSchema = z.strictObject({
 
 export const orderIdParamSchema = z.object({ id: objectId });
 
+// El admin devuelve un pedido pagado: unas entradas (sin ticketIds, todas las que siguen válidas) y
+// por qué. Body estricto
+export const refundSchema = z.strictObject({
+  ticketIds: z.array(objectId).min(1).max(100).optional(),
+  reason: z.string().trim().min(3).max(200),
+});
+
 // Mis compras, paginado como los listados de la API
 export const mineQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

@@ -3,8 +3,6 @@ import { cookieConfigFrom } from "../config/cookies.js";
 import { uploadsConfigFrom } from "../config/uploads.js";
 import { bikeListQuery, createBikeSchema, updateBikeSchema } from "../schemas/bike.schema.js";
 import { addItemSchema, updateItemSchema } from "../schemas/cart.schema.js";
-import { bookingListQuery, createOrderSchema } from "../schemas/order.schema.js";
-import { ORDER_HOLD_MINUTES } from "../models/order.model.js";
 import { CART_LIMITS } from "../models/cart.model.js";
 import { categoryListQuery, createCategorySchema, updateCategorySchema } from "../schemas/category.schema.js";
 import {
@@ -1468,272 +1466,6 @@ const CART_PATHS = {
   },
 };
 
-// ---------- Los pedidos: /api/orders, y las reservas ----------
-// Del carrito a unas reservas sin pagar, con sus plazas apartadas ORDER_HOLD_MINUTES. Responden
-// { data } con el pedido entero (líneas, pago y reservas), como el carrito
-
-const ORDER_TAGS = ["Orders"];
-const orderRef = { $ref: "#/components/schemas/Order" };
-const bookingRef = { $ref: "#/components/schemas/Booking" };
-
-const ORDER_EXAMPLE = {
-  _id: "6710a1b2c3d4e5f6a7b8c9c0",
-  code: "RTL-ORD-261209-4KX7P",
-  state: "pending",
-  total: 178,
-  totalCents: 17800,
-  totalItems: 2,
-  currency: "EUR",
-  expiresAt: "2026-12-09T16:15:00.000Z",
-  paidAt: null,
-  expiredAt: null,
-  cancelledAt: null,
-  createdAt: "2026-12-09T16:00:00.000Z",
-  items: [
-    {
-      _id: "6710a1b2c3d4e5f6a7b8c9c1",
-      departureId: "6710a1b2c3d4e5f6a7b8c950",
-      experienceId: "6710a1b2c3d4e5f6a7b8c940",
-      seats: 2,
-      unitPrice: 89,
-      subtotal: 178,
-      experienceTitle: "Tramuntana al amanecer",
-      experienceSlug: "tramuntana-al-amanecer-b8c940",
-      departureSku: "RTL-DEP-261108-7QX2M",
-      startAt: "2026-12-13T07:00:00.000Z",
-      endAt: "2026-12-13T15:00:00.000Z",
-    },
-  ],
-  payment: { _id: "6710a1b2c3d4e5f6a7b8c9c2", state: "pending", provider: "stripe", amountCents: 17800, currency: "EUR", lastError: null, paidAt: null },
-  bookings: [
-    {
-      _id: "6710a1b2c3d4e5f6a7b8c9c3",
-      code: "RTL-BKG-261209-9QW2M",
-      departureId: "6710a1b2c3d4e5f6a7b8c950",
-      experienceId: "6710a1b2c3d4e5f6a7b8c940",
-      seats: 2,
-      unitPrice: 89,
-      totalPrice: 178,
-      state: "pending_payment",
-    },
-  ],
-};
-
-const BOOKING_EXAMPLE = {
-  _id: "6710a1b2c3d4e5f6a7b8c9c3",
-  code: "RTL-BKG-261209-9QW2M",
-  userId: "6710a1b2c3d4e5f6a7b8c901",
-  orderId: "6710a1b2c3d4e5f6a7b8c9c0",
-  paymentId: "6710a1b2c3d4e5f6a7b8c9c2",
-  departureId: "6710a1b2c3d4e5f6a7b8c950",
-  experienceId: "6710a1b2c3d4e5f6a7b8c940",
-  seats: 2,
-  unitPrice: 89,
-  totalPrice: 178,
-  state: "confirmed",
-  confirmedAt: "2026-12-09T16:04:00.000Z",
-  cancelledAt: null,
-  experience: { _id: "6710a1b2c3d4e5f6a7b8c940", title: "Tramuntana al amanecer", slug: "tramuntana-al-amanecer-b8c940" },
-  departure: { _id: "6710a1b2c3d4e5f6a7b8c950", slug: "tramuntana-al-amanecer-2026-12-13-b8c950", sku: "RTL-DEP-261108-7QX2M", startAt: "2026-12-13T07:00:00.000Z", endAt: "2026-12-13T15:00:00.000Z", state: "scheduled" },
-  createdAt: "2026-12-09T16:00:00.000Z",
-  updatedAt: "2026-12-09T16:04:00.000Z",
-};
-
-const orderData = (description) => shopData(description, orderRef, ORDER_EXAMPLE);
-const orderIdParam = { ...idParam, description: "ID del pedido (ObjectId)" };
-
-const ORDER_PATHS = {
-  "/api/orders": {
-    post: secured(
-      {
-        summary: "Pedir lo que hay en mi carrito",
-        description:
-          `Solo riders y anfitriones. Crea el pedido (pending) con las líneas del carrito, su pago (pending) y una reserva (pending_payment) por línea, aparta las plazas ${ORDER_HOLD_MINUTES} minutos (seatsHeld) y vacía el carrito, todo en una transacción. ` +
-          "expectedTotal es el total que vio el rider: si el carrito ya no suma eso (un precio nuevo), 409 CART_TOTAL_CHANGED y no se crea nada. " +
-          "code: CART_EMPTY (409), CART_NOT_READY (409, alguna línea no se puede comprar: details por línea), CART_TOTAL_CHANGED (409), OWN_EXPERIENCE (403, un anfitrión en su experiencia), " +
-          "BOOKING_ALREADY_EXISTS (409, ya tiene una reserva activa en esa salida) o NOT_ENOUGH_SEATS (409, alguien se ha llevado las plazas). " +
-          "Idempotente con Idempotency-Key, como añadir al carrito.",
-        tags: ORDER_TAGS,
-        parameters: [
-          {
-            in: "header",
-            name: "Idempotency-Key",
-            required: false,
-            description: "Un UUID v4 por intención (pulsar Finalizar reserva). Se reutiliza al reintentar",
-            schema: { type: "string", format: "uuid" },
-          },
-        ],
-        requestBody: body("CreateOrderInput"),
-        responses: {
-          201: orderData("El pedido creado (o la respuesta guardada de esa Idempotency-Key)"),
-          400: error("Datos no válidos"),
-          409: error("El carrito está vacío, no está listo, su total ha cambiado, ya hay una reserva o no quedan plazas"),
-          403: error("El admin no compra, o un anfitrión pide su propia experiencia (OWN_EXPERIENCE)"),
-          422: error("La Idempotency-Key ya se usó con otra petición (IDEMPOTENCY_KEY_REUSED)"),
-        },
-      },
-      "user",
-    ),
-  },
-  "/api/orders/mine": {
-    get: secured(
-      {
-        summary: "Mis pedidos",
-        description: "Los 50 últimos, del más reciente al más antiguo, cada uno con sus líneas, su pago y sus reservas.",
-        tags: ORDER_TAGS,
-        responses: { 200: shopData("Mis pedidos", { type: "array", items: orderRef }, [ORDER_EXAMPLE]) },
-      },
-      "user",
-    ),
-  },
-  "/api/orders/expire": {
-    post: secured(
-      {
-        summary: "Caducar ya los pedidos sin pagar",
-        description: `Lo mismo que hace la API sola cada minuto: los pedidos pending con expiresAt pasado sueltan sus plazas y pasan a expired. Responde { data: { expired } }.`,
-        tags: ORDER_TAGS,
-        responses: { 200: { description: "Cuántos ha caducado" } },
-      },
-      "admin",
-    ),
-  },
-  "/api/orders/{id}": {
-    get: secured(
-      {
-        summary: "Un pedido",
-        description: "Uno mío (el admin, cualquiera). El de otro usuario es un 404 (ORDER_NOT_FOUND).",
-        tags: ORDER_TAGS,
-        parameters: [orderIdParam],
-        responses: { 200: orderData("El pedido"), 400: error("ID inválido"), 404: error("No existe o no es mío (ORDER_NOT_FOUND)") },
-      },
-      "user",
-    ),
-  },
-  "/api/orders/{id}/cancel": {
-    patch: secured(
-      {
-        summary: "Cancelar mi pedido sin pagar",
-        description: "Solo pending: las plazas vuelven a la salida, las reservas y el pago pasan a cancelled.",
-        tags: ORDER_TAGS,
-        parameters: [orderIdParam],
-        responses: {
-          200: orderData("El pedido cancelado"),
-          400: error("ID inválido"),
-          404: error("No existe o no es mío (ORDER_NOT_FOUND)"),
-          409: error("Ya no está pending (ORDER_NOT_PENDING)"),
-        },
-      },
-      "user",
-    ),
-  },
-  "/api/bookings": {
-    get: secured(
-      {
-        summary: "Listado de reservas",
-        description: "El admin ve todas; el anfitrión, las de sus experiencias. Con quién reservó, su experiencia y su salida.",
-        tags: ["Bookings"],
-        parameters: listParameters(bookingListQuery).filter((parameter) => !["q", "status"].includes(parameter.name)),
-        responses: { 200: { ...list("Las reservas", bookingRef), headers: PAGE_HEADERS } },
-      },
-      "owner",
-      "el anfitrión (solo las de sus experiencias)",
-    ),
-  },
-  "/api/profile/me/bookings": {
-    get: secured(
-      {
-        summary: "Mis reservas",
-        description: "Todas mis reservas (también las caducadas y canceladas), de la salida más próxima a la más lejana.",
-        tags: ["Profile"],
-        responses: { 200: shopData("Mis reservas", { type: "array", items: bookingRef }, [BOOKING_EXAMPLE]) },
-      },
-      "user",
-    ),
-  },
-};
-
-// ---------- Pagar con Stripe: /api/payments ----------
-
-const orderIdPathParam = { in: "path", name: "orderId", required: true, schema: { type: "string" }, description: "ID del pedido (ObjectId)" };
-
-const PAYMENT_PATHS = {
-  "/api/payments/{orderId}/intent": {
-    post: secured(
-      {
-        summary: "Empezar a pagar un pedido",
-        description:
-          "Solo riders y anfitriones, y su propio pedido pending y sin caducar. Crea en Stripe el PaymentIntent del pedido (uno por pedido: si ya existe, el mismo) " +
-          "con el importe del pedido (totalCents, nunca del body) y devuelve su clientSecret para el formulario de Stripe en la web. Sin body. " +
-          "code: ORDER_NOT_FOUND (404), ORDER_NOT_PENDING, ORDER_EXPIRED, PAYMENT_CANCELLED, PAYMENT_MISMATCH (409), PAYMENT_PROVIDER_ERROR (502) o PAYMENTS_UNAVAILABLE (503, la API no tiene STRIPE_SECRET_KEY).",
-        tags: ["Payments"],
-        parameters: [orderIdPathParam],
-        responses: {
-          200: shopData("Lo que necesita el formulario de pago", { type: "object" }, {
-            clientSecret: "pi_3Q..._secret_...",
-            amountCents: 17800,
-            currency: "EUR",
-            expiresAt: "2026-12-09T16:15:00.000Z",
-          }),
-          400: error("ID inválido"),
-          403: error("El admin no compra"),
-          404: error("No existe o no es mío (ORDER_NOT_FOUND)"),
-          409: error("El pedido no está pending o ha caducado, o su PaymentIntent no sirve"),
-          502: error("Stripe ha fallado (PAYMENT_PROVIDER_ERROR): se puede reintentar"),
-          503: error("Pagos no disponibles (PAYMENTS_UNAVAILABLE)"),
-        },
-      },
-      "user",
-    ),
-  },
-  "/api/payments/{orderId}/confirm": {
-    post: secured(
-      {
-        summary: "Confirmar el pago de un pedido",
-        description:
-          "Después de stripe.confirmPayment en la web. La API pregunta a Stripe por el PaymentIntent del pedido (comprueba que es de ese pedido y de ese importe) y, si está cobrado, " +
-          "confirma las reservas y pasa las plazas de apartadas a reservadas, en una transacción. Idempotente: un pedido ya pagado se devuelve tal cual. " +
-          "Si se pagó cuando el pedido ya había caducado, se confirma si aún caben las plazas; si no, se reembolsa (PAYMENT_REFUNDED). " +
-          "code: PAYMENT_NOT_STARTED, PAYMENT_NOT_COMPLETED (falta 3D Secure), PAYMENT_CANCELLED, PAYMENT_MISMATCH, PAYMENT_REFUNDED (409), PAYMENT_FAILED (402, la tarjeta fue rechazada: details con el mensaje de Stripe; se puede probar otra).",
-        tags: ["Payments"],
-        parameters: [orderIdPathParam],
-        responses: {
-          200: orderData("El pedido pagado"),
-          202: orderData("Stripe aún lo está procesando (payment.state processing): volver a preguntar en unos segundos"),
-          400: error("ID inválido"),
-          402: error("Tarjeta rechazada (PAYMENT_FAILED)"),
-          403: error("El admin no compra"),
-          404: error("No existe o no es mío (ORDER_NOT_FOUND)"),
-          409: error("El pago no ha empezado, no ha terminado, se canceló, no cuadra o se reembolsó"),
-          502: error("Stripe ha fallado (PAYMENT_PROVIDER_ERROR): se puede reintentar"),
-          503: error("Pagos no disponibles (PAYMENTS_UNAVAILABLE)"),
-        },
-      },
-      "user",
-    ),
-  },
-  "/api/payments/webhook": {
-    post: {
-      summary: "Aviso de Stripe (webhook)",
-      description:
-        "Lo llama Stripe, no la web: sin sesión, lo que prueba que es Stripe es la cabecera Stripe-Signature, calculada con STRIPE_WEBHOOK_SECRET sobre el body exacto " +
-        "(por eso no se puede probar desde aquí). Trata payment_intent.succeeded (confirma el pedido como /confirm, o lo reembolsa si pagó tarde sin plazas), " +
-        "payment_intent.processing y payment_intent.payment_failed; los demás tipos, 200 sin hacer nada. Cada evento se trata una sola vez (colección stripe_events). " +
-        "Si falla, 500 y Stripe lo reintenta. code: WEBHOOK_SIGNATURE_INVALID (400), WEBHOOK_UNAVAILABLE (503, la API no tiene STRIPE_WEBHOOK_SECRET).",
-      tags: ["Payments"],
-      parameters: [{ name: "Stripe-Signature", in: "header", required: true, schema: { type: "string" }, example: "t=1733760000,v1=5257a869..." }],
-      requestBody: {
-        required: true,
-        content: { "application/json": { schema: { type: "object" }, example: { id: "evt_3Q...", type: "payment_intent.succeeded", data: { object: { id: "pi_3Q...", status: "succeeded" } } } } },
-      },
-      responses: {
-        200: { description: "Recibido", content: { "application/json": { example: { received: true } } } },
-        400: error("Firma que falta o no vale (WEBHOOK_SIGNATURE_INVALID)"),
-        503: error("Webhook no configurado (WEBHOOK_UNAVAILABLE)"),
-      },
-    },
-  },
-};
-
 export const apiTags = [
   { name: "Profile", description: "El usuario de la sesión y su perfil. El perfil pertenece al usuario: nace, se elimina y se restaura con él." },
   ...RESOURCES.map(({ tag, description }) => ({ name: tag, ...(description && { description }) })),
@@ -1751,19 +1483,6 @@ export const apiTags = [
       "Se compran plazas de salidas (la variante de una experiencia). El carrito no aparta plazas: el precio y las plazas libres se vuelven a mirar cada vez que se lee.",
   },
   {
-    name: "Orders",
-    description:
-      "Del carrito al pago: colecciones orders, order_items (una línea por salida, con la foto de lo comprado), payments (uno por pedido) y bookings (una reserva por línea). " +
-      `Un pedido pending aparta sus plazas ${ORDER_HOLD_MINUTES} minutos (seatsHeld de la salida); si no se paga, caduca (expired) y las plazas vuelven. ` +
-      "Estados del pedido: pending, paid, expired, cancelled. De la reserva: pending_payment, confirmed, completed, expired, cancelled.",
-  },
-  {
-    name: "Payments",
-    description:
-      "Stripe como capa de pago de los pedidos (PaymentIntents). El importe sale siempre del pedido y la API solo confirma las reservas cuando Stripe dice succeeded para ese pedido y ese importe.",
-  },
-  { name: "Bookings", description: "Las reservas, para el panel. Se crean, se confirman y se sueltan con su pedido." },
-  {
     name: "Shop",
     description:
       "La tienda pública: el Home (sus tres carruseles), el Shop (las experiencias con filtros y página) y el detalle con sus salidas. " +
@@ -1771,7 +1490,7 @@ export const apiTags = [
   },
 ];
 
-export const apiPaths = Object.assign({}, PROFILE_PATHS, ...RESOURCES.map(crudPaths), REVIEW_PATHS, CART_PATHS, ORDER_PATHS, PAYMENT_PATHS, SHOP_PATHS);
+export const apiPaths = Object.assign({}, PROFILE_PATHS, ...RESOURCES.map(crudPaths), REVIEW_PATHS, CART_PATHS, SHOP_PATHS);
 
 export const apiSchemas = {
   UpdateOwnUserInput: fromZod(updateOwnUserSchema),
@@ -1779,9 +1498,6 @@ export const apiSchemas = {
   CreateReviewInput: fromZod(createReviewSchema),
   UpdateReviewInput: fromZod(updateReviewSchema),
   Cart: { type: "object", example: CART_EXAMPLE },
-  Order: { type: "object", example: ORDER_EXAMPLE },
-  Booking: { type: "object", example: BOOKING_EXAMPLE },
-  CreateOrderInput: fromZod(createOrderSchema),
   AddCartItemInput: fromZod(addItemSchema),
   UpdateCartItemInput: fromZod(updateItemSchema),
   ...Object.fromEntries(

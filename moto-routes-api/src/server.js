@@ -5,7 +5,6 @@ import { loadCookieConfig } from "./config/cookies.js";
 import { internalConfigFrom } from "./config/internal.js";
 import { connectDB } from "./config/db.js";
 import { Route } from "./models/route.model.js";
-import { orderService } from "./services/order.service.js";
 import { ratingService } from "./services/rating.service.js";
 import { reservationService } from "./services/reservation.service.js";
 
@@ -30,12 +29,11 @@ connectDB()
   // Las notas de los documentos de antes de existir las opiniones: una sola vez, luego no hace nada
   .then(() => ratingService.fillMissing())
   .then(() => {
-    // Cada minuto, los pedidos sin pagar que han pasado su expiresAt sueltan sus plazas. unref: no
-    // retiene el proceso al cerrarlo. No va en createApp: los tests lo lanzan cuando les toca
+    // Cada minuto, la red de seguridad de las plazas de los pedidos de pagos: suelta las que no se
+    // confirmaron ni soltaron a tiempo (expiresAt + RESERVATION_GRACE_MINUTES). El barrido de los
+    // pedidos caducados es del servicio de pagos. unref: no retiene el proceso al cerrarlo. No va en
+    // createApp: los tests lo lanzan cuando les toca
     setInterval(() => {
-      orderService.expirePending().catch((error) => console.error("Expiring orders failed:", error.message));
-      // La red de seguridad de las plazas de los pedidos de pagos: suelta las que no se confirmaron
-      // ni soltaron a tiempo (expiresAt + RESERVATION_GRACE_MINUTES)
       reservationService
         .releaseStale()
         .then(({ released }) => released > 0 && console.log(`Released ${released} stale seat reservation(s)`))

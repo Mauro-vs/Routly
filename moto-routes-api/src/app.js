@@ -9,10 +9,8 @@ import { swaggerSpec } from "./config/swagger.js";
 import { serveUploads } from "./config/uploads.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import bikeRoutes from "./routes/bike.routes.js";
-import bookingRoutes from "./routes/booking.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
 import shopRoutes from "./routes/shop.routes.js";
-import stripeWebhookRoutes from "./routes/stripeWebhook.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import departureRoutes from "./routes/departure.routes.js";
 import experienceRoutes from "./routes/experience.routes.js";
@@ -20,8 +18,6 @@ import hostRoutes from "./routes/host.routes.js";
 import imageRoutes from "./routes/image.routes.js";
 import { internalRouter } from "./routes/internal.routes.js";
 import locationRoutes from "./routes/location.routes.js";
-import orderRoutes from "./routes/order.routes.js";
-import paymentRoutes from "./routes/payment.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import roleRoutes from "./routes/role.routes.js";
@@ -48,8 +44,6 @@ export function createApp() {
   app.use(corsMiddleware);
   // En los tests no se registra cada petición: solo ensuciaría la salida y los logs
   if (process.env.NODE_ENV !== "test") app.use(morganMiddleware);
-  // El webhook de Stripe lee el body en bruto para comprobar su firma: va antes de express.json
-  app.use("/api/payments/webhook", stripeWebhookRoutes);
   // El body más grande es una experiencia con su descripción (unos 3 kB): 50 kB da margen
   // y corta peticiones desmedidas con un 413
   app.use(express.json({ limit: "50kb" }));
@@ -89,11 +83,8 @@ export function createApp() {
   app.use("/api/reviews", reviewRoutes);
   // El carrito de la sesión: siempre con login
   app.use("/api/cart", cartRoutes);
-  // Del carrito al pedido (plazas apartadas hasta pagar) y el listado de reservas del panel
-  app.use("/api/orders", orderRoutes);
-  app.use("/api/bookings", bookingRoutes);
-  // Pagar un pedido con Stripe
-  app.use("/api/payments", paymentRoutes);
+  // Los pedidos, los pagos con Stripe y las entradas son del servicio de pagos (moto-routes-payment,
+  // /payments): aparta, confirma y suelta las plazas por /internal (abajo)
   // La tienda pública: el Home, el Shop, el detalle de una experiencia y sus opiniones
   app.use("/api/shop", shopRoutes);
 

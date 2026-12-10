@@ -1,6 +1,6 @@
 /*
- * Lo que devuelven /api/orders, /api/payments y /api/profile/me/bookings (los contratos están en
- * las etiquetas Orders, Payments y Bookings de Swagger). Un pedido nace del carrito con las plazas
+ * Lo que pinta la web de los pedidos, el pago y las reservas. Llegan del servicio de pagos (/payments,
+ * su Swagger en /payments/docs) pasados por payments.adapter.ts. Un pedido nace del carrito con las plazas
  * apartadas 15 minutos; al pagarlo con Stripe sus reservas pasan a confirmed.
  */
 
@@ -77,7 +77,7 @@ export interface Order {
   bookings: OrderBooking[];
 }
 
-/** Lo que necesita el formulario de pago de Stripe (POST /api/payments/:orderId/intent) */
+/** Lo que necesita el formulario de pago de Stripe (POST /payments/orders/:orderId/intent) */
 export interface PaymentIntentInfo {
   clientSecret: string;
   amountCents: number;
@@ -85,7 +85,7 @@ export interface PaymentIntentInfo {
   expiresAt: string;
 }
 
-/** Una de mis reservas (GET /api/profile/me/bookings), con lo justo de su experiencia y su salida */
+/** Una de mis reservas (salen de GET /payments/orders/mine), con lo justo de su experiencia y su salida */
 export interface MyBooking extends OrderBooking {
   orderId: string;
   confirmedAt: string | null;

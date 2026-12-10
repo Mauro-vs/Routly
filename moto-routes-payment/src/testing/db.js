@@ -4,14 +4,17 @@ import { CheckoutRequest } from "../models/checkoutRequest.model.js";
 import { Order } from "../models/order.model.js";
 import { OrderItem } from "../models/orderItem.model.js";
 import { Payment } from "../models/payment.model.js";
+import { StripeEvent } from "../models/stripeEvent.model.js";
 import { Ticket } from "../models/ticket.model.js";
 import { createFakeStockClient } from "./fakeStockClient.js";
+import { createFakeStripe } from "./fakeStripe.js";
 import { signSessionToken, startApp } from "./helpers.js";
 
 /*
  * Los tests con MongoDB de verdad (los pedidos van en transacciones): una base de datos temporal por
  * archivo y proceso en el MongoDB local (MONGODB_TEST_URI, por defecto localhost:27017 como replica
- * set rs0), que se borra al terminar. La API es testing/fakeStockClient.js y la sesión, en memoria.
+ * set rs0), que se borra al terminar. La API es testing/fakeStockClient.js, Stripe es
+ * testing/fakeStripe.js y la sesión, en memoria.
  *
  *   const t = await startDbApp("checkout");
  *   after(() => t.stop());
@@ -19,7 +22,9 @@ import { signSessionToken, startApp } from "./helpers.js";
  *   t.stock.fillCart(rider.id);
  *   await rider.post("/payments/checkout", { expectedTotal: 223.5 }, { "idempotency-key": randomUUID() });
  */
-export const OWN_MODELS = [Order, OrderItem, Payment, Ticket, CheckoutRequest];
+export const OWN_MODELS = [Order, OrderItem, Payment, Ticket, CheckoutRequest, StripeEvent];
+// El secreto de los webhooks de los tests (los firma testing/fakeStripe.js signWebhook)
+export const TEST_WEBHOOK_SECRET = "whsec_routly_payment_tests";
 
 export async function startDbApp(name, { env } = {}) {
   const uri = process.env.MONGODB_TEST_URI ?? "mongodb://localhost:27017/?replicaSet=rs0";
@@ -40,7 +45,8 @@ export async function startDbApp(name, { env } = {}) {
   }
 
   const stock = createFakeStockClient();
-  const app = await startApp({ env, stockClient: stock });
+  const stripe = createFakeStripe();
+  const app = await startApp({ env: { STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET, ...env }, stockClient: stock, stripe });
 
   // Un usuario con su sesión y un cliente que manda su token
   async function user({ role = "rider", name = "Marta Ruiz" } = {}) {
@@ -69,6 +75,7 @@ export async function startDbApp(name, { env } = {}) {
   return {
     app,
     stock,
+    stripe,
     user,
     async stop() {
       await app.close();

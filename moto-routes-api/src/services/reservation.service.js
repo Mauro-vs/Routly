@@ -1,5 +1,4 @@
 import { internalConfigFrom } from "../config/internal.js";
-import { bookingRepository } from "../repositories/booking.repository.js";
 import { cartRepository } from "../repositories/cart.repository.js";
 import { cartItemRepository } from "../repositories/cartItem.repository.js";
 import { departureRepository } from "../repositories/departure.repository.js";
@@ -153,13 +152,9 @@ export const reservationService = {
         if (toCents(expectedTotal) !== totalCents) throw totalChanged(toEuros(totalCents));
 
         await assertNotOwnExperiences(buyer, lines.map((line) => line.experienceId));
-        // Una compra activa por usuario y salida. Mientras convivan los dos flujos (hasta la fase 4),
-        // también las reservas de los pedidos de la API
+        // Una compra activa por usuario y salida (sus plazas held o confirmed)
         const departureIds = lines.map((line) => line.departureId);
-        const taken = [
-          ...(await reservationRepository.findActiveDepartureIds(userId, departureIds, { session })),
-          ...(await bookingRepository.findActiveDepartureIds(userId, departureIds, { session })),
-        ];
+        const taken = await reservationRepository.findActiveDepartureIds(userId, departureIds, { session });
         if (taken.length > 0) throw bookingExists();
 
         for (const line of lines) {

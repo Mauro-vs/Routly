@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createRemoteJWKSet } from "jose";
 import { createApp } from "./app.js";
 import { createStockClient } from "./clients/stockClient.js";
+import { createStripeClient } from "./clients/stripe.js";
 import { connectDB, databaseIsUp } from "./config/db.js";
 import { loadConfig } from "./config/env.js";
 import { loadTicketKeys } from "./config/keys.js";
@@ -35,8 +36,9 @@ const sessionKeySet = createRemoteJWKSet(new URL(config.session.jwksUrl), {
 });
 
 const stockClient = createStockClient(config.api);
+const stripe = createStripeClient(config.stripe.secretKey);
 // El mismo service para las peticiones y para el barrido
-const orderService = createOrderService({ stockClient });
+const orderService = createOrderService({ stockClient, stripe });
 
 const app = createApp({
   config,
@@ -45,6 +47,7 @@ const app = createApp({
   sessions: sessionRepository,
   database: { isUp: () => databaseIsUp() },
   stockClient,
+  stripe,
   services: { orders: orderService },
 });
 
@@ -64,5 +67,6 @@ app.listen(config.port, () => {
   console.log(`  Tokens checked with ${config.session.jwksUrl}`);
   console.log(`  Stock from ${config.api.url}${config.api.token ? "" : " (INTERNAL_API_TOKEN not set: /internal not available yet)"}`);
   console.log(`  QR keys: http://localhost:${config.port}/payments/.well-known/jwks.json (kid ${ticketKeys.kid.slice(0, 12)}...)`);
+  console.log(`  Stripe: ${stripe ? "on" : "STRIPE_SECRET_KEY not set (payments answer 503)"}, webhook ${config.stripe.webhookSecret ? "on" : "off (STRIPE_WEBHOOK_SECRET not set)"}`);
   if (config.swagger) console.log(`  Docs: http://localhost:${config.port}/payments/docs`);
 });

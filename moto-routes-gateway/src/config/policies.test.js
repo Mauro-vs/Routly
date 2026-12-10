@@ -144,30 +144,14 @@ describe("requiresSession", () => {
     assert.equal(requiresSession("GET", "/api/cartography"), false);
   });
 
-  it("los pedidos y el listado de reservas, también al leerlos", () => {
+  it("los pedidos, los pagos y el webhook ya no son de la API: escribir ahí pide sesión (y la API da 404)", () => {
     for (const [method, path] of [
-      ["GET", "/api/orders/mine"],
-      ["GET", "/api/orders/6710a1b2c3d4e5f6a7b8c9b1"],
       ["POST", "/api/orders"],
-      ["PATCH", "/api/orders/6710a1b2c3d4e5f6a7b8c9b1/cancel"],
-      ["GET", "/api/bookings"],
-      ["GET", "/api/bookings?state=confirmed"],
-      ["GET", "/api/profile/me/bookings"],
+      ["POST", "/api/payments/webhook"],
+      ["POST", "/api/payments/6710a1b2c3d4e5f6a7b8c9b1/confirm"],
     ]) {
       assert.equal(requiresSession(method, path), true, `${method} ${path}`);
     }
-    assert.equal(requiresSession("GET", "/api/ordersx"), false);
-  });
-
-  it("los pagos piden sesión, salvo el webhook de Stripe (lo protege su firma)", () => {
-    assert.equal(requiresSession("POST", "/api/payments/6710a1b2c3d4e5f6a7b8c9b1/intent"), true);
-    assert.equal(requiresSession("POST", "/api/payments/6710a1b2c3d4e5f6a7b8c9b1/confirm"), true);
-    assert.equal(requiresSession("POST", "/api/payments/webhook"), false);
-    assert.equal(requiresSession("POST", "/API/Payments/Webhook/"), false);
-    // Solo ese: ni otro método ni lo que cuelgue de él
-    assert.equal(requiresSession("DELETE", "/api/payments/webhook"), true);
-    assert.equal(requiresSession("POST", "/api/payments/webhook/x"), true);
-    assert.equal(requiresSession("POST", "/api/payments/webhookx"), true);
   });
 
   it("pagos: todo con sesión salvo el webhook de Stripe, la clave de los QR y su salud", () => {

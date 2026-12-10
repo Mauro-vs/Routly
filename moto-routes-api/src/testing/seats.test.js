@@ -1,18 +1,15 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { Booking } from "../models/booking.model.js";
+import mongoose from "mongoose";
 import { Departure } from "../models/departure.model.js";
-import { Order } from "../models/order.model.js";
-import { OrderItem } from "../models/orderItem.model.js";
-import { Payment } from "../models/payment.model.js";
+import { SeatReservation } from "../models/seatReservation.model.js";
 import { departureRepository } from "../repositories/departure.repository.js";
 import { checkIntegrity, fixIntegrity } from "../services/integrity.service.js";
-import { buildSku } from "../utils/sku.js";
 import { withTransaction } from "../utils/transaction.js";
 import { DAY, fieldMessage, fromNow, seedBasics, startApi } from "./app.js";
 
-// Pagos, fase 1: las plazas apartadas (seatsHeld), las escrituras condicionales de plazas, las
-// colecciones de pedidos, pagos y reservas, y check:integrity con ellas
+// Las plazas apartadas (seatsHeld), las escrituras condicionales de plazas y check:integrity con las
+// reservas de plazas de los pedidos (seat_reservations; los pedidos son del servicio de pagos)
 let api;
 let data;
 before(async () => {
@@ -41,32 +38,21 @@ const seatsOf = async (id) => {
   return { seatsBooked, seatsHeld };
 };
 
-// Un pedido con una línea y su reserva, escrito con los modelos (los endpoints llegan en la fase 2)
-async function newOrder(departure, { userId = data.user._id, seats = 1, orderState = "pending", paymentState = "pending", bookingState = "pending_payment" } = {}) {
-  const totalCents = Math.round(departure.price * 100) * seats;
-  const order = await Order.create({
-    code: buildSku("ORD"),
+// Las plazas de un pedido de pagos (una línea), escritas con el modelo
+async function newReservation(departure, { userId = data.user._id, seats = 1, state = "held", releasedSeats = 0 } = {}) {
+  const unitPriceCents = Math.round(departure.price * 100);
+  return SeatReservation.create({
+    orderId: new mongoose.Types.ObjectId(),
     userId,
-    state: orderState,
-    total: totalCents / 100,
-    totalCents,
+    state,
+    lines: [{
+      departureId: departure._id, experienceId: departure.experienceId, hostUserId: data.user._id, seats, releasedSeats, unitPriceCents,
+      subtotalCents: unitPriceCents * seats, experienceTitle: "X", experienceSlug: "x", departureSku: departure.sku, startAt: departure.startAt, endAt: departure.endAt,
+    }],
+    totalCents: unitPriceCents * seats,
     totalItems: seats,
     expiresAt: new Date(Date.now() + 15 * 60 * 1000),
   });
-  const payment = await Payment.create({ orderId: order._id, userId, state: paymentState, amountCents: totalCents });
-  const booking = await Booking.create({
-    code: buildSku("BKG"),
-    userId,
-    orderId: order._id,
-    paymentId: payment._id,
-    departureId: departure._id,
-    experienceId: departure.experienceId,
-    seats,
-    unitPrice: departure.price,
-    totalPrice: totalCents / 100,
-    state: bookingState,
-  });
-  return { order, payment, booking };
 }
 
 describe("seatsHeld en las salidas", () => {
@@ -168,52 +154,17 @@ describe("escrituras condicionales de plazas", () => {
   });
 });
 
-describe("pedidos, pagos y reservas", () => {
-  test("una reserva activa por usuario y salida; una caducada no cuenta", async () => {
-    const departure = await newDeparture();
-    const { booking } = await newOrder(departure);
-    await assert.rejects(newOrder(departure), (error) => error.code === 11000);
-    await Booking.updateOne({ _id: booking._id }, { state: "expired" });
-    await Order.updateOne({ _id: booking.orderId }, { state: "expired" });
-    await Payment.updateOne({ orderId: booking.orderId }, { state: "cancelled" });
-    const again = await newOrder(departure);
-    assert.equal(again.booking.state, "pending_payment");
-  });
-
-  test("un pago por pedido y un PaymentIntent no se repite", async () => {
-    const departure = await newDeparture();
-    const { order, payment } = await newOrder(departure);
-    await assert.rejects(Payment.create({ orderId: order._id, userId: data.user._id, amountCents: 100 }), (error) => error.code === 11000);
-    await Payment.updateOne({ _id: payment._id }, { stripePaymentIntentId: "pi_test_1" });
-    const other = await newOrder(await newDeparture());
-    await assert.rejects(Payment.updateOne({ _id: other.payment._id }, { stripePaymentIntentId: "pi_test_1" }), (error) => error.code === 11000);
-  });
-
-  test("los importes y las líneas no se pueden cambiar después", async () => {
-    const departure = await newDeparture();
-    const { order } = await newOrder(departure);
-    await Order.updateOne({ _id: order._id }, { totalCents: 1 });
-    assert.equal((await Order.findById(order._id).lean()).totalCents, order.totalCents);
-    const item = await OrderItem.create({
-      orderId: order._id, departureId: departure._id, experienceId: departure.experienceId, seats: 1, unitPrice: 50, subtotal: 50,
-      experienceTitle: "X", experienceSlug: "x", departureSku: departure.sku, startAt: departure.startAt, endAt: departure.endAt,
-    });
-    await OrderItem.updateOne({ _id: item._id }, { seats: 5 });
-    assert.equal((await OrderItem.findById(item._id).lean()).seats, 1);
-    // Limpieza: check:integrity de abajo espera la base de datos coherente
-    await Promise.all([Order, Payment, Booking, OrderItem].map((Model) => Model.deleteMany({})));
-    await Departure.updateMany({}, { seatsBooked: 0, seatsHeld: 0 }).setOptions({ withDeleted: true });
-  });
-});
-
 describe("check:integrity", () => {
-  test("las plazas de cada salida cuadran con sus reservas, y si no, se recalculan", async () => {
+  test("las plazas de cada salida cuadran con sus reservas de plazas, y si no, se recalculan", async () => {
+    // Las pruebas de arriba movieron plazas a mano, sin reservas: se empieza de cero
+    await Departure.updateMany({}, { seatsBooked: 0, seatsHeld: 0 }).setOptions({ withDeleted: true });
     assert.deepEqual(await checkIntegrity(), []);
     const departure = await newDeparture({ capacity: 8 });
-    // Una pagada de 2 plazas y una sin pagar de 1, con las plazas bien puestas
-    await newOrder(departure, { seats: 2, orderState: "paid", paymentState: "paid", bookingState: "confirmed" });
-    const second = await api.post("/users", { name: "Otro", email: "otro-seats@example.com", password: "clave1234", roleId: data.rider._id });
-    await newOrder(departure, { userId: second.body._id, seats: 1 });
+    // Una pagada de 3 plazas con 1 ya reembolsada, y una sin pagar de 1, con las plazas bien puestas
+    await newReservation(departure, { seats: 3, state: "partially_released", releasedSeats: 1 });
+    await newReservation(departure, { seats: 1 });
+    // Una soltada no cuenta
+    await newReservation(departure, { seats: 4, state: "released" });
     await Departure.updateOne({ _id: departure._id }, { seatsBooked: 2, seatsHeld: 1 });
     assert.deepEqual(await checkIntegrity(), []);
 
@@ -221,20 +172,10 @@ describe("check:integrity", () => {
     await Departure.updateOne({ _id: departure._id }, { seatsBooked: 5, seatsHeld: 0 });
     const problems = await checkIntegrity();
     assert.deepEqual(problems.map(({ collection, detail }) => `${collection}: ${detail}`), [
-      "departures: seats are 5 booked and 0 held but its bookings give 2 and 1",
+      "departures: seats are 5 booked and 0 held but its seat reservations give 2 and 1",
     ]);
     await fixIntegrity(problems);
     assert.deepEqual(await seatsOf(departure._id), { seatsBooked: 2, seatsHeld: 1 });
     assert.deepEqual(await checkIntegrity(), []);
-  });
-
-  test("un pedido con el pago o las reservas en otro estado se informa (lo decide una persona)", async () => {
-    const departure = await newDeparture();
-    const { order } = await newOrder(departure, { orderState: "paid", paymentState: "pending", bookingState: "confirmed" });
-    await Departure.updateOne({ _id: departure._id }, { seatsBooked: 1 });
-    const problems = await checkIntegrity();
-    assert.deepEqual(problems.map(({ collection, id, detail, fix }) => [collection, id, detail, fix]), [
-      ["orders", String(order._id), "paid order has a pending payment", null],
-    ]);
   });
 });

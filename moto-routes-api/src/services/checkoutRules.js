@@ -4,9 +4,8 @@ import { hostRepository } from "../repositories/host.repository.js";
 import { conflict, createError, withCode } from "../utils/errors.js";
 
 /*
- * Las reglas de pasar del carrito a plazas apartadas, y sus errores con code. Las comparten los
- * pedidos de la API (order.service.js, hasta que se muden al servicio de pagos en la fase 4) y las
- * reservas de plazas que pide pagos (reservation.service.js), para que digan exactamente lo mismo.
+ * Las reglas de pasar del carrito a plazas apartadas (reservation.service.js, lo que pide el
+ * servicio de pagos en su checkout), y sus errores con code: los mismos que reenvía pagos a la web.
  */
 
 export const cartEmpty = () => withCode(conflict("Cart is empty"), "CART_EMPTY");

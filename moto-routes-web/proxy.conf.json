@@ -13,5 +13,10 @@
     "target": "http://localhost:3002",
     "secure": false,
     "changeOrigin": true
+  },
+  "/payments": {
+    "target": "http://localhost:3003",
+    "secure": false,
+    "changeOrigin": true
   }
 }

@@ -182,7 +182,7 @@ describe("POST /internal/reservations", () => {
     assert.deepEqual(await seatsOf(departure._id), { seatsBooked: 0, seatsHeld: 0 });
   });
 
-  test("OWN_EXPERIENCE y BOOKING_ALREADY_EXISTS (también con los pedidos viejos de la API)", async () => {
+  test("OWN_EXPERIENCE y BOOKING_ALREADY_EXISTS", async () => {
     const departure = await newDeparture();
     const own = await reserve(host, await fill(host, [[departure, 1]]));
     assert.deepEqual([own.status, own.body.code], [403, "OWN_EXPERIENCE"]);
@@ -190,14 +190,6 @@ describe("POST /internal/reservations", () => {
     assert.equal((await reserve(riders[4], await fill(riders[4], [[departure, 1]]))).status, 201);
     const twice = await reserve(riders[4], await fill(riders[4], [[departure, 1]]));
     assert.deepEqual([twice.status, twice.body.code], [409, "BOOKING_ALREADY_EXISTS"]);
-    // Y al revés: el flujo viejo (/api/orders) ve las plazas de pagos
-    const viaOrders = await riders[4].client.post("/orders", { expectedTotal: 50 });
-    assert.deepEqual([viaOrders.status, viaOrders.body.code], [409, "BOOKING_ALREADY_EXISTS"]);
-
-    const other = await newDeparture();
-    assert.equal((await riders[5].client.post("/orders", { expectedTotal: await fill(riders[5], [[other, 1]]) })).status, 201);
-    const afterOrder = await reserve(riders[5], await fill(riders[5], [[other, 1]]));
-    assert.deepEqual([afterOrder.status, afterOrder.body.code], [409, "BOOKING_ALREADY_EXISTS"]);
   });
 
   test("veinte reservas a la vez por las dos últimas plazas: entran dos", async () => {

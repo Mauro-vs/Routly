@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 export const STRIPE_EVENT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Un evento de Stripe ya tratado por el webhook (POST /api/payments/webhook). Stripe puede mandar el
+ * Un evento de Stripe ya tratado por el webhook (POST /payments/webhook). Stripe puede mandar el
  * mismo evento más de una vez: el índice único de eventId hace que solo se trate la primera. Se
  * guarda en la misma transacción que el cambio que provoca (orderService.markPaid o el estado del
  * pago): o se guardan los dos o ninguno, y si falla Stripe lo vuelve a mandar.

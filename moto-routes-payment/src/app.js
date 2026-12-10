@@ -5,6 +5,7 @@ import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
 import { createCheckoutController } from "./controllers/checkout.controller.js";
 import { createOrderController } from "./controllers/order.controller.js";
+import { createPaymentController } from "./controllers/payment.controller.js";
 import { createSystemController } from "./controllers/system.controller.js";
 import { buildOpenApi } from "./docs/openapi.js";
 import { createAuthenticate } from "./middlewares/authenticate.js";
@@ -14,8 +15,10 @@ import { adminRouter } from "./routes/admin.routes.js";
 import { checkoutRouter } from "./routes/checkout.routes.js";
 import { ordersRouter } from "./routes/order.routes.js";
 import { systemRouter } from "./routes/system.routes.js";
+import { webhookRouter } from "./routes/webhook.routes.js";
 import { createCheckoutService } from "./services/checkout.service.js";
 import { createOrderService } from "./services/order.service.js";
+import { createPaymentService } from "./services/payment.service.js";
 
 // Cada línea del registro con el id de la petición: el mismo que en la gateway y en la API
 morgan.token("id", (req) => req.id);
@@ -32,13 +35,15 @@ const LOG_FORMAT = ":method :url :status :response-time ms - :id";
  *   sessions       usuarios, roles y lista negra, de solo lectura (repositories/session.repository.js)
  *   database       { isUp() } para /payments/ready
  *   stockClient    la API interna (clients/stockClient.js); en los tests, testing/fakeStockClient.js
- *   services       opcional: { checkout, orders } ya creados (server.js usa el mismo orderService
- *                  para el barrido)
+ *   stripe         el cliente de Stripe (clients/stripe.js) o null sin clave; en los tests,
+ *                  testing/fakeStripe.js
+ *   services       opcional: { checkout, orders, payments } ya creados (server.js usa los mismos
+ *                  para el barrido y la reconciliación)
  *
  * Cómo sigue una petición: routes (URL, sesión y validación) → controllers (fábricas, sin
  * try/catch) → services (las reglas) → repositories (las consultas) → models.
  */
-export function createApp({ config, ticketKeys, sessionKeySet, sessions, database, stockClient, services = {} }) {
+export function createApp({ config, ticketKeys, sessionKeySet, sessions, database, stockClient, stripe = null, services = {} }) {
   const isProduction = config.env === "production";
   const authenticate = createAuthenticate({
     keySet: sessionKeySet,
@@ -74,7 +79,15 @@ export function createApp({ config, ticketKeys, sessionKeySet, sessions, databas
     })
   );
   if (config.env !== "test") app.use(morgan(LOG_FORMAT));
-  // El webhook de Stripe (fase 4) lee el body en bruto para comprobar su firma: irá antes de esto
+
+  const orderService = services.orders ?? createOrderService({ stockClient, stripe });
+  const paymentService =
+    services.payments ??
+    createPaymentService({ stripe, orderService, webhookSecret: config.stripe.webhookSecret, reconcileHours: config.stripe.reconcileHours });
+  const paymentController = createPaymentController({ paymentService, isTest: config.env === "test" });
+
+  // El webhook de Stripe lee el body en bruto para comprobar su firma: va ANTES de express.json
+  app.use("/payments/webhook", webhookRouter({ controller: paymentController }));
   app.use(express.json({ limit: "20kb" }));
 
   const system = createSystemController({ ticketKeys, database, stockClient });
@@ -100,14 +113,13 @@ export function createApp({ config, ticketKeys, sessionKeySet, sessions, databas
   });
 
   // Los routers con sesión, cada uno con su authenticate en la ruta, como en la API (el test de
-  // políticas de la gateway los lee de aquí). En las fases siguientes: entradas, check-in, Stripe
+  // políticas de la gateway los lee de aquí). En las fases siguientes: entradas y check-in
   const checkoutService = services.checkout ?? createCheckoutService({ stockClient, config });
-  const orderService = services.orders ?? createOrderService({ stockClient });
   const checkoutController = createCheckoutController({ checkoutService });
   const orderController = createOrderController({ orderService });
   router.use("/checkout", checkoutRouter({ controller: checkoutController, authenticate }));
-  router.use("/orders", ordersRouter({ controller: orderController, authenticate }));
-  router.use("/admin", adminRouter({ orderController, authenticate }));
+  router.use("/orders", ordersRouter({ controller: orderController, paymentController, authenticate }));
+  router.use("/admin", adminRouter({ orderController, paymentController, authenticate }));
 
   // Lo demás de /payments pide sesión, como dice la gateway: sin ella, 401; con ella, 404
   router.use(authenticate);

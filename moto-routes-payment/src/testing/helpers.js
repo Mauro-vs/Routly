@@ -86,7 +86,7 @@ export function signSessionToken(
  * stockClient: uno entero (testing/fakeStockClient.js) para los tests con MongoDB (testing/db.js).
  * Devuelve { base, request(path, init), memory, ticketKeys, close() }.
  */
-export async function startApp({ env = {}, config = testConfig(env), databaseUp = true, apiUp = true, sessionKeySet, stockClient } = {}) {
+export async function startApp({ env = {}, config = testConfig(env), databaseUp = true, apiUp = true, sessionKeySet, stockClient, stripe = null } = {}) {
   const ticketKeys = await loadTicketKeys(config.tickets);
   const memory = createMemorySessions();
   const app = createApp({
@@ -96,6 +96,7 @@ export async function startApp({ env = {}, config = testConfig(env), databaseUp 
     sessions: memory.sessions,
     database: { isUp: async () => databaseUp },
     stockClient: stockClient ?? { isUp: async () => apiUp },
+    stripe,
   });
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, "127.0.0.1", () => resolve(listening));

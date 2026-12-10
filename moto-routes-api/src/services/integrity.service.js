@@ -1,5 +1,4 @@
 import { Bike } from "../models/bike.model.js";
-import { Booking } from "../models/booking.model.js";
 import { Cart } from "../models/cart.model.js";
 import { CartItem } from "../models/cartItem.model.js";
 import { Category } from "../models/category.model.js";
@@ -9,9 +8,6 @@ import { Host } from "../models/host.model.js";
 import { Image } from "../models/image.model.js";
 import { IMAGE_OWNERS } from "../models/imageOwners.js";
 import { Location } from "../models/location.model.js";
-import { Order } from "../models/order.model.js";
-import { API_ORDERS } from "../repositories/order.repository.js";
-import { Payment } from "../models/payment.model.js";
 import { Profile } from "../models/profile.model.js";
 import { ROLES, Role } from "../models/role.model.js";
 import { Route } from "../models/route.model.js";
@@ -184,33 +180,17 @@ export async function checkIntegrity() {
     problems.push(problem("cart_items", item._id, detail, () => CartItem.deleteOne({ _id: item._id })));
   }
 
-  // 7. Las plazas de cada salida tienen que cuadrar con sus reservas → se recalculan:
-  //    seatsBooked = las de sus reservas pagadas (confirmed y completed) y las de las reservas de
-  //                  plazas de pagos confirmed o partially_released (menos las ya reembolsadas)
-  //    seatsHeld   = las de sus reservas sin pagar (pending_payment) de pedidos que siguen pending y
-  //                  las de las reservas de plazas de pagos held
-  //    Las dos fuentes mientras convivan los pedidos de la API y los de pagos (hasta la fase 4)
+  // 7. Las plazas de cada salida tienen que cuadrar con las reservas de plazas de los pedidos
+  //    (seat_reservations; los pedidos son del servicio de pagos) → se recalculan:
+  //    seatsBooked = las de las reservas confirmed o partially_released (menos las ya soltadas)
+  //    seatsHeld   = las de las reservas held
   problems.push(...(await seatsProblems()));
-
-  // 8. Cada pedido, con su pago y sus reservas en el estado que le toca → lo decide una persona
-  problems.push(...(await orderProblems()));
 
   return problems;
 }
 
 async function seatsProblems() {
-  const bookings = await Booking.find({ state: { $in: ["pending_payment", "confirmed", "completed"] } }).lean();
-  const pendingOrders = new Set(
-    (await Order.distinct("_id", { _id: { $in: bookings.map((booking) => booking.orderId) }, state: "pending", ...API_ORDERS })).map(String)
-  );
   const expected = new Map();
-  for (const booking of bookings) {
-    const seats = expected.get(String(booking.departureId)) ?? { seatsBooked: 0, seatsHeld: 0 };
-    if (booking.state !== "pending_payment") seats.seatsBooked += booking.seats;
-    else if (pendingOrders.has(String(booking.orderId))) seats.seatsHeld += booking.seats;
-    expected.set(String(booking.departureId), seats);
-  }
-  // Las plazas de los pedidos del servicio de pagos (seat_reservations)
   for (const reservation of await SeatReservation.find({ state: { $in: ["held", "confirmed", "partially_released"] } }).lean()) {
     for (const line of reservation.lines) {
       const seats = expected.get(String(line.departureId)) ?? { seatsBooked: 0, seatsHeld: 0 };
@@ -232,47 +212,9 @@ async function seatsProblems() {
     if (has.seatsBooked === want.seatsBooked && has.seatsHeld === want.seatsHeld) continue;
     problems.push(
       problem("departures", departure._id,
-        `seats are ${has.seatsBooked} booked and ${has.seatsHeld} held but its bookings give ${want.seatsBooked} and ${want.seatsHeld}`,
+        `seats are ${has.seatsBooked} booked and ${has.seatsHeld} held but its seat reservations give ${want.seatsBooked} and ${want.seatsHeld}`,
         () => Departure.updateOne({ _id: departure._id }, want).setOptions(ALL))
     );
-  }
-  return problems;
-}
-
-// El pago y las reservas que le tocan a cada estado del pedido
-const ORDER_RULES = {
-  pending: { payment: ["pending", "processing", "failed"], bookings: ["pending_payment"] },
-  paid: { payment: ["paid"], bookings: ["confirmed", "completed", "cancelled"] },
-  expired: { payment: ["cancelled", "failed", "refunded"], bookings: ["expired"] },
-  cancelled: { payment: ["cancelled", "failed", "refunded"], bookings: ["cancelled"] },
-};
-
-async function orderProblems() {
-  // Solo los de la API: los del servicio de pagos (con stockState) los revisa pagos (FASE 4: quitar)
-  const orders = await Order.find(API_ORDERS).lean();
-  const ids = orders.map((order) => order._id);
-  const payments = new Map((await Payment.find({ orderId: { $in: ids } }).lean()).map((payment) => [String(payment.orderId), payment]));
-  const bookingsByOrder = new Map();
-  for (const booking of await Booking.find({ orderId: { $in: ids } }).lean()) {
-    const list = bookingsByOrder.get(String(booking.orderId)) ?? [];
-    list.push(booking);
-    bookingsByOrder.set(String(booking.orderId), list);
-  }
-
-  const problems = [];
-  for (const order of orders) {
-    const rules = ORDER_RULES[order.state];
-    const payment = payments.get(String(order._id));
-    const bookings = bookingsByOrder.get(String(order._id)) ?? [];
-    let detail = null;
-    if (!payment) detail = "order has no payment";
-    else if (!rules.payment.includes(payment.state)) detail = `${order.state} order has a ${payment.state} payment`;
-    else if (bookings.length === 0) detail = "order has no bookings";
-    else {
-      const wrong = bookings.find((booking) => !rules.bookings.includes(booking.state));
-      if (wrong) detail = `${order.state} order has a ${wrong.state} booking`;
-    }
-    if (detail) problems.push(problem("orders", order._id, detail, null));
   }
   return problems;
 }
