@@ -15,18 +15,14 @@
     <button
       type="button"
       class="btn-primary checkout"
-      [disabled]="!checkoutAvailable() || !canCheckout() || checkingOut()"
-      [attr.aria-busy]="checkingOut()"
+      [disabled]="!canCheckout() || checkingOut()"
       aria-describedby="checkout-motivo"
       (click)="checkout.emit()"
     >
-      {{ checkingOut() ? 'Apartando tus plazas…' : 'Finalizar reserva' }}
+      Continuar
     </button>
-    @if (checkoutAvailable() && canCheckout()) {
-      <p id="checkout-motivo" class="hint">Te guardamos las plazas 15 minutos mientras pagas.</p>
-    }
-    @if (!checkoutAvailable()) {
-      <p id="checkout-motivo" class="hint">{{ checkoutReason() }}</p>
+    @if (canCheckout()) {
+      <p id="checkout-motivo" class="hint">Después, los datos de cada asistente y el pago. Te guardamos las plazas 15 minutos mientras pagas.</p>
     }
     <button type="button" class="btn-ghost" [disabled]="clearing() || checkingOut()" (click)="clear.emit()">Vaciar carrito</button>
   </aside>

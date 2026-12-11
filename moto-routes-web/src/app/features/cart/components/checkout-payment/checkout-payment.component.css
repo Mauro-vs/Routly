@@ -1,0 +1,33 @@
+.payment {
+  display: grid;
+  gap: var(--space-5);
+}
+
+h2 {
+  font-size: 24px;
+  font-weight: 850;
+}
+
+.state ui-icon[name='check-circle'] {
+  color: var(--color-success);
+}
+
+.cancel {
+  justify-self: start;
+}
+
+.spin {
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

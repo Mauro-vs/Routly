@@ -1,0 +1,14 @@
+<nav aria-label="Pasos de la reserva">
+  <ol>
+    @for (step of steps; track step.id; let position = $index) {
+      <li [class.done]="position < index()" [class.current]="position === index()">
+        <span class="dot num" aria-hidden="true">{{ position + 1 }}</span>
+        @if (canGo(position)) {
+          <a routerLink="/carrito" [queryParams]="{ paso: step.id }">{{ step.label }}</a>
+        } @else {
+          <span [attr.aria-current]="position === index() ? 'step' : null">{{ step.label }}</span>
+        }
+      </li>
+    }
+  </ol>
+</nav>

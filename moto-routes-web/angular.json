@@ -28,7 +28,7 @@
             "styles": [
               "src/styles.css"
             ],
-            "allowedCommonJsDependencies": ["leaflet"]
+            "allowedCommonJsDependencies": ["leaflet", "qrcode", "jsqr"]
           },
           "configurations": {
             "production": {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { Order } from '../../../../core/checkout/checkout.models';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
-import { formatPrice, formatTime, formatWeekdayDate, plural } from '../../../../shared/utils/shop-format';
+import { formatCents, formatTime, formatWeekdayDate, plural } from '../../../../shared/utils/shop-format';
 
 /**
  * El resumen del pedido (UI): qué se reserva, el total y, mientras las plazas están apartadas, la
@@ -29,7 +29,7 @@ export class OrderSummaryComponent {
   /** Último par de minutos: en otro color */
   protected readonly urgent = computed(() => this.secondsLeft() < 120);
 
-  protected readonly price = formatPrice;
+  protected readonly price = formatCents;
   protected readonly day = formatWeekdayDate;
   protected readonly time = formatTime;
   protected readonly seats = (count: number) => plural(count, 'plaza', 'plazas');

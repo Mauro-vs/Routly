@@ -1,0 +1,35 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+import { AuthStore } from '../../../core/auth/auth.store';
+import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { IconName } from '../../../shared/ui/icon/icons.generated';
+
+interface AccountLink {
+  path: string;
+  label: string;
+  icon: IconName;
+  /** Solo para quien compra (el admin no) */
+  buyer?: boolean;
+}
+
+const LINKS: readonly AccountLink[] = [
+  { path: '/mi-cuenta', label: 'Resumen', icon: 'squares-four' },
+  { path: '/mi-cuenta/compras', label: 'Mis compras', icon: 'receipt', buyer: true },
+];
+
+/**
+ * El marco de Mi cuenta: la banda con el saludo, el menú lateral (pestañas que se desplazan en el
+ * móvil) y la sección elegida (<router-outlet>). Solo con sesión (authGuard en la ruta).
+ */
+@Component({
+  selector: 'app-account-shell',
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './account-shell.component.html',
+  styleUrl: './account-shell.component.css',
+})
+export class AccountShellComponent {
+  protected readonly store = inject(AuthStore);
+  protected readonly links = computed(() => LINKS.filter((link) => !link.buyer || !this.store.isAdmin()));
+}

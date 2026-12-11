@@ -1,0 +1,40 @@
+<section class="orders" [attr.aria-busy]="store.status() === 'loading'">
+  <h2>Mis compras</h2>
+  @switch (store.status()) {
+    @case ('error') {
+      <div class="state" role="alert">
+        <p>{{ store.error() }}</p>
+        <button type="button" class="btn-primary" (click)="store.load()"><ui-icon name="arrows-clockwise" /> Reintentar</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (store.isEmpty()) {
+        <div class="state">
+          <ui-icon name="receipt" />
+          <p>Aún no has comprado nada.</p>
+          <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+        </div>
+      } @else {
+        <ul>
+          @for (order of store.orders(); track order._id) {
+            <li>
+              <a class="card" [routerLink]="['/mi-cuenta/compras', order._id]">
+                <span class="top">
+                  <strong class="num">{{ order.code }}</strong>
+                  <span class="badge" [class]="states[order.state].tone">{{ states[order.state].label }}</span>
+                </span>
+                <span class="muted">{{ date(order.createdAt) }} · {{ seats(order.totalItems) }}</span>
+                <span class="titles">{{ titles(order) }}</span>
+                <strong class="num">{{ price(order.totalCents) }}</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+    @default {
+      <ui-skeleton height="120px" radius="var(--radius-lg)" />
+      <ui-skeleton height="120px" radius="var(--radius-lg)" />
+    }
+  }
+</section>

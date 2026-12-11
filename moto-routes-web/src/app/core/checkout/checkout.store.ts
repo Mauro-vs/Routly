@@ -40,10 +40,11 @@ export interface StripeReturnParams {
 const PAYABLE: readonly CheckoutPhase[] = ['ready', 'failed'];
 
 /**
- * El pago de un pedido (/reserva/:orderId), con signals. Uno por pantalla: la página lo pone en sus
- * providers y muere con ella (con su cuenta atrás).
+ * El pago de un pedido, con signals: el paso "Pago" de /carrito y el detalle de una compra
+ * (/mi-cuenta/compras/:orderId, que es también la vuelta del banco). Uno por pantalla: la página lo
+ * pone en sus providers y muere con ella (con su cuenta atrás).
  *
- * Flujo: página → CheckoutStore → OrderService / PaymentService → ApiService → /api, y
+ * Flujo: página → CheckoutStore → OrderService / PaymentService → ApiService → /payments, y
  * StripeService → Stripe. La tarjeta va directa de la web a Stripe; la API pregunta a Stripe si se
  * ha cobrado antes de confirmar nada:
  *
@@ -117,7 +118,7 @@ export class CheckoutStore {
   }
 
   /**
-   * Vuelta del banco (3D Secure): Stripe devuelve a /reserva/:orderId?payment_intent=...&redirect_status=...
+   * Vuelta del banco (3D Secure): Stripe devuelve a /mi-cuenta/compras/:orderId?payment_intent=...&redirect_status=...
    * Sin esos parámetros es un start normal.
    */
   async resume(orderId: string, params: StripeReturnParams): Promise<void> {
@@ -144,7 +145,7 @@ export class CheckoutStore {
     this._error.set(null);
     let result;
     try {
-      result = await this.stripe.confirmPayment(elements, `${this.document.location.origin}/reserva/${order._id}`);
+      result = await this.stripe.confirmPayment(elements, `${this.document.location.origin}/mi-cuenta/compras/${order._id}`);
     } catch {
       return this.fail('No hemos podido conectar con la pasarela de pago. Vuelve a intentarlo.');
     }
@@ -242,7 +243,7 @@ export class CheckoutStore {
   private settle(order: Order): void {
     this._order.set(order);
     this._error.set(null);
-    if (order.state === 'paid') this._phase.set('paid');
+    if (order.state === 'paid' || (order.state === 'refunded' && order.paidAt)) this._phase.set('paid');
     else if (order.payment?.state === 'refunded') this.end('refunded', 'PAYMENT_REFUNDED');
     else if (order.state === 'cancelled') this._phase.set('cancelled');
     else this.end('expired', 'ORDER_EXPIRED');

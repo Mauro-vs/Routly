@@ -1,13 +1,15 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { authGuard, buyerGuard, guestGuard, reservaRedirect } from './core/auth/auth.guards';
 
 /*
  * Las pantallas de la web pública, cada una en su trozo (carga diferida). Las URL y sus
  * parámetros van en español: /experiencias?categoria=&anfitrion=&ubicacion=&buscar=&pagina=&orden=
  *
- * La cuenta del cliente: /entrar y /registro solo sin sesión (guestGuard), /mi-cuenta, /carrito y
- * /reserva/:orderId (pagar un pedido) solo con ella (authGuard). Las dos primeras aceptan ?volver= para volver a donde iba.
+ * La cuenta del cliente: /entrar y /registro solo sin sesión (guestGuard), /mi-cuenta y /carrito
+ * solo con ella (authGuard). Las dos primeras aceptan ?volver= para volver a donde iba. El carrito
+ * lleva su paso en la URL (?paso=carrito|asistentes|pago&pedido=). Una compra es
+ * /mi-cuenta/compras/:orderId (y /reserva/:orderId, la de antes, lleva allí).
  */
 export const routes: Routes = [
   {
@@ -50,9 +52,28 @@ export const routes: Routes = [
   },
   {
     path: 'mi-cuenta',
-    title: 'Mi cuenta',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/account/account-page/account-page.component').then((m) => m.AccountPageComponent),
+    loadComponent: () => import('./features/account/account-shell/account-shell.component').then((m) => m.AccountShellComponent),
+    children: [
+      {
+        path: '',
+        title: 'Mi cuenta',
+        loadComponent: () => import('./features/account/account-page/account-page.component').then((m) => m.AccountPageComponent),
+      },
+      {
+        path: 'compras',
+        title: 'Mis compras',
+        canActivate: [buyerGuard],
+        loadComponent: () => import('./features/account/orders-page/orders-page.component').then((m) => m.OrdersPageComponent),
+      },
+      {
+        path: 'compras/:orderId',
+        title: 'Tu compra',
+        canActivate: [buyerGuard],
+        loadComponent: () =>
+          import('./features/account/order-detail-page/order-detail-page.component').then((m) => m.OrderDetailPageComponent),
+      },
+    ],
   },
   {
     path: 'carrito',
@@ -62,10 +83,8 @@ export const routes: Routes = [
   },
   {
     path: 'reserva/:orderId',
-    title: 'Tu reserva',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/checkout/checkout-page/checkout-page.component').then((m) => m.CheckoutPageComponent),
+    canActivate: [reservaRedirect],
+    children: [],
   },
   {
     path: '**',

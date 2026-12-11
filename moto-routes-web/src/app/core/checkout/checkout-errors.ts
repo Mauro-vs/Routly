@@ -4,7 +4,10 @@ import { TimeoutError } from 'rxjs';
 import { errorCode } from '../api/api-error';
 
 /** Los codes que hacen que el carrito haya que volver a leerlo antes de seguir */
-export const CART_CHANGED_CODES: readonly string[] = ['CART_EMPTY', 'CART_NOT_READY', 'CART_TOTAL_CHANGED', 'NOT_ENOUGH_SEATS'];
+export const CART_CHANGED_CODES: readonly string[] = ['CART_EMPTY', 'CART_NOT_READY', 'CART_TOTAL_CHANGED', 'NOT_ENOUGH_SEATS', 'HOLDERS_MISMATCH'];
+
+/** Los codes de los asistentes: se arreglan en el paso "Asistentes" */
+export const HOLDER_CODES: readonly string[] = ['PROFILE_INCOMPLETE', 'PROFILE_EMPTY', 'INVALID_DOCUMENT', 'DUPLICATE_HOLDER', 'HOLDER_DOCUMENT_REQUIRED'];
 
 const MESSAGES: Record<string, string> = {
   // Al crear el pedido desde el carrito
@@ -15,6 +18,14 @@ const MESSAGES: Record<string, string> = {
   OWN_EXPERIENCE: 'No puedes reservar tus propias experiencias.',
   BOOKING_ALREADY_EXISTS: 'Ya tienes una reserva en una de estas salidas.',
   IDEMPOTENCY_IN_PROGRESS: 'Todavía estamos preparando tu pedido. Espera un momento.',
+  // Los titulares (asistentes)
+  PROFILE_INCOMPLETE: 'A tu perfil le faltan datos para comprar a tu nombre: nombre, apellidos y documento.',
+  PROFILE_EMPTY: 'A tu perfil le faltan datos para comprar a tu nombre: nombre, apellidos y documento.',
+  INVALID_DOCUMENT: 'Algún documento no es válido. Revisa el número y la letra.',
+  DUPLICATE_HOLDER: 'Ese documento ya tiene una entrada en esa salida. Cada asistente necesita el suyo.',
+  HOLDERS_MISMATCH: 'El número de asistentes no coincide con las plazas. Revisa el carrito.',
+  HOLDER_DOCUMENT_REQUIRED: 'Esta salida pide el documento de cada asistente.',
+  PII_UNAVAILABLE: 'Ahora mismo no podemos guardar los datos de los asistentes. Vuelve a intentarlo más tarde.',
   // El pedido
   ORDER_NOT_FOUND: 'No encontramos ese pedido.',
   ORDER_NOT_PENDING: 'Este pedido ya no está pendiente de pago.',

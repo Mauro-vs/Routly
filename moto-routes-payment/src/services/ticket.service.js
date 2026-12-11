@@ -83,7 +83,8 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
   }
 
   // Lo que ve quien tiene la entrada: con la experiencia (la foto de la compra) y, si es valid, el QR
-  async function present(ticket, item, { withQr = true } = {}) {
+  // user: quien la pide (boughtByMe: la compró él, así la web sabe si puede cambiar el titular)
+  async function present(ticket, item, user, { withQr = true } = {}) {
     return {
       _id: ticket._id,
       code: ticket.code,
@@ -96,6 +97,7 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
       priceCents: ticket.priceCents,
       holder: presentHolder(ticket.holder),
       qrVersion: ticket.qrVersion,
+      boughtByMe: Boolean(user) && sameId(ticket.userId, user.id),
       checkedInAt: ticket.checkedInAt ?? null,
       experience: item
         ? { title: item.experienceTitle, slug: item.experienceSlug, coverImage: item.coverImage ?? null, departureSku: item.departureSku }
@@ -104,10 +106,10 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
     };
   }
 
-  async function presentMany(tickets, options) {
+  async function presentMany(tickets, user, options) {
     const items = await orderItemRepository.findByIds([...new Set(tickets.map((ticket) => String(ticket.orderItemId)))]);
     const byId = new Map(items.map((item) => [String(item._id), item]));
-    return Promise.all(tickets.map((ticket) => present(ticket, byId.get(String(ticket.orderItemId)), options)));
+    return Promise.all(tickets.map((ticket) => present(ticket, byId.get(String(ticket.orderItemId)), user, options)));
   }
 
   const isHolder = (user, ticket) => Boolean(user.email) && ticket.holder?.email === String(user.email).toLowerCase();
@@ -135,7 +137,7 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
     /** Mis entradas: las que compré y las que están a mi nombre. when: upcoming | past */
     async mine(user, { when, page, limit, now = new Date() }) {
       const [tickets, total] = await ticketRepository.findMine({ userId: user.id, email: String(user.email ?? "").toLowerCase() }, { when, now, skip: (page - 1) * limit, limit });
-      return { data: await presentMany(tickets), total };
+      return { data: await presentMany(tickets, user), total };
     },
 
     /** Una entrada con su QR: el comprador, su titular (por el correo de su cuenta) o el admin */
@@ -144,7 +146,7 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
       const own = ticket && (sameId(ticket.userId, user.id) || isHolder(user, ticket));
       if (!ticket || (!own && !isAdmin(user))) throw ticketNotFound();
       if (!own) log(user, "ticket", { departureId: ticket.departureId, ticketId: ticket._id, requestId });
-      const [presented] = await presentMany([ticket]);
+      const [presented] = await presentMany([ticket], user);
       return presented;
     },
 
@@ -173,7 +175,7 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
         return ticketRepository.changeHolder(ticket._id, { fromVersion: ticket.qrVersion, states: ["pending_payment", "valid"], holder }, { session });
       });
       if (!changed) throw withCode(conflict("The ticket changed meanwhile, please try again"), "TICKET_CHANGED");
-      return present(changed, item);
+      return present(changed, item, user);
     },
 
     /** Las salidas del anfitrión que no han terminado (el admin, todas), con vendidas y entradas */

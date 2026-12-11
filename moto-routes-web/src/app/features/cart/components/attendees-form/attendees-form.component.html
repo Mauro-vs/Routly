@@ -1,0 +1,86 @@
+<form class="attendees" (submit)="submit($event)" novalidate [attr.aria-busy]="busy()">
+  <h2>¿Quién va?</h2>
+  <p class="muted">Cada plaza es una entrada a nombre de una persona. El guía comprobará su documento al salir.</p>
+
+  @if (!canBuy()) {
+    <p class="form-warning" role="status">
+      Para usar «Soy yo» completa en tu perfil: {{ missingToBuy().join(', ') }}.
+      <a routerLink="/mi-cuenta/documento" [queryParams]="{ volver }">Completar mi perfil</a>
+    </p>
+  }
+
+  @for (group of groups(); track group.departureId) {
+    <fieldset class="card">
+      <legend>
+        <strong>{{ group.title }}</strong>
+        @if (group.startAt) {
+          <span class="muted"><ui-icon name="calendar-blank" /> {{ day(group.startAt) }} · {{ time(group.startAt) }}</span>
+        }
+      </legend>
+
+      @for (seat of group.seats; track $index; let index = $index) {
+        <div class="seat" [formGroup]="seat">
+          <h3>Plaza {{ index + 1 }}</h3>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="seat.controls.useProfile.value"
+              [disabled]="!canBuy()"
+              (change)="toggle(group.departureId, index, $event)"
+            />
+            <span>Soy yo <small>Con los datos de tu perfil</small></span>
+          </label>
+
+          @if (seat.controls.useProfile.value) {
+            <p class="me">
+              <strong>{{ myName() }}</strong>
+              <span class="muted">{{ myEmail() }}</span>
+              <span class="num">{{ myDocument() }}</span>
+            </p>
+          } @else {
+            <div class="form-grid">
+              <label class="field">
+                Nombre y apellidos
+                <input type="text" formControlName="fullName" autocomplete="off" [attr.aria-invalid]="!!problem(seat, 'fullName')" />
+                @if (problem(seat, 'fullName'); as message) {
+                  <small class="field-error">{{ message }}</small>
+                }
+              </label>
+              <label class="field">
+                Correo
+                <input type="email" formControlName="email" autocomplete="off" [attr.aria-invalid]="!!problem(seat, 'email')" />
+                <small>Verá su entrada con este correo.</small>
+                @if (problem(seat, 'email'); as message) {
+                  <small class="field-error">{{ message }}</small>
+                }
+              </label>
+              <label class="field">
+                Documento
+                <select formControlName="documentType">
+                  @for (type of documentTypes; track type) {
+                    <option [value]="type">{{ documentLabels[type] }}</option>
+                  }
+                </select>
+              </label>
+              <label class="field">
+                Número
+                <input type="text" formControlName="documentNumber" autocomplete="off" spellcheck="false" [attr.aria-invalid]="!!problem(seat, 'document')" />
+                @if (problem(seat, 'document'); as message) {
+                  <small class="field-error">{{ message }}</small>
+                }
+              </label>
+            </div>
+          }
+        </div>
+      }
+    </fieldset>
+  }
+
+  <p class="muted small">Del documento solo guardamos el tipo y los 4 últimos caracteres, y los borramos 30 días después de la salida.</p>
+  <div class="actions">
+    <button type="button" class="btn-ghost" [disabled]="busy()" (click)="back.emit()">Volver al carrito</button>
+    <button type="submit" class="btn-primary" [disabled]="busy()" [attr.aria-busy]="busy()">
+      {{ busy() ? 'Apartando tus plazas…' : 'Ir al pago' }}
+    </button>
+  </div>
+</form>

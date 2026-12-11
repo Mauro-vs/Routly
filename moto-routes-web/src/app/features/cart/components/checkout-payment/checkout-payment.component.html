@@ -1,0 +1,63 @@
+<div class="payment" aria-live="polite">
+  @switch (phase()) {
+    @case ('loading') {
+      <ui-skeleton height="220px" radius="var(--radius-lg)" />
+    }
+    @case ('processing') {
+      <div class="state">
+        <ui-icon class="spin" name="arrows-clockwise" />
+        <p><strong>Tu banco está confirmando el pago…</strong></p>
+        <p class="muted">No cierres esta página. Si tardara, lo verás en Mis compras.</p>
+        @if (error(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+          <button type="button" class="btn-primary" (click)="checkAgain.emit()">Comprobar de nuevo</button>
+        }
+      </div>
+    }
+    @case ('paid') {
+      <div class="state">
+        <ui-icon name="check-circle" />
+        <p><strong>¡Pagado!</strong> Tus entradas ya están en Mis entradas.</p>
+      </div>
+    }
+    @case ('expired') {
+      <div class="state">
+        <ui-icon name="clock" />
+        <p>{{ error() ?? 'Se acabó el tiempo: las plazas han vuelto a la salida.' }}</p>
+        <a class="btn-primary" routerLink="/experiencias">Elegir otra salida</a>
+      </div>
+    }
+    @case ('refunded') {
+      <div class="state">
+        <ui-icon name="warning-circle" />
+        <p>{{ error() }}</p>
+        <a class="btn-primary" routerLink="/experiencias">Elegir otra salida</a>
+      </div>
+    }
+    @case ('cancelled') {
+      <div class="state">
+        <p>Has cancelado este pedido. Las plazas han vuelto a la salida.</p>
+        <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <ui-icon name="warning-circle" />
+        <p>{{ error() }}</p>
+      </div>
+    }
+    @default {
+      <h2>Pago</h2>
+      @if (phase() === 'failed' && error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+    }
+  }
+
+  @if (showForm()) {
+    <app-payment-form [clientSecret]="clientSecret()!" [amount]="amount()" [paying]="phase() === 'paying'" (pay)="pay.emit($event)" />
+  }
+  @if (canCancel()) {
+    <button type="button" class="btn-ghost cancel" [disabled]="cancelling()" (click)="cancel.emit()">Cancelar pedido</button>
+  }
+</div>

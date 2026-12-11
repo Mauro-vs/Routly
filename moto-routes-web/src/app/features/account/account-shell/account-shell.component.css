@@ -1,0 +1,88 @@
+:host {
+  display: block;
+}
+
+.head .wrap {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+}
+
+h1 {
+  font-size: clamp(34px, 4.6vw, 56px);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.sub {
+  color: var(--color-on-band-muted);
+  font-weight: 650;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  padding-block: var(--space-5) var(--space-7);
+}
+
+ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a:hover {
+  background: var(--color-surface);
+}
+
+a.active {
+  background: var(--color-surface);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+  font-weight: 800;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* En el móvil, el menú son pestañas que se desplazan de lado */
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  ul {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  li {
+    scroll-snap-align: start;
+  }
+
+  a.active {
+    box-shadow: inset 0 -3px 0 var(--color-primary);
+  }
+}

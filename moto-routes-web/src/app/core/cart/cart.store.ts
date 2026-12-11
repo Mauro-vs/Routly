@@ -5,7 +5,7 @@ import { TimeoutError } from 'rxjs';
 import { errorCode, isAbortError, mightHaveArrived } from '../api/api-error';
 import { AuthStore } from '../auth/auth.store';
 import { CART_CHANGED_CODES, checkoutErrorMessage } from '../checkout/checkout-errors';
-import { Order } from '../checkout/checkout.models';
+import { CheckoutHolders, Order } from '../checkout/checkout.models';
 import { OrderService } from '../checkout/order.service';
 import { AddToCart, Cart, EMPTY_CART, countsInTotal } from './cart.models';
 import { CartService } from './cart.service';
@@ -65,6 +65,40 @@ export function cartErrorMessage(error: unknown): string {
 
 const sameAdd = (a: AddToCart, b: AddToCart): boolean => a.departureId === b.departureId && a.quantity === b.quantity;
 
+// ---------- La clave de "Ir al pago" ----------
+
+/** Dónde se guarda la clave del checkout: sobrevive a recargar la página (sessionStorage) */
+export const CHECKOUT_KEY_STORAGE = 'routly-web.checkout-key';
+
+/**
+ * La Idempotency-Key del checkout, una por intención: la misma mientras no cambien ni el total ni
+ * los titulares (signature), también tras recargar. Así un doble clic, un fallo de red o una recarga
+ * dan el mismo pedido; cambiar algo es otra intención y otra clave.
+ */
+function checkoutKeyFor(signature: string): string {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CHECKOUT_KEY_STORAGE) ?? 'null') as { signature?: string; key?: string } | null;
+    if (saved?.signature === signature && saved.key) return saved.key;
+  } catch {
+    // Algo raro guardado: se ignora
+  }
+  const key = crypto.randomUUID();
+  try {
+    sessionStorage.setItem(CHECKOUT_KEY_STORAGE, JSON.stringify({ signature, key }));
+  } catch {
+    // Sin sessionStorage (modo privado estricto): la clave vale para esta página
+  }
+  return key;
+}
+
+function forgetCheckoutKey(): void {
+  try {
+    sessionStorage.removeItem(CHECKOUT_KEY_STORAGE);
+  } catch {
+    // Nada que borrar
+  }
+}
+
 // ---------- El estado ----------
 
 /**
@@ -87,12 +121,11 @@ export class CartStore {
   private controller: AbortController | null = null;
   // El último "Añadir al carrito" que falló sin saber si llegó: su entrada y su Idempotency-Key
   private pendingAdd: { input: AddToCart; key: string } | null = null;
-  // El último "Finalizar reserva" que falló sin saber si llegó: el total que se vio y su clave
-  private pendingCheckout: { total: number; key: string } | null = null;
 
   private readonly _cart = signal<Cart>(EMPTY_CART);
   private readonly _status = signal<CartStatus>('idle');
   private readonly _error = signal<string | null>(null);
+  private readonly _errorCode = signal<string | null>(null);
   private readonly _adding = signal(false);
   private readonly _clearing = signal(false);
   private readonly _checkingOut = signal(false);
@@ -102,9 +135,11 @@ export class CartStore {
   readonly status = this._status.asReadonly();
   /** El último fallo, ya en español (de cargar o de un cambio) */
   readonly error = this._error.asReadonly();
+  /** El code del último fallo del checkout (para saber a qué paso volver) */
+  readonly errorCode = this._errorCode.asReadonly();
   readonly adding = this._adding.asReadonly();
   readonly clearing = this._clearing.asReadonly();
-  /** Creando el pedido ("Finalizar reserva", desactivado mientras tanto) */
+  /** Creando el pedido ("Ir al pago", desactivado mientras tanto) */
   readonly checkingOut = this._checkingOut.asReadonly();
   /** La línea que se está cambiando o quitando, para desactivar sus botones */
   readonly pendingItemId = this._pendingItemId.asReadonly();
@@ -190,33 +225,36 @@ export class CartStore {
   }
 
   /**
-   * "Finalizar reserva": crea el pedido con todo el carrito y aparta sus plazas 15 minutos. Devuelve
-   * el pedido (la página va a /reserva/:id) o null, con el motivo en error().
+   * "Ir al pago": crea el pedido con todo el carrito y un titular por plaza (paso "Asistentes"), y
+   * aparta sus plazas 15 minutos. Devuelve el pedido (la página pasa al paso "Pago") o null, con el
+   * motivo en error() y el code en errorCode().
    *
    * Manda el total que está viendo el rider (expectedTotal): si la API calcula otro (un precio
    * nuevo) o alguna salida ya no se puede comprar, se relee el carrito para que lo vea antes de
-   * pagar. Como "Añadir", lleva una Idempotency-Key por intención: si falla sin saber si llegó, al
-   * volver a pulsar con el mismo total se reutiliza y la API no crea dos pedidos.
+   * pagar. La Idempotency-Key es una por intención (checkoutKeyFor): el mismo total y los mismos
+   * titulares reutilizan la clave, y la API no crea dos pedidos.
    */
-  async checkout(): Promise<Order | null> {
+  async checkout(holders: CheckoutHolders[]): Promise<Order | null> {
     if (this._checkingOut()) return null;
     const total = this.total();
-    const key = this.pendingCheckout?.total === total ? this.pendingCheckout.key : crypto.randomUUID();
-    this.pendingCheckout = null;
+    const key = checkoutKeyFor(JSON.stringify({ total, holders }));
     this._checkingOut.set(true);
     this._error.set(null);
+    this._errorCode.set(null);
     try {
-      const order = await this.orders.create(total, key);
+      const order = await this.orders.create(total, holders, key);
+      forgetCheckoutKey();
       // La API ya ha vaciado el carrito en la misma transacción
       this.controller?.abort();
       this._cart.set(EMPTY_CART);
       this._status.set('ready');
       return order;
     } catch (error) {
-      if (mightHaveArrived(error)) this.pendingCheckout = { total, key };
       const message = checkoutErrorMessage(error);
-      if (CART_CHANGED_CODES.includes(errorCode(error) ?? '')) await this.load();
+      const code = errorCode(error);
+      if (CART_CHANGED_CODES.includes(code ?? '')) await this.load();
       this._error.set(message);
+      this._errorCode.set(code ?? null);
       return null;
     } finally {
       this._checkingOut.set(false);
@@ -228,7 +266,6 @@ export class CartStore {
     this.controller?.abort();
     this.controller = null;
     this.pendingAdd = null;
-    this.pendingCheckout = null;
     this._cart.set(EMPTY_CART);
     this._status.set('idle');
     this._error.set(null);

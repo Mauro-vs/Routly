@@ -117,7 +117,7 @@ export function buildOpenApi() {
               "application/json": {
                 schema: {
                   type: "object",
-                  required: ["expectedTotal"],
+                  required: ["expectedTotal", "holders"],
                   properties: {
                     expectedTotal: { type: "number", example: 223.5 },
                     holders: {

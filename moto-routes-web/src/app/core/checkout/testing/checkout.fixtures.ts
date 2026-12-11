@@ -1,10 +1,21 @@
 import type { Appearance, StripeElements } from '@stripe/stripe-js';
 
-import { Order } from '../checkout.models';
-import { PaymentsOrder } from '../payments.adapter';
+import { Order, OrderTicket, Ticket } from '../checkout.models';
 import { StripePayResult } from '../stripe.service';
 
-/** Un pedido como lo manda la API, con lo que haga falta cambiado. */
+const TICKET: OrderTicket = {
+  _id: 'tkt-1',
+  code: 'RTL-TKT-261209-AB12C',
+  state: 'pending_payment',
+  orderItemId: 'item-1',
+  departureId: 'dep-1',
+  startAt: '2026-12-13T07:00:00.000Z',
+  endAt: '2026-12-13T15:00:00.000Z',
+  priceCents: 12000,
+  holder: { fullName: 'Marta Ruiz', email: 'marta@routly.dev', isBuyer: true, documentType: 'dni', documentLast4: '678Z' },
+};
+
+/** Un pedido como lo manda el servicio de pagos (/payments), con lo que haga falta cambiado. */
 export function order(overrides: Partial<Order> = {}): Order {
   return {
     _id: 'ord-1',
@@ -18,52 +29,7 @@ export function order(overrides: Partial<Order> = {}): Order {
     paidAt: null,
     expiredAt: null,
     cancelledAt: null,
-    createdAt: '2026-12-09T16:00:00.000Z',
-    items: [
-      {
-        _id: 'item-1',
-        departureId: 'dep-1',
-        experienceId: 'exp-1',
-        seats: 2,
-        unitPrice: 120,
-        subtotal: 240,
-        experienceTitle: 'Pirineo en moto',
-        experienceSlug: 'pirineo-en-moto',
-        departureSku: 'RTL-DEP-261108-7QX2M',
-        startAt: '2026-12-13T07:00:00.000Z',
-        endAt: '2026-12-13T15:00:00.000Z',
-      },
-    ],
-    payment: { _id: 'pay-1', state: 'pending', provider: 'stripe', amountCents: 24000, currency: 'EUR', lastError: null, paidAt: null },
-    bookings: [{ _id: 'bkg-1', code: 'RTL-BKG-261209-9QW2M', departureId: 'dep-1', experienceId: 'exp-1', seats: 2, unitPrice: 120, totalPrice: 240, state: 'pending_payment' }],
-    ...overrides,
-  };
-}
-
-/** El mismo pedido ya pagado */
-export const paidOrder = (overrides: Partial<Order> = {}): Order =>
-  order({
-    state: 'paid',
-    paidAt: '2026-12-09T16:04:00.000Z',
-    payment: { _id: 'pay-1', state: 'paid', provider: 'stripe', amountCents: 24000, currency: 'EUR', lastError: null, paidAt: '2026-12-09T16:04:00.000Z' },
-    bookings: [{ _id: 'bkg-1', code: 'RTL-BKG-261209-9QW2M', departureId: 'dep-1', experienceId: 'exp-1', seats: 2, unitPrice: 120, totalPrice: 240, state: 'confirmed' }],
-    ...overrides,
-  });
-
-/** Un pedido como lo manda el servicio de pagos (/payments): céntimos en las líneas y entradas */
-export function paymentsOrder(overrides: Partial<PaymentsOrder> = {}): PaymentsOrder {
-  return {
-    _id: 'ord-1',
-    code: 'RTL-ORD-261209-4KX7P',
-    state: 'pending',
-    total: 240,
-    totalCents: 24000,
-    totalItems: 2,
-    currency: 'EUR',
-    expiresAt: '2026-12-09T16:15:00.000Z',
-    paidAt: null,
-    expiredAt: null,
-    cancelledAt: null,
+    refundedCents: 0,
     createdAt: '2026-12-09T16:00:00.000Z',
     items: [
       {
@@ -75,6 +41,7 @@ export function paymentsOrder(overrides: Partial<PaymentsOrder> = {}): PaymentsO
         subtotalCents: 24000,
         experienceTitle: 'Pirineo en moto',
         experienceSlug: 'pirineo-en-moto',
+        coverImage: null,
         departureSku: 'RTL-DEP-261108-7QX2M',
         startAt: '2026-12-13T07:00:00.000Z',
         endAt: '2026-12-13T15:00:00.000Z',
@@ -82,9 +49,41 @@ export function paymentsOrder(overrides: Partial<PaymentsOrder> = {}): PaymentsO
     ],
     payment: { state: 'pending', amountCents: 24000, lastError: null, paidAt: null },
     tickets: [
-      { _id: 'tkt-1', code: 'RTL-TKT-261209-AB12C', state: 'pending_payment', orderItemId: 'item-1', departureId: 'dep-1', priceCents: 12000 },
-      { _id: 'tkt-2', code: 'RTL-TKT-261209-CD34E', state: 'pending_payment', orderItemId: 'item-1', departureId: 'dep-1', priceCents: 12000 },
+      TICKET,
+      { ...TICKET, _id: 'tkt-2', code: 'RTL-TKT-261209-CD34E', holder: { fullName: 'Luis Pardo', email: 'luis@example.com', isBuyer: false, documentType: 'nie', documentLast4: '567L' } },
     ],
+    ...overrides,
+  };
+}
+
+/** El mismo pedido ya pagado */
+export const paidOrder = (overrides: Partial<Order> = {}): Order =>
+  order({
+    state: 'paid',
+    paidAt: '2026-12-09T16:04:00.000Z',
+    payment: { state: 'paid', amountCents: 24000, lastError: null, paidAt: '2026-12-09T16:04:00.000Z' },
+    tickets: order().tickets!.map((ticket) => ({ ...ticket, state: 'valid' })),
+    ...overrides,
+  });
+
+/** Una de mis entradas (GET /payments/tickets/:id) */
+export function ticket(overrides: Partial<Ticket> = {}): Ticket {
+  return {
+    _id: 'tkt-1',
+    code: 'RTL-TKT-261209-AB12C',
+    state: 'valid',
+    orderId: 'ord-1',
+    departureId: 'dep-1',
+    experienceId: 'exp-1',
+    startAt: '2026-12-13T07:00:00.000Z',
+    endAt: '2026-12-13T15:00:00.000Z',
+    priceCents: 12000,
+    holder: TICKET.holder,
+    qrVersion: 1,
+    boughtByMe: true,
+    checkedInAt: null,
+    experience: { title: 'Pirineo en moto', slug: 'pirineo-en-moto', coverImage: null, departureSku: 'RTL-DEP-261108-7QX2M' },
+    qrToken: 'eyJhbGciOiJFZERTQSJ9.eyJ0aWQiOiJ0a3QtMSJ9.firma',
     ...overrides,
   };
 }
@@ -95,6 +94,8 @@ export function paymentsOrder(overrides: Partial<PaymentsOrder> = {}): PaymentsO
  */
 export class FakeStripeService {
   calls = 0;
+  /** A dónde vuelve el banco (return_url) en la última llamada */
+  returnUrl: string | null = null;
   /** Lo que ha pedido el formulario: el clientSecret, el aspecto y el Payment Element montado */
   readonly elementsCalls: { clientSecret: string; appearance?: Appearance }[] = [];
   readonly fakeElements = new FakeElements();
@@ -103,8 +104,9 @@ export class FakeStripeService {
   hold = false;
   private release_: (() => void) | null = null;
 
-  async confirmPayment(_elements: StripeElements, _returnUrl: string): Promise<StripePayResult> {
+  async confirmPayment(_elements: StripeElements, returnUrl: string): Promise<StripePayResult> {
     this.calls++;
+    this.returnUrl = returnUrl;
     if (this.hold) await new Promise<void>((resolve) => (this.release_ = resolve));
     return this.results.shift() ?? {};
   }

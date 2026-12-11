@@ -75,3 +75,53 @@
 .field textarea[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
+
+/* Una casilla con su texto al lado ("Soy yo", el consentimiento, las preferencias) */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+  flex: none;
+}
+
+.check small {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: 450;
+}
+
+/* Los campos de un formulario en dos columnas (una en el móvil) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-4);
+}
+
+/* Lo que sale bien ("Guardado"): como .form-error, en verde */
+.form-ok {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+/* Un aviso que no es un error (perfil incompleto...) */
+.form-warning {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-weight: 600;
+}

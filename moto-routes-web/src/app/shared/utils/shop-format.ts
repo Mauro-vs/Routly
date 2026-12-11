@@ -20,6 +20,11 @@ export function formatPrice(value: number): string {
   return (Number.isInteger(value) ? wholePrice : centsPrice).format(value);
 }
 
+/** Céntimos (lo que guarda el servicio de pagos): 8900 → "89 €"; 14950 → "149,50 €" */
+export function formatCents(cents: number): string {
+  return formatPrice(cents / 100);
+}
+
 /** "20 nov" (sin el punto de la abreviatura) */
 export function formatShortDate(iso: string): string {
   return shortDate.format(new Date(iso)).replace('.', '');

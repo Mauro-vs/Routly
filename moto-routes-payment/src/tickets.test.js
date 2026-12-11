@@ -210,15 +210,6 @@ describe("titulares en el checkout", () => {
     assert.deepEqual([other.status, other.body.code], [422, "IDEMPOTENCY_KEY_REUSED"]);
   });
 
-  it("transición hasta la fase 8: sin holders (lo que manda hoy la web), el comprador en la primera plaza de cada salida", async () => {
-    const rider = await t.user();
-    t.stock.fillCart(rider.id);
-    const response = await post(rider, { expectedTotal: TOTAL });
-    assert.equal(response.status, 201, JSON.stringify(response.body));
-    const holders = response.body.data.tickets.map((ticket) => ticket.holder?.isBuyer ?? null);
-    assert.deepEqual(holders.sort(), [null, true, true]);
-  });
-
   it("sin DOCUMENT_HASH_PEPPER: 503 PII_UNAVAILABLE sin apartar nada", async () => {
     const service = createCheckoutService({ stockClient: t.stock, config: { orders: { holdMinutes: 15 }, holders: { pepper: null } } });
     const before = t.stock.calls.length;
@@ -238,6 +229,8 @@ describe("el QR y mis entradas", () => {
     const read = await rider.get(`/payments/tickets/${ticket._id}`);
     assert.equal(read.status, 200, JSON.stringify(read.body));
     const { qrToken } = read.body.data;
+    // La compró él: la web le deja cambiar el titular
+    assert.equal(read.body.data.boughtByMe, true);
     assert.equal(decodeProtectedHeader(qrToken).kid, t.app.ticketKeys.kid);
     const { payload, protectedHeader } = await jwtVerify(qrToken, createLocalJWKSet(t.app.ticketKeys.jwks), { issuer: QR_ISSUER, audience: QR_AUDIENCE });
     assert.equal(protectedHeader.alg, "EdDSA");

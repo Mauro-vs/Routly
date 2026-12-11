@@ -15,12 +15,12 @@
         <strong>{{ item.experienceTitle }}</strong>
         <span class="muted"><ui-icon name="calendar-blank" /> {{ day(item.startAt) }} · {{ time(item.startAt) }}</span>
         <span class="row num">
-          <span>{{ seats(item.seats) }} × {{ price(item.unitPrice) }}</span>
-          <span>{{ price(item.subtotal) }}</span>
+          <span>{{ seats(item.seats) }} × {{ price(item.unitPriceCents) }}</span>
+          <span>{{ price(item.subtotalCents) }}</span>
         </span>
       </li>
     }
   </ul>
 
-  <p class="total row num"><span>Total</span><strong>{{ price(order().total) }}</strong></p>
+  <p class="total row num"><span>Total</span><strong>{{ price(order().totalCents) }}</strong></p>
 </aside>

@@ -67,7 +67,9 @@ describe('CheckoutStore', () => {
     expect(stripe.calls).toBe(1);
     expect(payments.confirm).toHaveBeenCalledOnceWith('ord-1');
     expect(store.phase()).toBe('paid');
-    expect(store.order()?.bookings[0].state).toBe('confirmed');
+    expect(store.order()?.tickets?.[0].state).toBe('valid');
+    // El banco vuelve al detalle de la compra
+    expect(stripe.returnUrl).toBe(`${location.origin}/mi-cuenta/compras/ord-1`);
     expect(store.canPay()).toBeFalse();
   });
 

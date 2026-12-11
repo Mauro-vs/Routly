@@ -1,0 +1,68 @@
+<section class="detail" [attr.aria-busy]="store.phase() === 'loading'">
+  <a class="back" routerLink="/mi-cuenta/compras"><ui-icon name="arrow-left" /> Mis compras</a>
+
+  @if (store.order(); as order) {
+    <header class="top">
+      <h2 class="num">{{ order.code }}</h2>
+      <span class="badge" [class]="states[order.state].tone">{{ states[order.state].label }}</span>
+    </header>
+    <p class="muted">
+      Comprado el {{ date(order.createdAt) }} · {{ seats(order.totalItems) }} · <strong class="num">{{ price(order.totalCents) }}</strong>
+      @if (order.payment; as payment) {
+        · Pago: {{ paymentStates[payment.state] }}
+      }
+    </p>
+
+    @if (paying() || store.phase() === 'processing') {
+      <div class="card">
+        <app-checkout-payment
+          [phase]="store.phase()"
+          [error]="store.error()"
+          [clientSecret]="store.clientSecret()"
+          [amount]="order.total"
+          [canCancel]="store.canCancel()"
+          [cancelling]="store.cancelling()"
+          (pay)="store.pay($event)"
+          (cancel)="cancel()"
+          (checkAgain)="store.checkAgain()"
+        />
+        @if (store.canPay() || store.phase() === 'paying') {
+          <p class="muted num">Te guardamos las plazas {{ left() }} más.</p>
+        }
+      </div>
+    } @else if (store.phase() === 'paid') {
+      <p class="form-ok" role="status">Pagado. Tus entradas, con su QR, están en <a routerLink="/mi-cuenta/entradas">Mis entradas</a>.</p>
+    }
+
+    @for (item of order.items; track item._id) {
+      <article class="card">
+        <h3>{{ item.experienceTitle }}</h3>
+        <p class="muted"><ui-icon name="calendar-blank" /> {{ day(item.startAt) }} · {{ time(item.startAt) }} · {{ seats(item.seats) }} × {{ price(item.unitPriceCents) }}</p>
+        <ul class="tickets">
+          @for (ticket of ticketsOf(item); track ticket._id) {
+            <li>
+              <span>
+                <strong>{{ ticket.holder?.fullName ?? 'Sin titular' }}</strong>
+                @if (ticket.holder?.documentType) {
+                  <span class="muted num"> · {{ mask(ticket.holder?.documentType, ticket.holder?.documentLast4) }}</span>
+                }
+                <br /><span class="muted num">{{ ticket.code }}</span>
+              </span>
+              <span class="badge" [class]="ticketStates[ticket.state].tone">{{ ticketStates[ticket.state].label }}</span>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+  } @else if (store.phase() === 'error') {
+    <div class="state" role="alert">
+      <ui-icon name="warning-circle" />
+      <p>{{ store.error() }}</p>
+      <a class="btn-primary" routerLink="/mi-cuenta/compras">Volver a mis compras</a>
+    </div>
+  } @else {
+    <ui-skeleton height="260px" radius="var(--radius-lg)" />
+  }
+</section>
+
+<ui-confirm-dialog title="¿Cancelar el pedido?" message="Las plazas volverán a la salida y no se te cobrará nada." confirmLabel="Cancelar pedido" [danger]="true" />

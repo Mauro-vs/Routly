@@ -2,7 +2,6 @@ import { Injectable, inject } from '@angular/core';
 
 import { ApiService, ORDERS_URL } from '../api/api.service';
 import { Order, PaymentIntentInfo } from './checkout.models';
-import { PaymentsOrder, toOrder } from './payments.adapter';
 
 /**
  * Las dos llamadas de pagar (/payments/orders/:id/intent y /confirm), sin estado. Las usa
@@ -22,6 +21,6 @@ export class PaymentService {
    * state paid (200) o, si el banco aún lo procesa (202), pending con payment.state processing.
    */
   async confirm(orderId: string): Promise<Order> {
-    return toOrder((await this.api.post<{ data: PaymentsOrder }>(`${ORDERS_URL}/${orderId}/confirm`, {})).data);
+    return (await this.api.post<{ data: Order }>(`${ORDERS_URL}/${orderId}/confirm`, {})).data;
   }
 }

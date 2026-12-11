@@ -1,0 +1,23 @@
+<section class="on-band head">
+  <div class="wrap">
+    <h1>Mi cuenta</h1>
+    <p class="sub">Hola, {{ store.firstName() }}</p>
+  </div>
+</section>
+
+<div class="wrap shell">
+  <nav aria-label="Mi cuenta">
+    <ul>
+      @for (link of links(); track link.path) {
+        <li>
+          <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.path === '/mi-cuenta' }" ariaCurrentWhenActive="page">
+            <ui-icon [name]="link.icon" /> {{ link.label }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  <div class="content">
+    <router-outlet />
+  </div>
+</div>

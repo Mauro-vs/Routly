@@ -31,3 +31,13 @@ export const guestGuard: CanActivateFn = async () => {
 export function safeReturnUrl(value: string | null | undefined): string {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/mi-cuenta';
 }
+
+/** Solo quien compra (rider y anfitrión): el admin no compra, sin Compras, Entradas ni Documento. Va tras authGuard */
+export const buyerGuard: CanActivateFn = () => {
+  const store = inject(AuthStore);
+  return store.isAdmin() ? inject(Router).createUrlTree(['/mi-cuenta']) : true;
+};
+
+/** /reserva/:orderId (enlaces viejos y vueltas del banco) → /mi-cuenta/compras/:orderId, con su ?payment_intent= */
+export const reservaRedirect: CanActivateFn = (route) =>
+  inject(Router).createUrlTree(['/mi-cuenta/compras', route.paramMap.get('orderId')], { queryParams: route.queryParams });

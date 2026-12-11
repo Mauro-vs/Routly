@@ -66,6 +66,21 @@ const ICONS = [
   'minus',
   'plus',
   'trash',
+  // mi cuenta, entradas y guía (fase 8 de pagos)
+  'qr-code',
+  'ticket',
+  'receipt',
+  'identification-card',
+  'shield-check',
+  'lock-key',
+  'download-simple',
+  'scan',
+  'arrow-counter-clockwise',
+  'check-circle',
+  'x-circle',
+  'user',
+  'squares-four',
+  'flag-checkered',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

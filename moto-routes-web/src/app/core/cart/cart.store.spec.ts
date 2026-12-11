@@ -7,8 +7,9 @@ import { TimeoutError } from 'rxjs';
 import { AuthUser } from '../auth/auth.models';
 import { AuthStore, SESSION_KEY } from '../auth/auth.store';
 import { EMPTY_CART } from './cart.models';
-import { CartStore, cartErrorMessage } from './cart.store';
-import { paymentsOrder } from '../checkout/testing/checkout.fixtures';
+import { CHECKOUT_KEY_STORAGE, CartStore, cartErrorMessage } from './cart.store';
+import { CheckoutHolders } from '../checkout/checkout.models';
+import { order } from '../checkout/testing/checkout.fixtures';
 import { cart, cartItem } from './testing/cart.fixtures';
 
 const URL = '/api/cart';
@@ -254,10 +255,19 @@ describe('CartStore', () => {
     });
   });
 
-  describe('checkout ("Finalizar reserva")', () => {
+  describe('checkout ("Ir al pago")', () => {
     const ORDERS = '/payments/checkout';
     type Request = ReturnType<HttpTestingController['expectOne']>;
     const settle = () => new Promise((resolve) => setTimeout(resolve));
+    const HOLDERS: CheckoutHolders[] = [
+      {
+        departureId: 'dep-a',
+        tickets: [{ useProfile: true }, { fullName: 'Luis Pardo', email: 'luis@example.com', documentType: 'nie', documentNumber: 'X1234567L' }],
+      },
+    ];
+
+    beforeEach(() => sessionStorage.removeItem(CHECKOUT_KEY_STORAGE));
+    afterEach(() => sessionStorage.removeItem(CHECKOUT_KEY_STORAGE));
 
     async function loaded(): Promise<void> {
       const load = store.load();
@@ -265,9 +275,9 @@ describe('CartStore', () => {
       await load;
     }
 
-    // Pulsa "Finalizar reserva" y responde con respond: devuelve el resultado y la clave
-    async function checkoutWith(respond: (request: Request) => void) {
-      const done = store.checkout();
+    // Pulsa "Ir al pago" y responde con respond: devuelve el resultado y la clave
+    async function checkoutWith(respond: (request: Request) => void, holders = HOLDERS) {
+      const done = store.checkout(holders);
       const request = http.expectOne(ORDERS);
       const key = request.request.headers.get('Idempotency-Key') ?? '';
       const body = request.request.body;
@@ -276,14 +286,16 @@ describe('CartStore', () => {
       return { done, key, body };
     }
 
-    it('crea el pedido con el total que se ve y una clave; el carrito queda vacío', async () => {
+    it('crea el pedido con el total que se ve, los titulares y una clave; el carrito queda vacío', async () => {
       await loaded();
-      const { done, key, body } = await checkoutWith((request) => request.flush({ data: paymentsOrder() }, { status: 201, statusText: 'Created' }));
-      expect(body).toEqual({ expectedTotal: 240 });
+      const { done, key, body } = await checkoutWith((request) => request.flush({ data: order() }, { status: 201, statusText: 'Created' }));
+      expect(body).toEqual({ expectedTotal: 240, holders: HOLDERS });
       expect(key).toMatch(/^[0-9a-f-]{36}$/);
       expect((await done)?._id).toBe('ord-1');
       expect(store.isEmpty()).toBeTrue();
       expect(store.checkingOut()).toBeFalse();
+      // Hecho: la clave se olvida
+      expect(sessionStorage.getItem(CHECKOUT_KEY_STORAGE)).toBeNull();
     });
 
     it('el total ha cambiado: relee el carrito y enseña el aviso', async () => {
@@ -295,9 +307,21 @@ describe('CartStore', () => {
       expect(await done).toBeNull();
       expect(store.total()).toBe(260);
       expect(store.error()).toContain('El total del carrito ha cambiado');
+      expect(store.errorCode()).toBe('CART_TOTAL_CHANGED');
     });
 
-    it('sin red: al volver a pulsar con el mismo total reutiliza la clave; con otro total, nueva', async () => {
+    it('un titular repetido: el error dice cuál es el problema y el carrito sigue', async () => {
+      await loaded();
+      const { done } = await checkoutWith((request) =>
+        request.flush({ statusCode: 422, message: 'x', code: 'DUPLICATE_HOLDER' }, { status: 422, statusText: 'Unprocessable' }),
+      );
+      expect(await done).toBeNull();
+      expect(store.errorCode()).toBe('DUPLICATE_HOLDER');
+      expect(store.error()).toContain('documento');
+      expect(store.isEmpty()).toBeFalse();
+    });
+
+    it('sin red: al volver a pulsar con lo mismo reutiliza la clave (también tras recargar); con otros titulares o total, nueva', async () => {
       await loaded();
       const lost = await checkoutWith((request) => request.error(new ProgressEvent('error')));
       expect(await lost.done).toBeNull();
@@ -305,11 +329,20 @@ describe('CartStore', () => {
       const retried = await checkoutWith((request) => request.flush({ statusCode: 503, message: 'x' }, { status: 503, statusText: 'Unavailable' }));
       await retried.done;
       expect(retried.key).toBe(lost.key);
+      // La clave está en sessionStorage: una recarga la recupera
+      expect(JSON.parse(sessionStorage.getItem(CHECKOUT_KEY_STORAGE) ?? '{}').key).toBe(lost.key);
+
+      const otherHolders = await checkoutWith(
+        (request) => request.flush({ statusCode: 503, message: 'x' }, { status: 503, statusText: 'Unavailable' }),
+        [{ departureId: 'dep-a', tickets: [{ useProfile: true }, { useProfile: true }] }],
+      );
+      await otherHolders.done;
+      expect(otherHolders.key).not.toBe(lost.key);
 
       const load = store.load();
       http.expectOne(URL).flush({ data: cart([cartItem('a', { quantity: 3, subtotal: 360 })]) });
       await load;
-      const other = await checkoutWith((request) => request.flush({ data: paymentsOrder({ _id: 'ord-2' }) }, { status: 201, statusText: 'Created' }));
+      const other = await checkoutWith((request) => request.flush({ data: order({ _id: 'ord-2' }) }, { status: 201, statusText: 'Created' }));
       await other.done;
       expect(other.key).not.toBe(lost.key);
     });

@@ -4,12 +4,10 @@ import { formatPrice } from '../../../../shared/utils/shop-format';
 
 /**
  * La estructura de la pantalla del carrito (UI): las líneas a la izquierda (proyectadas con
- * <ng-content>) y, a la derecha, el resumen fijo al bajar: plazas, total, "Finalizar reserva" y
- * "Vaciar carrito". En el móvil, el resumen va debajo de las líneas.
+ * <ng-content>) y, a la derecha, el resumen fijo al bajar: plazas, total, "Continuar" y "Vaciar
+ * carrito". En el móvil, el resumen va debajo de las líneas.
  *
- * No inyecta nada: los datos llegan por input, y "Finalizar reserva" y "Vaciar" avisan con
- * checkout y clear. "Finalizar reserva" depende de las reservas (checkoutAvailable): si no están
- * disponibles, sale desactivado con el motivo.
+ * No inyecta nada: los datos llegan por input, y "Continuar" y "Vaciar" avisan con checkout y clear.
  */
 @Component({
   selector: 'app-cart-layout',
@@ -23,11 +21,8 @@ export class CartLayoutComponent {
   /** Todas las líneas se pueden comprar */
   readonly canCheckout = input.required<boolean>();
   readonly hasWarnings = input(false);
-  /** Si ya existen las reservas (BookingService.available) y, si no, por qué */
-  readonly checkoutAvailable = input(false);
-  readonly checkoutReason = input('');
   readonly clearing = input(false);
-  /** Creando el pedido: el botón, desactivado y diciendo que espere */
+  /** Ocupado (vaciando...): el botón, desactivado */
   readonly checkingOut = input(false);
   readonly checkout = output<void>();
   readonly clear = output<void>();

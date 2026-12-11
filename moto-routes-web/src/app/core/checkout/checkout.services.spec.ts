@@ -3,12 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { BookingService } from '../booking/booking.service';
+import { TicketService } from '../tickets/ticket.service';
 import { OrderService } from './order.service';
 import { PaymentService } from './payment.service';
-import { paymentsOrder } from './testing/checkout.fixtures';
+import { order, paidOrder, ticket } from './testing/checkout.fixtures';
 
-describe('OrderService, PaymentService y BookingService (servicio de pagos)', () => {
+describe('OrderService, PaymentService y TicketService (servicio de pagos)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -20,38 +20,38 @@ describe('OrderService, PaymentService y BookingService (servicio de pagos)', ()
 
   afterEach(() => http.verify());
 
-  it('crear el pedido: POST /payments/checkout con expectedTotal y la Idempotency-Key', async () => {
+  it('crear el pedido: POST /payments/checkout con expectedTotal, los titulares y la Idempotency-Key', async () => {
     const key = '3f1c9a52-7b4e-4d2a-9c61-0e8f5b2d7a14';
-    const created = TestBed.inject(OrderService).create(240, key);
+    const holders = [{ departureId: 'dep-1', tickets: [{ useProfile: true as const }] }];
+    const created = TestBed.inject(OrderService).create(240, holders, key);
     const request = http.expectOne('/payments/checkout');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ expectedTotal: 240 });
+    expect(request.request.body).toEqual({ expectedTotal: 240, holders });
     expect(request.request.headers.get('Idempotency-Key')).toBe(key);
-    request.flush({ data: paymentsOrder() }, { status: 201, statusText: 'Created' });
-    const order = await created;
-    // Pasado a lo que pinta la web: euros en las líneas y una "reserva" por entrada
-    expect([order.total, order.items[0].unitPrice, order.items[0].subtotal]).toEqual([240, 120, 240]);
-    expect(order.payment?.state).toBe('pending');
-    expect(order.bookings.map((booking) => [booking.code, booking.seats, booking.state])).toEqual([
-      ['RTL-TKT-261209-AB12C', 1, 'pending_payment'],
-      ['RTL-TKT-261209-CD34E', 1, 'pending_payment'],
+    request.flush({ data: order() }, { status: 201, statusText: 'Created' });
+    const created_ = await created;
+    // Tal cual lo manda el servicio: céntimos en las líneas y una entrada por plaza
+    expect([created_.totalCents, created_.items[0].unitPriceCents, created_.items[0].subtotalCents]).toEqual([24000, 12000, 24000]);
+    expect(created_.tickets?.map((one) => [one.code, one.holder?.fullName])).toEqual([
+      ['RTL-TKT-261209-AB12C', 'Marta Ruiz'],
+      ['RTL-TKT-261209-CD34E', 'Luis Pardo'],
     ]);
   });
 
-  it('leer, mis pedidos y cancelar en /payments/orders', async () => {
+  it('leer, mis pedidos (página y límite) y cancelar en /payments/orders', async () => {
     const service = TestBed.inject(OrderService);
     const found = service.find('ord-1');
-    http.expectOne('/payments/orders/ord-1').flush({ data: paymentsOrder() });
+    http.expectOne('/payments/orders/ord-1').flush({ data: order() });
     expect((await found)._id).toBe('ord-1');
 
     const mine = service.mine();
-    http.expectOne('/payments/orders/mine').flush({ data: [paymentsOrder({ tickets: undefined })] });
-    expect((await mine)[0].bookings).toEqual([]);
+    http.expectOne('/payments/orders/mine?page=1&limit=50').flush({ data: [order({ tickets: undefined })] });
+    expect((await mine)[0].code).toBe('RTL-ORD-261209-4KX7P');
 
     const cancelled = service.cancel('ord-1');
     const request = http.expectOne('/payments/orders/ord-1/cancel');
     expect(request.request.method).toBe('PATCH');
-    request.flush({ data: paymentsOrder({ state: 'cancelled' }) });
+    request.flush({ data: order({ state: 'cancelled' }) });
     expect((await cancelled).state).toBe('cancelled');
   });
 
@@ -65,30 +65,26 @@ describe('OrderService, PaymentService y BookingService (servicio de pagos)', ()
     expect((await intent).clientSecret).toBe('pi_1_secret');
 
     const confirmed = service.confirm('ord-1');
-    http.expectOne('/payments/orders/ord-1/confirm').flush({
-      data: paymentsOrder({
-        state: 'paid',
-        paidAt: '2026-12-09T16:04:00.000Z',
-        payment: { state: 'paid', amountCents: 24000, lastError: null, paidAt: '2026-12-09T16:04:00.000Z' },
-        tickets: [{ _id: 'tkt-1', code: 'RTL-TKT-261209-AB12C', state: 'valid', orderItemId: 'item-1', departureId: 'dep-1', priceCents: 12000 }],
-      }),
-    });
+    http.expectOne('/payments/orders/ord-1/confirm').flush({ data: paidOrder() });
     const paid = await confirmed;
-    expect([paid.state, paid.payment?.state, paid.bookings[0].state]).toEqual(['paid', 'paid', 'confirmed']);
+    expect([paid.state, paid.payment?.state, paid.tickets?.[0].state]).toEqual(['paid', 'paid', 'valid']);
   });
 
-  it('mis reservas: salen de mis compras (/payments/orders/mine), de la salida más próxima a la más lejana', async () => {
-    const booking = TestBed.inject(BookingService);
-    expect(booking.available).toBeTrue();
-    const mine = booking.mine();
-    const later = paymentsOrder({ _id: 'ord-2', code: 'RTL-ORD-261209-LATER', state: 'paid', tickets: undefined });
-    later.items = [{ ...later.items[0], _id: 'item-2', startAt: '2026-12-20T07:00:00.000Z' }];
-    http.expectOne('/payments/orders/mine?limit=50').flush({ data: [later, paymentsOrder({ tickets: undefined })] });
-    const bookings = await mine;
-    expect(bookings.map((one) => [one.code, one.state, one.totalPrice, one.departure?.sku])).toEqual([
-      ['RTL-ORD-261209-4KX7P', 'pending_payment', 240, 'RTL-DEP-261108-7QX2M'],
-      ['RTL-ORD-261209-LATER', 'confirmed', 240, 'RTL-DEP-261108-7QX2M'],
-    ]);
-    expect(bookings[0].experience?.slug).toBe('pirineo-en-moto');
+  it('mis entradas: próximas o pasadas, una con su QR y cambiar el titular', async () => {
+    const service = TestBed.inject(TicketService);
+    const mine = service.mine('past');
+    http.expectOne('/payments/tickets/mine?when=past&limit=50').flush({ data: [ticket()] });
+    expect((await mine)[0].code).toBe('RTL-TKT-261209-AB12C');
+
+    const found = service.find('tkt-1');
+    http.expectOne('/payments/tickets/tkt-1').flush({ data: ticket() });
+    expect((await found).qrToken).toContain('.');
+
+    const changed = service.changeHolder('tkt-1', { useProfile: true });
+    const request = http.expectOne('/payments/tickets/tkt-1/holder');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ useProfile: true });
+    request.flush({ data: ticket({ qrVersion: 2 }) });
+    expect((await changed).qrVersion).toBe(2);
   });
 });

@@ -47,14 +47,6 @@ const hashOf = (body) => createHash("sha256").update(JSON.stringify(Object.keys(
 const CODE_ATTEMPTS = 3;
 const isDuplicate = (error, field) => error?.code === 11000 && error.keyPattern?.[field] !== undefined;
 
-// Sin titulares (TRANSICIÓN hasta la fase 8, schemas/order.schema.js): el comprador en la primera
-// plaza de cada salida, sin documento, y las demás sin titular
-const buyerOnly = (item, buyer) =>
-  Array.from({ length: item.seats }, (_, index) => ({
-    holder: index === 0 ? { fullName: buyer.name, email: String(buyer.email).toLowerCase(), isBuyer: true } : null,
-    field: null,
-  }));
-
 /** Las entradas de una línea, una por plaza, cada una con su titular (en el orden en que llegaron) */
 function ticketsFor(order, item, holders, now) {
   return holders.map(({ holder, field }) => ({
@@ -119,7 +111,7 @@ export function createCheckoutService({ stockClient, config }) {
           );
           const payment = await paymentRepository.create({ orderId, userId: user.id, amountCents: order.totalCents }, { session });
           const planned = items.flatMap((item) =>
-            ticketsFor(order, item, holders ? holders.get(String(item.departureId).toLowerCase()) : buyerOnly(item, buyer), now)
+            ticketsFor(order, item, holders.get(String(item.departureId).toLowerCase()), now)
           );
           // Cada documento, apartado en su salida: otra compra a la vez con el mismo no pasa
           for (const ticket of planned) {
@@ -158,8 +150,8 @@ export function createCheckoutService({ stockClient, config }) {
      * Devuelve { order, replayed }: replayed si esa Idempotency-Key ya tenía su pedido.
      */
     async checkout(user, { expectedTotal, holders }, { key, requestId, now = new Date() }) {
-      if (holders) holderService.assertAvailable();
-      const requestHash = hashOf(holders ? { expectedTotal, holders: holderService.forHash(holders) } : { expectedTotal });
+      holderService.assertAvailable();
+      const requestHash = hashOf({ expectedTotal, holders: holderService.forHash(holders) });
 
       // 1. La clave y su orderId, antes de nada
       const { request } = await checkoutRequestRepository.findOrCreate({
@@ -174,9 +166,9 @@ export function createCheckoutService({ stockClient, config }) {
       const orderId = request.orderId;
 
       // 1b. Los titulares, antes de apartar nada: si falta algo, la clave queda libre
-      let plan = null;
+      let plan;
       try {
-        if (holders) plan = await holderService.plan(user, holders, { requestId });
+        plan = await holderService.plan(user, holders, { requestId });
       } catch (error) {
         if (error.status < 500 || error.fromStock) await checkoutRequestRepository.remove(user.id, key);
         throw error;
@@ -205,7 +197,7 @@ export function createCheckoutService({ stockClient, config }) {
 
       // 3. El pedido, aquí, con un titular por plaza
       try {
-        const matched = plan ? holderService.match(plan, reservation.lines) : null;
+        const matched = holderService.match(plan, reservation.lines);
         return { order: await saveOrder({ orderId, user, reservation, holders: matched, key, now }), replayed: false };
       } catch (error) {
         // Otra petición con la misma clave lo acaba de guardar (doble clic): ese es el pedido

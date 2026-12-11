@@ -44,11 +44,14 @@ describe("quién compra", () => {
     assert.equal((await checkout(admin)).status, 403);
 
     const rider = await t.user();
-    const noKey = await rider.post("/payments/checkout", { expectedTotal: TOTAL });
+    const noKey = await rider.post("/payments/checkout", { expectedTotal: TOTAL, holders: holdersFor() });
     assert.deepEqual([noKey.status, noKey.body.details[0].field], [400, "Idempotency-Key"]);
     assert.equal((await checkout(rider, { key: "otra-cosa" })).status, 400);
     const extra = await rider.post("/payments/checkout", { expectedTotal: TOTAL, holders: [] }, { "idempotency-key": randomUUID() });
     assert.equal(extra.status, 400);
+    // Un titular por plaza, siempre: sin holders no hay pedido
+    const noHolders = await rider.post("/payments/checkout", { expectedTotal: TOTAL }, { "idempotency-key": randomUUID() });
+    assert.deepEqual([noHolders.status, noHolders.body.details?.[0]?.field], [400, "holders"]);
     assert.equal(t.stock.calls.length, 0);
   });
 });

@@ -16,6 +16,11 @@ export const CART_URL = `${environment.apiUrl}/cart`;
 export const PAYMENTS_URL = environment.paymentsUrl;
 /** Los pedidos de la sesión y su pago con Stripe: /payments/orders */
 export const ORDERS_URL = `${environment.paymentsUrl}/orders`;
+/** Mis entradas (con su QR) y cambiar el titular: /payments/tickets */
+export const TICKETS_URL = `${environment.paymentsUrl}/tickets`;
+/** Lo del guía: sus salidas y asistentes (/payments/host) y el check-in (/payments/check-ins) */
+export const HOST_URL = `${environment.paymentsUrl}/host`;
+export const CHECK_INS_URL = `${environment.paymentsUrl}/check-ins`;
 /** El usuario de la sesión: /api/profile */
 export const PROFILE_URL = `${environment.apiUrl}/profile`;
 /** El servidor de IA: /ai */
