@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { loadAuthConfig } from "./config/auth.js";
 import { loadCookieConfig } from "./config/cookies.js";
 import { internalConfigFrom } from "./config/internal.js";
+import { piiKey } from "./config/pii.js";
 import { connectDB } from "./config/db.js";
 import { Route } from "./models/route.model.js";
 import { ratingService } from "./services/rating.service.js";
@@ -15,6 +16,8 @@ loadCookieConfig();
 let internal;
 try {
   internal = internalConfigFrom();
+  // Una PII_ENCRYPTION_KEY mal puesta para el arranque aquí, no al guardar el primer documento
+  piiKey();
 } catch (error) {
   console.error(error.message);
   process.exit(1);
@@ -46,6 +49,11 @@ connectDB()
         internal.token
           ? `  Internal API for payments on /internal (grace ${internal.graceMinutes} min)`
           : "  INTERNAL_API_TOKEN not set: /internal is off (the payments service cannot hold seats)"
+      );
+      console.log(
+        piiKey()
+          ? "  Identity documents encrypted with PII_ENCRYPTION_KEY"
+          : "  PII_ENCRYPTION_KEY not set: saving an identity document answers 503 PII_UNAVAILABLE"
       );
     });
   })

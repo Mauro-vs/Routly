@@ -2,7 +2,7 @@ import { z } from "zod";
 import { USER_LIMITS as LIMITS } from "../models/user.model.js";
 import { defineListQuery, equals } from "../utils/listQuery.js";
 import { cannotChange, objectIdSchema } from "./common.schema.js";
-import { createProfileSchema, updateProfileSchema } from "./profile.schema.js";
+import { adminUpdateProfileSchema, createProfileSchema, updateProfileSchema } from "./profile.schema.js";
 
 // La API recibe password y guarda solo su hash (Argon2id): passwordHash nunca se acepta
 // del cliente. Argon2 no tiene el límite de 72 de bcrypt; 128 deja usar frases largas y
@@ -29,7 +29,7 @@ const userFields = z.strictObject({
 export const createUserSchema = userFields;
 
 export const updateUserSchema = userFields.partial().extend({
-  profile: updateProfileSchema.optional(),
+  profile: adminUpdateProfileSchema.optional(),
   ...cannotChange("_id", "slug", "passwordHash", "tokenVersion"),
 });
 

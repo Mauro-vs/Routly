@@ -7,6 +7,11 @@ export const profileRepository = {
     return Profile.findOne({ userId }).lean();
   },
 
+  // Con el número del documento cifrado (numberEnc no sale nunca si no se pide): solo para descifrarlo
+  findWithDocument(userId) {
+    return Profile.findOne({ userId }).select("+document.numberEnc").lean();
+  },
+
   // Para check:integrity: los usuarios que ya tienen perfil
   findUserIds() {
     return Profile.distinct("userId");

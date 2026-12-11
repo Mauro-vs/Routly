@@ -1,6 +1,7 @@
 import { Router } from "express";
 import morgan from "morgan";
 import { rateLimit } from "express-rate-limit";
+import { holderController } from "../controllers/holder.controller.js";
 import { reservationController } from "../controllers/reservation.controller.js";
 import { internalAuth } from "../middlewares/internalAuth.js";
 import { validate } from "../middlewares/validate.js";
@@ -10,6 +11,7 @@ import {
   releaseReservationSchema,
   reservationOrderParamSchema,
 } from "../schemas/reservation.schema.js";
+import { holderParamSchema, holderQuerySchema } from "../schemas/holder.schema.js";
 import { createError } from "../utils/errors.js";
 
 /*
@@ -57,6 +59,8 @@ export function internalRouter({ token, logRequests = true }) {
     validate({ params: reservationOrderParamSchema, body: releaseReservationSchema }),
     reservationController.release
   );
+  // El titular "Soy yo" con su documento descifrado (contracts/internal-holder.json)
+  router.get("/users/:userId/holder", validate({ params: holderParamSchema, query: holderQuerySchema }), holderController.get);
 
   return router;
 }

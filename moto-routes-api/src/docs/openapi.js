@@ -812,26 +812,53 @@ function crudPaths(resource) {
 const userRef = { $ref: "#/components/schemas/User" };
 const userIdParam = { ...idParam, name: "userId", description: "ID del usuario (ObjectId)" };
 
+// Lo que tienen de más las respuestas de /api/profile
+const OWN_PROFILE_NOTE =
+  "La respuesta lleva además completeness: { percent (0-100), missing, canBuy, missingToBuy } (lo que falta para " +
+  "comprar entradas a tu nombre: nombre legal y documento). Del documento solo sale { type, last4, verifiedAt }: " +
+  "el número se guarda cifrado (AES-256-GCM) y no sale en ninguna respuesta.";
+
 const profileUpdate = (who) => ({
   summary: `Editar ${who}`,
   description:
-    "name, email y profile (datos del perfil; null vacía un campo). El rol, el estado y la contraseña no se cambian aquí (400 cannot be changed).",
+    "name, email y profile (datos del perfil; null vacía un campo). El rol, el estado y la contraseña no se cambian aquí (400 cannot be changed). " +
+    "profile.document llega en claro ({ type: dni | nie | passport, number }): se valida (letra de control del DNI y el NIE), " +
+    "se normaliza y se cifra. Necesita el consentimiento, ya dado o en la misma petición (profile.privacy.dataProcessingAccepted: true); " +
+    "retirarlo (false) borra el documento. Las fechas de privacy las pone la API. profile.preferences cambia solo lo que llega. " +
+    "El documento y el consentimiento solo los cambia el propio usuario (403 a un admin). " +
+    OWN_PROFILE_NOTE,
   tags: ["Profile"],
   requestBody: body("UpdateOwnUserInput"),
   responses: {
     200: ok("Actualizado", userRef),
-    400: error("Datos no válidos, o un campo que no se puede cambiar"),
-    409: error("Email repetido"),
+    400: error("Datos no válidos (INVALID_DOCUMENT si el documento no es válido), o un campo que no se puede cambiar"),
+    403: error("Un admin intentando cambiar el documento o el consentimiento de otro"),
+    409: error("Email repetido, o un documento sin consentimiento (DOCUMENT_CONSENT_REQUIRED)"),
+    503: error("Sin PII_ENCRYPTION_KEY en la API: no se puede guardar un documento (PII_UNAVAILABLE)"),
   },
 });
 
 const PROFILE_PATHS = {
   "/api/profile/me": {
     get: secured(
-      { summary: "Mi usuario con mi perfil", tags: ["Profile"], responses: { 200: ok("Usuario", userRef) } },
+      { summary: "Mi usuario con mi perfil", description: OWN_PROFILE_NOTE, tags: ["Profile"], responses: { 200: ok("Usuario", userRef) } },
       "user"
     ),
     patch: secured(profileUpdate("mi usuario y mi perfil"), "user"),
+  },
+  "/api/profile/me/export": {
+    get: secured(
+      {
+        summary: "Descargar mis datos",
+        description:
+          "RGPD (derecho de acceso): un archivo JSON (routly-mis-datos-AAAA-MM-DD.json) con todo lo que la API guarda de mí: " +
+          "usuario, perfil, motos, perfil de anfitrión, opiniones y carrito. Del documento, el tipo y los 4 últimos. " +
+          "Las compras y las entradas son del servicio de pagos (/payments).",
+        tags: ["Profile"],
+        responses: { 200: { description: "El JSON, como archivo adjunto", content: { "application/json": { schema: { type: "object" } } } } },
+      },
+      "user"
+    ),
   },
   "/api/profile/me/bikes": {
     get: secured(

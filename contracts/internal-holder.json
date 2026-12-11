@@ -1,0 +1,148 @@
+{
+  "name": "internal-holder",
+  "version": 1,
+  "description": "El titular \"Soy yo\" del checkout: lo que el servicio de pagos (moto-routes-payment) pide a la API (moto-routes-api) para poner los datos del comprador en su primera entrada. Devuelve el documento DESCIFRADO: pagos no lo guarda (se queda con los 4 últimos y una huella HMAC). La API comprueba que sus respuestas cumplen estos ejemplos (src/testing/holder.test.js) y pagos construirá su cliente falso con ellos (fase 6). Sin PII_ENCRYPTION_KEY en la API y con un documento guardado: 503 PII_UNAVAILABLE.",
+  "baseUrl": "API_INTERNAL_URL (http://localhost:3000). Nunca por la gateway: responde 404 a /internal/**",
+  "headers": {
+    "X-Internal-Token": "INTERNAL_API_TOKEN, el mismo en los dos .env (32 caracteres o más). Sin él o con otro: 401",
+    "X-Request-Id": "Opcional: el UUID de la petición original (el de la gateway), para seguir la compra en los registros"
+  },
+  "endpoints": {
+    "holder": {
+      "method": "GET",
+      "path": "/internal/users/:userId/holder",
+      "query": {
+        "requireDocument": "true (por defecto) o false: false solo si ninguna experiencia del pedido pide documento"
+      },
+      "summary": "Nombre visible, correo, nombre legal y documento del usuario. Si falta algo de lo necesario, 409 PROFILE_INCOMPLETE con los campos en details.",
+      "examples": [
+        {
+          "name": "complete",
+          "request": {
+            "params": {
+              "userId": "6710a1b2c3d4e5f6a7b8c901"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "userId": "6710a1b2c3d4e5f6a7b8c901",
+                "name": "Marta Ruiz",
+                "email": "marta@example.com",
+                "firstName": "Marta",
+                "lastName": "Ruiz Gómez",
+                "document": {
+                  "type": "dni",
+                  "number": "12345678Z"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "withoutDocument",
+          "description": "Sin documento guardado y la compra no lo pide",
+          "request": {
+            "params": {
+              "userId": "6710a1b2c3d4e5f6a7b8c902"
+            },
+            "query": {
+              "requireDocument": "false"
+            }
+          },
+          "response": {
+            "status": 200,
+            "body": {
+              "data": {
+                "userId": "6710a1b2c3d4e5f6a7b8c902",
+                "name": "Luis Pardo",
+                "email": "luis@example.com",
+                "firstName": "Luis",
+                "lastName": "Pardo",
+                "document": null
+              }
+            }
+          }
+        },
+        {
+          "name": "PROFILE_INCOMPLETE",
+          "description": "La compra pide documento y no lo tiene",
+          "request": {
+            "params": {
+              "userId": "6710a1b2c3d4e5f6a7b8c902"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": 409,
+            "body": {
+              "statusCode": 409,
+              "error": "Conflict",
+              "message": "The profile is missing data required to buy tickets",
+              "code": "PROFILE_INCOMPLETE",
+              "details": [
+                {
+                  "field": "profile.document",
+                  "message": "profile.document is required"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PROFILE_EMPTY",
+          "description": "Sin nombre legal ni documento",
+          "request": {
+            "params": {
+              "userId": "6710a1b2c3d4e5f6a7b8c903"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": 409,
+            "body": {
+              "statusCode": 409,
+              "error": "Conflict",
+              "message": "The profile is missing data required to buy tickets",
+              "code": "PROFILE_INCOMPLETE",
+              "details": [
+                {
+                  "field": "profile.firstName",
+                  "message": "profile.firstName is required"
+                },
+                {
+                  "field": "profile.lastName",
+                  "message": "profile.lastName is required"
+                },
+                {
+                  "field": "profile.document",
+                  "message": "profile.document is required"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "USER_NOT_FOUND",
+          "request": {
+            "params": {
+              "userId": "6710a1b2c3d4e5f6a7b8c999"
+            },
+            "query": {}
+          },
+          "response": {
+            "status": 404,
+            "body": {
+              "statusCode": 404,
+              "error": "Not Found",
+              "message": "User not found",
+              "code": "USER_NOT_FOUND"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

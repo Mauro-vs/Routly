@@ -4,9 +4,10 @@ import { User } from "../models/user.model.js";
 import { toUpdate } from "../utils/update.js";
 
 // passwordHash y tokenVersion nunca salen: el modelo los tiene con select: false.
-// El perfil va siempre dentro del usuario, como profile (el populate necesita su userId)
+// El perfil va siempre dentro del usuario, como profile (el populate necesita su userId). El número
+// del documento cifrado no sale nunca (también es select: false en el modelo)
 const withRole = (query) =>
-  query.populate("role", "name label").populate("profile", "-__v -deletedAt");
+  query.populate("role", "name label").populate("profile", "-__v -deletedAt -document.numberEnc");
 
 export const userRepository = {
   findAll(filter = {}, { sort = { createdAt: -1 }, skip = 0, limit = 0 } = {}) {

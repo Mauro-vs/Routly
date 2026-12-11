@@ -4,7 +4,7 @@ import { hostRepository } from "../repositories/host.repository.js";
 import { roleRepository } from "../repositories/role.repository.js";
 import { profileRepository } from "../repositories/profile.repository.js";
 import { userRepository } from "../repositories/user.repository.js";
-import { conflict, notFound } from "../utils/errors.js";
+import { conflict, forbidden, notFound } from "../utils/errors.js";
 import { hashPassword } from "../utils/passwd.js";
 import { userListQuery } from "../schemas/user.schema.js";
 import { findList } from "../utils/listQuery.js";
@@ -123,6 +123,10 @@ export const userService = {
   // data.profile (opcional) son los cambios del perfil; el resto, los del usuario
   async update(id, { profile, ...data }, actor) {
     const changesProfile = hasValues(profile);
+    // El documento y el consentimiento son del propio usuario: un admin no los cambia por él
+    if (changesProfile && (profile.document !== undefined || profile.privacy !== undefined) && !isSelf(actor, id)) {
+      throw forbidden();
+    }
     assertHasChanges({ ...data, profile: changesProfile ? profile : undefined });
 
     const user = await findCurrent(userRepository, id, "User");
@@ -178,7 +182,9 @@ export const userService = {
     if (await profileService.update(id, profile, actorId)) return;
 
     console.warn(`User ${id} had no profile: created on update`);
-    await profileService.createFor(id, profile, actorId);
+    // Vacío y luego el cambio: así el documento y las preferencias se guardan igual que siempre
+    await profileService.createFor(id, {}, actorId);
+    await profileService.update(id, profile, actorId);
   },
 
   // Si ya tiene ese estado, se devuelve tal cual: no se escribe ni cambia updatedAt

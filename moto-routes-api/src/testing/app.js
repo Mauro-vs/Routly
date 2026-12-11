@@ -21,6 +21,9 @@ process.env.UPLOADS_DIR = TEST_UPLOADS_DIR;
 // La API interna del servicio de pagos (/internal) se monta con este secreto; api.internal lo manda
 export const TEST_INTERNAL_TOKEN = "test-internal-token-0123456789abcdef";
 process.env.INTERNAL_API_TOKEN ??= TEST_INTERNAL_TOKEN;
+// Y los documentos del perfil se cifran con esta clave de prueba (32 bytes en base64)
+export const TEST_PII_KEY = Buffer.alloc(32, 7).toString("base64");
+process.env.PII_ENCRYPTION_KEY ??= TEST_PII_KEY;
 
 export const ADMIN_EMAIL = "admin@test.dev";
 export const TEST_PASSWORD = "clave1234";

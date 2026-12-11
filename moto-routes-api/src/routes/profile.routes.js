@@ -31,6 +31,8 @@ router.get("/me", profileController.getMe);
 router.patch("/me", validate({ body: updateOwnUserSchema }), profileController.updateMe);
 // Mi garaje: todas mis motos, también las privadas y las inactivas
 router.get("/me/bikes", bikeController.listMine);
+// Descargar mis datos (RGPD): todo lo que la API guarda de mí, en un JSON
+router.get("/me/export", profileController.exportMe);
 router.get("/:userId", validate({ params: userIdParamSchema }), ownerOrAdmin, profileController.getByUserId);
 router.patch(
   "/:userId",
