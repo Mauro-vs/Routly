@@ -1,0 +1,81 @@
+<h2>Mis entradas</h2>
+
+<div class="tabs" role="group" aria-label="Qué entradas">
+  @for (tab of tabs; track tab.id) {
+    <button type="button" [class.active]="store.when() === tab.id" [attr.aria-pressed]="store.when() === tab.id" (click)="store.load(tab.id)">
+      {{ tab.label }}
+    </button>
+  }
+</div>
+
+<div [attr.aria-busy]="store.status() === 'loading'" aria-live="polite">
+  @switch (store.status()) {
+    @case ('error') {
+      <div class="state" role="alert">
+        <p>{{ store.error() }}</p>
+        <button type="button" class="btn-primary" (click)="store.load()"><ui-icon name="arrows-clockwise" /> Reintentar</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (store.isEmpty()) {
+        <div class="state">
+          <ui-icon name="ticket" />
+          <p>{{ store.when() === 'upcoming' ? 'No tienes entradas para próximas salidas.' : 'Aún no tienes salidas pasadas.' }}</p>
+          @if (store.when() === 'upcoming') {
+            <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+          }
+        </div>
+      } @else {
+        <ul>
+          @for (ticket of store.tickets(); track ticket._id) {
+            <li class="card">
+              <div class="top">
+                <h3>{{ ticket.experience?.title ?? 'Salida' }}</h3>
+                <span class="badge" [class]="states[ticket.state].tone">{{ states[ticket.state].label }}</span>
+              </div>
+              <p class="muted"><ui-icon name="calendar-blank" /> {{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</p>
+              <p>
+                <strong>{{ ticket.holder?.fullName ?? 'Sin titular' }}</strong>
+                @if (ticket.holder?.documentType) {
+                  <span class="muted num"> · {{ mask(ticket.holder?.documentType, ticket.holder?.documentLast4) }}</span>
+                }
+                <br /><span class="muted num">{{ ticket.code }}</span>
+              </p>
+              @if (store.when() === 'upcoming') {
+                <div class="actions">
+                  @if (ticket.state === 'valid' && ticket.qrToken) {
+                    <a class="btn-primary" [routerLink]="['/mi-cuenta/entradas', ticket._id, 'qr']"><ui-icon name="qr-code" /> Ver QR</a>
+                  }
+                  <button
+                    type="button"
+                    class="btn-ghost"
+                    [disabled]="!!whyNot(ticket) || store.changing() === ticket._id"
+                    [attr.aria-describedby]="whyNot(ticket) ? 'motivo-' + ticket._id : null"
+                    (click)="change(ticket)"
+                  >
+                    Cambiar titular
+                  </button>
+                </div>
+                @if (whyNot(ticket); as reason) {
+                  <p class="muted small" [id]="'motivo-' + ticket._id">{{ reason }}</p>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+    @default {
+      <ui-skeleton height="160px" radius="var(--radius-lg)" />
+      <ui-skeleton height="160px" radius="var(--radius-lg)" />
+    }
+  }
+</div>
+
+<app-change-holder-dialog
+  [canBuy]="profile.canBuy()"
+  [busy]="store.changing() !== null"
+  [error]="store.changeError()"
+  (save)="save($event)"
+  (closed)="store.clearChangeError()"
+/>

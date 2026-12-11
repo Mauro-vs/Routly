@@ -51,6 +51,14 @@ export const routes: Routes = [
       import('./features/account/register-page/register-page.component').then((m) => m.RegisterPageComponent),
   },
   {
+    // El QR a pantalla completa: fuera del marco de Mi cuenta
+    path: 'mi-cuenta/entradas/:ticketId/qr',
+    title: 'Tu entrada',
+    canActivate: [authGuard, buyerGuard],
+    loadComponent: () =>
+      import('./features/account/ticket-qr-page/ticket-qr-page.component').then((m) => m.TicketQrPageComponent),
+  },
+  {
     path: 'mi-cuenta',
     canActivate: [authGuard],
     loadComponent: () => import('./features/account/account-shell/account-shell.component').then((m) => m.AccountShellComponent),
@@ -80,6 +88,12 @@ export const routes: Routes = [
         path: 'privacidad',
         title: 'Privacidad',
         loadComponent: () => import('./features/account/privacy-page/privacy-page.component').then((m) => m.PrivacyPageComponent),
+      },
+      {
+        path: 'entradas',
+        title: 'Mis entradas',
+        canActivate: [buyerGuard],
+        loadComponent: () => import('./features/account/tickets-page/tickets-page.component').then((m) => m.TicketsPageComponent),
       },
       {
         path: 'compras',

@@ -17,10 +17,10 @@ describe('AccountShellComponent', () => {
   }
 
   it('el menú de Mi cuenta: todas las secciones', () => {
-    expect(links(false)).toEqual(['/mi-cuenta', '/mi-cuenta/datos', '/mi-cuenta/documento', '/mi-cuenta/compras', '/mi-cuenta/seguridad', '/mi-cuenta/privacidad']);
+    expect(links(false)).toEqual(['/mi-cuenta', '/mi-cuenta/datos', '/mi-cuenta/documento', '/mi-cuenta/entradas', '/mi-cuenta/compras', '/mi-cuenta/seguridad', '/mi-cuenta/privacidad']);
   });
 
-  it('el admin no ve Documento ni Compras', () => {
+  it('el admin no ve Documento, Entradas ni Compras', () => {
     expect(links(true)).toEqual(['/mi-cuenta', '/mi-cuenta/datos', '/mi-cuenta/seguridad', '/mi-cuenta/privacidad']);
   });
 });

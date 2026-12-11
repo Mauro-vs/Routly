@@ -1,0 +1,34 @@
+<main class="qr" aria-live="polite">
+  <a class="close" routerLink="/mi-cuenta/entradas" aria-label="Volver a mis entradas"><ui-icon name="x" /></a>
+
+  @switch (store.status()) {
+    @case ('ready') {
+      @if (store.ticket(); as ticket) {
+        <h1>{{ ticket.experience?.title }}</h1>
+        <p>{{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</p>
+        @if (image(); as src) {
+          <img [src]="src" width="360" height="360" [alt]="'Código QR de la entrada ' + ticket.code" />
+        } @else {
+          <p class="warn" role="alert">
+            {{ ticket.state === 'checked_in' ? 'Esta entrada ya ha entrado.' : 'Esta entrada no tiene QR: no es válida ahora mismo.' }}
+          </p>
+        }
+        <p class="code num">{{ ticket.code }}</p>
+        <p>
+          <strong>{{ ticket.holder?.fullName }}</strong>
+          @if (ticket.holder?.documentType) {
+            · <span class="num">{{ mask(ticket.holder?.documentType, ticket.holder?.documentLast4) }}</span>
+          }
+        </p>
+        <p class="hint">Sube el brillo de la pantalla. Ten tu documento a mano: el guía lo comprobará.</p>
+      }
+    }
+    @case ('error') {
+      <p class="warn" role="alert">{{ store.error() }}</p>
+      <a routerLink="/mi-cuenta/entradas">Volver a mis entradas</a>
+    }
+    @default {
+      <p>Cargando tu entrada…</p>
+    }
+  }
+</main>

@@ -1,0 +1,58 @@
+<dialog #dialog class="sheet" aria-labelledby="titular-titulo" (close)="closed.emit()">
+  @if (ticket(); as ticket) {
+    <form [formGroup]="form()" (submit)="submit($event)" novalidate>
+      <h2 id="titular-titulo">Cambiar titular</h2>
+      <p class="muted">
+        {{ ticket.experience?.title }} · <span class="num">{{ ticket.code }}</span>. El QR actual dejará de valer: el nuevo titular
+        verá el suyo en Mis entradas.
+      </p>
+
+      <label class="check">
+        <input type="checkbox" formControlName="useProfile" [attr.disabled]="canBuy() ? null : true" />
+        <span>Soy yo <small>{{ canBuy() ? 'Con los datos de tu perfil' : 'Completa tu nombre legal y tu documento en Mi cuenta' }}</small></span>
+      </label>
+
+      @if (!form().controls.useProfile.value) {
+        <div class="form-grid">
+          <label class="field">
+            Nombre y apellidos
+            <input type="text" formControlName="fullName" autocomplete="off" [attr.aria-invalid]="!!problem('fullName')" />
+            @if (problem('fullName'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
+          </label>
+          <label class="field">
+            Correo
+            <input type="email" formControlName="email" autocomplete="off" [attr.aria-invalid]="!!problem('email')" />
+            @if (problem('email'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
+          </label>
+          <label class="field">
+            Documento
+            <select formControlName="documentType">
+              @for (type of types; track type) {
+                <option [value]="type">{{ labels[type] }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            Número
+            <input type="text" formControlName="documentNumber" autocomplete="off" spellcheck="false" [attr.aria-invalid]="!!problem('document')" />
+            @if (problem('document'); as message) {
+              <small class="field-error">{{ message }}</small>
+            }
+          </label>
+        </div>
+      }
+
+      @if (error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+      <div class="buttons">
+        <button type="button" class="btn-ghost" (click)="close()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="busy()">{{ busy() ? 'Guardando…' : 'Cambiar titular' }}</button>
+      </div>
+    </form>
+  }
+</dialog>

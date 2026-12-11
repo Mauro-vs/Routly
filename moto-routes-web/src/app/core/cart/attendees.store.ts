@@ -18,6 +18,18 @@ export type AttendeeForm = FormGroup<{
   documentNumber: FormControl<string>;
 }>;
 
+/** Lo que se manda de un formulario de titular: "Soy yo" o sus datos, normalizados */
+export function holderInput(seat: AttendeeForm): HolderInput {
+  const value = seat.getRawValue();
+  if (value.useProfile) return { useProfile: true };
+  return {
+    fullName: value.fullName.trim().replace(/\s+/g, ' '),
+    email: value.email.trim().toLowerCase(),
+    documentType: value.documentType,
+    documentNumber: normalizeDocument(value.documentNumber),
+  };
+}
+
 /** Las plazas de una salida del carrito, cada una con su formulario */
 export interface AttendeeGroup {
   departureId: string;
@@ -40,7 +52,8 @@ function attendeeValidator(group: AbstractControl): ValidationErrors | null {
   return Object.keys(errors).length ? errors : null;
 }
 
-function attendeeForm(useProfile: boolean): AttendeeForm {
+/** Un formulario de titular (también el de "Cambiar titular" en Mis entradas) */
+export function attendeeForm(useProfile: boolean): AttendeeForm {
   return new FormGroup(
     {
       useProfile: new FormControl(useProfile, { nonNullable: true }),
@@ -132,16 +145,7 @@ export class AttendeesStore {
   holders(): CheckoutHolders[] {
     return this._groups().map((group) => ({
       departureId: group.departureId,
-      tickets: group.seats.map((seat): HolderInput => {
-        const value = seat.getRawValue();
-        if (value.useProfile) return { useProfile: true };
-        return {
-          fullName: value.fullName.trim().replace(/\s+/g, ' '),
-          email: value.email.trim().toLowerCase(),
-          documentType: value.documentType,
-          documentNumber: normalizeDocument(value.documentNumber),
-        };
-      }),
+      tickets: group.seats.map(holderInput),
     }));
   }
 

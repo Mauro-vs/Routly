@@ -1,0 +1,64 @@
+/* A pantalla completa y siempre en blanco y negro, también con el tema oscuro */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0b1a12;
+}
+
+.qr {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 100%;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+h1 {
+  font-size: clamp(22px, 5vw, 32px);
+  font-weight: 850;
+}
+
+img {
+  width: min(86vw, 360px);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.code {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.hint {
+  max-width: 36ch;
+  color: #4a5a51;
+  font-size: var(--text-sm);
+}
+
+.warn {
+  font-weight: 700;
+  color: #8a1c1c;
+}
+
+.close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: inherit;
+  font-size: 24px;
+}
+
+a {
+  color: #0b1a12;
+}
