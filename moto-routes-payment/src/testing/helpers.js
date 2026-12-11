@@ -25,7 +25,10 @@ export const ticketPem = () =>
   generateKeyPairSync("ed25519", { privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 const testTicketPem = ticketPem().privateKey;
 
-export const testConfig = (env = {}) => loadConfig({ NODE_ENV: "test", TICKET_PRIVATE_KEY: testTicketPem, ...env });
+// La huella de los documentos de los tests
+export const TEST_PEPPER = "test-document-pepper-0123456789abcdef";
+export const testConfig = (env = {}) =>
+  loadConfig({ NODE_ENV: "test", TICKET_PRIVATE_KEY: testTicketPem, DOCUMENT_HASH_PEPPER: TEST_PEPPER, ...env });
 
 /**
  * Usuarios, roles y lista negra en memoria, con la forma de repositories/session.repository.js.

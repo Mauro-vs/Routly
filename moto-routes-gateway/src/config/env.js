@@ -83,6 +83,9 @@ const envSchema = z.object({
   // ...y otro para crear pedidos (POST /payments/checkout): cada uno aparta plazas 15 minutos
   CHECKOUT_RATE_LIMIT_WINDOW_MS: milliseconds(60_000),
   CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+  // ...y otro para el check-in del guía (/payments/check-ins), por usuario (o IP sin sesión)
+  CHECKIN_RATE_LIMIT_WINDOW_MS: milliseconds(60_000),
+  CHECKIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(60),
 
   // Tope del cuerpo de una petición, por su Content-Length (413). La gateway no lo lee: lo reenvía
   MAX_BODY_BYTES: z.coerce.number().int().min(1_024).default(1_048_576),
@@ -128,6 +131,7 @@ export function loadConfig(env = process.env) {
       general: Object.freeze({ name: "general", limit: config.RATE_LIMIT_MAX, windowMs: config.RATE_LIMIT_WINDOW_MS }),
       ai: Object.freeze({ name: "ai", limit: config.AI_RATE_LIMIT_MAX, windowMs: config.AI_RATE_LIMIT_WINDOW_MS }),
       checkout: Object.freeze({ name: "checkout", limit: config.CHECKOUT_RATE_LIMIT_MAX, windowMs: config.CHECKOUT_RATE_LIMIT_WINDOW_MS }),
+      checkIn: Object.freeze({ name: "check-in", limit: config.CHECKIN_RATE_LIMIT_MAX, windowMs: config.CHECKIN_RATE_LIMIT_WINDOW_MS }),
     }),
     // HSTS solo en producción: en localhost, con un certificado autofirmado, dejaría el navegador
     // sin el botón de "Continuar" (y valdría para todos los puertos de localhost)

@@ -53,7 +53,7 @@ function readCookie(header, name) {
  * De dónde sale el token, como en la API: primero Authorization: Bearer (Swagger, Postman), si no
  * la cookie de sesión, con o sin __Secure- (COOKIE_SECURE en auth). null si no hay.
  */
-function readCredentials(req) {
+export function readCredentials(req) {
   const header = req.headers.authorization;
   if (header) return { token: BEARER.exec(header.trim())?.[1] ?? "", fromCookie: false };
   const token = readCookie(req.headers.cookie, "__Secure-routly_session") ?? readCookie(req.headers.cookie, "routly_session");

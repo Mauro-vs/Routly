@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { assertReplicaSet } from "../config/db.js";
+import { AccessLog } from "../models/accessLog.model.js";
 import { CheckoutRequest } from "../models/checkoutRequest.model.js";
+import { HolderLock } from "../models/holderLock.model.js";
 import { Order } from "../models/order.model.js";
 import { OrderItem } from "../models/orderItem.model.js";
 import { Payment } from "../models/payment.model.js";
@@ -22,7 +24,7 @@ import { signSessionToken, startApp } from "./helpers.js";
  *   t.stock.fillCart(rider.id);
  *   await rider.post("/payments/checkout", { expectedTotal: 223.5 }, { "idempotency-key": randomUUID() });
  */
-export const OWN_MODELS = [Order, OrderItem, Payment, Ticket, CheckoutRequest, StripeEvent];
+export const OWN_MODELS = [Order, OrderItem, Payment, Ticket, CheckoutRequest, StripeEvent, HolderLock, AccessLog];
 // El secreto de los webhooks de los tests (los firma testing/fakeStripe.js signWebhook)
 export const TEST_WEBHOOK_SECRET = "whsec_routly_payment_tests";
 
@@ -69,6 +71,7 @@ export async function startDbApp(name, { env } = {}) {
       get: (path, headers) => send("GET", path, undefined, headers),
       post: (path, body, headers) => send("POST", path, body, headers),
       patch: (path, body, headers) => send("PATCH", path, body, headers),
+      delete: (path, headers) => send("DELETE", path, undefined, headers),
     };
   }
 

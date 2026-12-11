@@ -2,8 +2,8 @@ import { toEuros } from "../utils/codes.js";
 
 /*
  * Lo que ve la web de un pedido. Los importes en céntimos (lo que se guarda y se cobra) y, para
- * enseñarlos, en euros. De las entradas, en esta fase, solo el titular visible (nada de documento:
- * llega en la fase 6 y nunca sale entero).
+ * enseñarlos, en euros. De las entradas, el titular con el tipo y los 4 últimos de su documento (el
+ * número no se guarda y la huella no sale nunca).
  */
 
 const presentItem = (item) => ({
@@ -21,6 +21,18 @@ const presentItem = (item) => ({
   endAt: item.endAt,
 });
 
+/** El titular como se enseña: nombre, correo y, del documento, el tipo y los 4 últimos (la huella nunca) */
+export const presentHolder = (holder) =>
+  holder
+    ? {
+        fullName: holder.fullName,
+        email: holder.email,
+        isBuyer: holder.isBuyer === true,
+        documentType: holder.documentType ?? null,
+        documentLast4: holder.documentLast4 ?? null,
+      }
+    : null;
+
 const presentTicket = (ticket) => ({
   _id: ticket._id,
   code: ticket.code,
@@ -30,7 +42,7 @@ const presentTicket = (ticket) => ({
   startAt: ticket.startAt,
   endAt: ticket.endAt,
   priceCents: ticket.priceCents,
-  holder: ticket.holder ? { fullName: ticket.holder.fullName, email: ticket.holder.email, isBuyer: ticket.holder.isBuyer === true } : null,
+  holder: presentHolder(ticket.holder),
 });
 
 const byStartAndCode = (a, b) => new Date(a.startAt) - new Date(b.startAt) || a.code.localeCompare(b.code);

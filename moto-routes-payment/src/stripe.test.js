@@ -6,6 +6,7 @@ import { Payment } from "./models/payment.model.js";
 import { StripeEvent } from "./models/stripeEvent.model.js";
 import { Ticket } from "./models/ticket.model.js";
 import { TEST_WEBHOOK_SECRET, startDbApp } from "./testing/db.js";
+import { holdersFor } from "./testing/holders.js";
 import { CONTRACT_TOTAL_CENTS } from "./testing/fakeStockClient.js";
 import { signWebhook } from "./testing/fakeStripe.js";
 import { createPaymentService } from "./services/payment.service.js";
@@ -24,7 +25,7 @@ after(() => t?.stop());
 async function newOrder(user = null) {
   const buyer = user ?? (await t.user());
   t.stock.fillCart(buyer.id);
-  const response = await buyer.post("/payments/checkout", { expectedTotal: TOTAL }, { "idempotency-key": randomUUID() });
+  const response = await buyer.post("/payments/checkout", { expectedTotal: TOTAL, holders: holdersFor() }, { "idempotency-key": randomUUID() });
   assert.equal(response.status, 201, JSON.stringify(response.body));
   return { buyer, order: response.body.data };
 }

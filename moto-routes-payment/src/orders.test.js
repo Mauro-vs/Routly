@@ -7,6 +7,7 @@ import { Payment } from "./models/payment.model.js";
 import { Ticket } from "./models/ticket.model.js";
 import { CONTRACT_TOTAL_CENTS } from "./testing/fakeStockClient.js";
 import { startDbApp } from "./testing/db.js";
+import { holdersFor } from "./testing/holders.js";
 
 // Después del checkout (fase 3): leer, cancelar y el barrido de caducados, con MongoDB y la API falsa
 const TOTAL = CONTRACT_TOTAL_CENTS / 100;
@@ -21,7 +22,7 @@ after(() => t?.stop());
 async function newOrder(user = null) {
   const buyer = user ?? (await t.user());
   t.stock.fillCart(buyer.id);
-  const response = await buyer.post("/payments/checkout", { expectedTotal: TOTAL }, { "idempotency-key": randomUUID() });
+  const response = await buyer.post("/payments/checkout", { expectedTotal: TOTAL, holders: holdersFor() }, { "idempotency-key": randomUUID() });
   assert.equal(response.status, 201, JSON.stringify(response.body));
   return { buyer, order: response.body.data };
 }

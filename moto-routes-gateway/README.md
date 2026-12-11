@@ -94,6 +94,7 @@ Todas están comentadas en [`.env.example`](.env.example) y se comprueban con Zo
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX` | 1 min, 300 | El límite general por IP |
 | `AI_RATE_LIMIT_WINDOW_MS`, `AI_RATE_LIMIT_MAX` | 10 min, 30 | El de lo que gasta cuota de la IA |
 | `CHECKOUT_RATE_LIMIT_WINDOW_MS`, `CHECKOUT_RATE_LIMIT_MAX` | 1 min, 10 | El de crear pedidos (`POST /payments/checkout`) |
+| `CHECKIN_RATE_LIMIT_WINDOW_MS`, `CHECKIN_RATE_LIMIT_MAX` | 1 min, 60 | El del check-in del guía (`/payments/check-ins`), por usuario (el `sub` del token) o por IP sin sesión |
 | `MAX_BODY_BYTES` | `1048576` (1 MB) | Tope del cuerpo (413) |
 | `ACCESS_LOG` | sí | El registro de acceso |
 
@@ -177,7 +178,7 @@ En este orden:
 3. **Registro**: una línea JSON por petición (hora, id, método, ruta **sin query**, servicio, estado y ms). Nunca `Cookie`, `Authorization`, `Set-Cookie` ni cuerpos.
 4. **Limpia las cabeceras**: borra los `X-Forwarded-*`, `Forwarded` y `X-Real-IP` que mande el cliente (pone los suyos) y cualquier cabecera de identidad (`X-User-*`, `X-Auth-*`...). Deja pasar `Stripe-Signature` e `Idempotency-Key`.
 5. **Tope del cuerpo** por `Content-Length` (`MAX_BODY_BYTES`, 413). El cuerpo no se lee: se reenvía en streaming.
-6. **Límites por IP** en `/api`, `/auth`, `/ai` y `/payments`: uno general (`RATE_LIMIT_MAX`, 300 por minuto), uno para crear pedidos (`POST /payments/checkout`, `CHECKOUT_RATE_LIMIT_MAX`, 10 por minuto) y otro más estricto para lo que gasta cuota de la IA, el chat, los textos y los resúmenes de opiniones (`AI_RATE_LIMIT_MAX`, 30 cada 10 minutos). El tiempo, las paradas y el mapa no cuentan en el de la IA, y los frontales no cuentan en ninguno. Al pasarse, 429 con `Retry-After`. Los límites del login siguen en auth.
+6. **Límites por IP** en `/api`, `/auth`, `/ai` y `/payments`: uno general (`RATE_LIMIT_MAX`, 300 por minuto), uno para crear pedidos (`POST /payments/checkout`, `CHECKOUT_RATE_LIMIT_MAX`, 10 por minuto), uno para el check-in del guía (`/payments/check-ins`, `CHECKIN_RATE_LIMIT_MAX`, 60 por minuto y por usuario) y otro más estricto para lo que gasta cuota de la IA, el chat, los textos y los resúmenes de opiniones (`AI_RATE_LIMIT_MAX`, 30 cada 10 minutos). El tiempo, las paradas y el mapa no cuentan en el de la IA, y los frontales no cuentan en ninguno. Al pasarse, 429 con `Retry-After`. Los límites del login siguen en auth.
 7. **El token en la puerta** (ver abajo).
 8. **Reenvía** con `http-proxy-middleware`: método, ruta, query, cabeceras (`Cookie` y `Authorization` incluidas) y cuerpo, tal cual. La respuesta vuelve igual: el `Set-Cookie` de auth sin tocar (mismo `Path` y sin `Domain`), el `Idempotent-Replayed` del carrito y el chat de la IA (SSE) evento a evento, sin buffer ni compresión.
 

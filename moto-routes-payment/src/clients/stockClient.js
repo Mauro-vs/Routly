@@ -2,9 +2,9 @@ import { createError, withCode } from "../utils/errors.js";
 
 /*
  * El cliente de la API (moto-routes-api) por la red interna: la única forma que tiene este servicio
- * de tocar el stock. La API es dueña de las salidas, los carritos y las plazas apartadas
+ * de tocar el stock (y de leer el titular "Soy yo" del perfil). La API es dueña de las salidas, los carritos y las plazas apartadas
  * (seat_reservations); aquí solo se piden cambios con el contrato de
- * contracts/internal-reservations.json. Los tests usan testing/fakeStockClient.js, con la misma forma
+ * contracts/internal-reservations.json (y el titular con contracts/internal-holder.json). Los tests usan testing/fakeStockClient.js, con la misma forma
  * y construido con los ejemplos de ese contrato.
  *
  * Cada llamada lleva X-Internal-Token (INTERNAL_API_TOKEN) y el X-Request-Id de la petición original,
@@ -99,6 +99,15 @@ export function createStockClient({ url, token, timeoutMs, fetch: fetchImpl = gl
     /** Devuelve las plazas. { reason, releaseId?, lines? }: sin lines, todas. */
     release(orderId, body, options) {
       return call("POST", `/reservations/${orderId}/release`, body, options);
+    },
+
+    /**
+     * El titular "Soy yo" (contracts/internal-holder.json): nombre visible, correo, nombre legal y el
+     * documento descifrado ({ type, number } o null). requireDocument: false si la compra no lo pide.
+     * Sin lo que haga falta, 409 PROFILE_INCOMPLETE con los campos en details (se reenvía tal cual).
+     */
+    holder(userId, { requireDocument = true } = {}, options) {
+      return call("GET", `/users/${userId}/holder?requireDocument=${requireDocument}`, undefined, options);
     },
   };
 }

@@ -9,6 +9,7 @@ import { Payment } from "./models/payment.model.js";
 import { Ticket } from "./models/ticket.model.js";
 import { CONTRACT_TOTAL_CENTS } from "./testing/fakeStockClient.js";
 import { startDbApp } from "./testing/db.js";
+import { holdersFor } from "./testing/holders.js";
 
 /*
  * La saga del checkout (fase 3), con MongoDB de verdad y la API falsa (testing/fakeStockClient.js,
@@ -25,8 +26,14 @@ before(async () => {
 });
 after(() => t?.stop());
 
-const checkout = (user, { expectedTotal = TOTAL, key = randomUUID(), headers = {} } = {}) =>
-  user.post("/payments/checkout", { expectedTotal }, { "idempotency-key": key, ...headers });
+// Los mismos titulares para la misma clave (un reintento manda el mismo body)
+const holdersByKey = new Map();
+const holdersOf = (key) => {
+  if (!holdersByKey.has(key)) holdersByKey.set(key, holdersFor());
+  return holdersByKey.get(key);
+};
+const checkout = (user, { expectedTotal = TOTAL, key = randomUUID(), headers = {}, holders = holdersOf(key) } = {}) =>
+  user.post("/payments/checkout", { expectedTotal, holders }, { "idempotency-key": key, ...headers });
 const reservesOf = (orderId) => t.stock.calls.filter((call) => call.op === "reserve" && call.orderId === String(orderId));
 
 describe("quién compra", () => {
@@ -68,8 +75,9 @@ describe("la saga", () => {
     assert.deepEqual([order.payment.state, order.payment.amountCents], ["pending", 22350]);
     assert.equal(order.tickets.length, 3);
     assert.ok(order.tickets.every((ticket) => ticket.state === "pending_payment" && /^RTL-TKT-/.test(ticket.code)));
-    // La primera entrada de cada línea es del comprador; las demás, sin titular hasta la fase 6
-    assert.deepEqual(order.tickets.map((ticket) => ticket.holder?.isBuyer ?? null).sort(), [null, true, true]);
+    // Cada entrada con su titular, del documento solo el tipo y los 4 últimos
+    assert.ok(order.tickets.every((ticket) => ticket.holder.documentType === "dni" && /^[0-9A-Z]{4}$/.test(ticket.holder.documentLast4)));
+    assert.ok(order.tickets.every((ticket) => !("documentHash" in ticket.holder) && !("documentNumber" in ticket.holder)));
 
     // La API recibió el orderId del pedido, el usuario, el total, el plazo y el X-Request-Id
     const [call] = reservesOf(order._id);

@@ -70,6 +70,13 @@ const envSchema = z.object({
   TICKET_PRIVATE_KEY_FILE: z.string().trim().default("keys/tickets-private.pem"),
   // Al rotar: la pública anterior sigue en el JWKS hasta que caducan sus QR
   TICKET_PREVIOUS_PUBLIC_KEY_FILE: optionalText,
+
+  // El secreto de la huella del documento de los titulares (HMAC-SHA256): con él se detecta el mismo
+  // documento dos veces en una salida sin guardar el número. Sin él, comprar con titulares da 503
+  // PII_UNAVAILABLE. Si cambia, las huellas viejas ya no coinciden con las nuevas
+  DOCUMENT_HASH_PEPPER: optionalText.refine((value) => value === null || value.length >= 32, {
+    message: "must be at least 32 characters (e.g. node -e \"console.log(crypto.randomBytes(32).toString('hex'))\")",
+  }),
 });
 
 const splitList = (value) =>
@@ -91,6 +98,7 @@ export function loadConfig(env = process.env) {
 
   if (isProduction && !config.AUTH_JWKS_URL) throw fail(["AUTH_JWKS_URL: is required in production"]);
   if (isProduction && !config.INTERNAL_API_TOKEN) throw fail(["INTERNAL_API_TOKEN: is required in production"]);
+  if (isProduction && !config.DOCUMENT_HASH_PEPPER) throw fail(["DOCUMENT_HASH_PEPPER: is required in production"]);
 
   const secureCookie = config.COOKIE_SECURE ?? isProduction;
 
@@ -122,6 +130,7 @@ export function loadConfig(env = process.env) {
       privateKeyFile: config.TICKET_PRIVATE_KEY_FILE,
       previousPublicKeyFile: config.TICKET_PREVIOUS_PUBLIC_KEY_FILE,
     }),
+    holders: Object.freeze({ pepper: config.DOCUMENT_HASH_PEPPER }),
     swagger: !isProduction,
   });
 }

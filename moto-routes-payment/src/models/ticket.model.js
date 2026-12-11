@@ -11,9 +11,16 @@ const integer = { validator: Number.isInteger, message: "{PATH} must be an integ
  *         │              └──▶ cancelled / refunded
  *         └──▶ expired / cancelled
  *
- * En la fase 3 la primera entrada es del comprador y las demás quedan sin titular (holder null): los
- * titulares nominales, el documento y el QR llegan en la fase 6. El QR no lleva datos personales.
+ * Cada entrada tiene su titular (holder), que se elige en el checkout: "Soy yo" (los datos del perfil,
+ * que da la API) o escritos a mano. Del documento solo se guardan los 4 últimos caracteres y su huella
+ * HMAC (utils/documentHash.js); el número nunca. 30 días después de la salida el barrido borra también
+ * eso (RGPD). Las entradas migradas de las bookings viejas pueden no tener documento.
+ *
+ * El QR no se guarda: se firma al pedir la entrada (services/ticket.service.js) con { tid, did, v } y
+ * no lleva datos personales. v es qrVersion: al cambiar de titular sube y los QR anteriores no valen.
  */
+// Las que ocupan plaza a nombre de alguien: con ellas no se repite un documento en la salida
+export const ACTIVE_TICKET_STATES = Object.freeze(["pending_payment", "valid", "checked_in"]);
 export const TICKET_STATES = Object.freeze(["pending_payment", "valid", "checked_in", "no_show", "cancelled", "refunded", "expired"]);
 export const DOCUMENT_TYPES = Object.freeze(["dni", "nie", "passport"]);
 
@@ -22,10 +29,12 @@ const holderSchema = new mongoose.Schema(
     fullName: { type: String, required: true, trim: true, maxlength: 120 },
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
     documentType: { type: String, enum: [...DOCUMENT_TYPES, null], default: null },
-    // Los 4 últimos caracteres y una huella HMAC (fase 6): nunca el número en claro
+    // Los 4 últimos caracteres y una huella HMAC: nunca el número en claro
     documentLast4: { type: String, default: null },
     documentHash: { type: String, default: null, select: false },
     isBuyer: { type: Boolean, default: false },
+    // Cuándo borró el barrido documentLast4 y documentHash (30 días después de la salida)
+    documentErasedAt: { type: Date, default: null },
   },
   { _id: false }
 );
@@ -52,6 +61,8 @@ const ticketSchema = new mongoose.Schema(
     checkedInAt: { type: Date, default: null },
     checkedInBy: { type: mongoose.Schema.Types.ObjectId, default: null },
     checkInMethod: { type: String, enum: ["qr", "manual", null], default: null },
+    // La salida terminó y no se escaneó (lo pone el barrido)
+    noShowAt: { type: Date, default: null },
   },
   { timestamps: true, collection: "tickets" }
 );
@@ -60,5 +71,9 @@ ticketSchema.index({ orderId: 1 });
 ticketSchema.index({ userId: 1, startAt: 1 });
 ticketSchema.index({ departureId: 1, state: 1 });
 ticketSchema.index({ "holder.email": 1, startAt: 1 });
+// Los barridos: no_show (valid con la salida terminada) y el borrado del documento
+ticketSchema.index({ state: 1, endAt: 1 });
+ticketSchema.index({ endAt: 1, "holder.documentLast4": 1 });
+ticketSchema.index({ hostUserId: 1, startAt: 1 });
 
 export const Ticket = mongoose.model("Ticket", ticketSchema);

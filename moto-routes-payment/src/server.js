@@ -8,6 +8,7 @@ import { loadConfig } from "./config/env.js";
 import { loadTicketKeys } from "./config/keys.js";
 import { sessionRepository } from "./repositories/session.repository.js";
 import { createOrderService } from "./services/order.service.js";
+import { sweepTickets } from "./services/ticket.service.js";
 
 // Con una configuración o una clave de los QR que no valen no se arranca: lo dice y para
 let config;
@@ -60,6 +61,12 @@ setInterval(() => {
       if (expired || released || releasePending) console.log(`Sweep: ${expired} expired, ${released} released, ${releasePending} pending release`);
     })
     .catch((error) => console.error("Sweep failed:", error.message));
+  // Y el de las entradas: no_show de las salidas terminadas y el borrado RGPD del documento a 30 días
+  sweepTickets()
+    .then(({ noShows, documentsErased }) => {
+      if (noShows || documentsErased) console.log(`Tickets: ${noShows} no-show, ${documentsErased} document(s) erased`);
+    })
+    .catch((error) => console.error("Ticket sweep failed:", error.message));
 }, 60 * 1000).unref();
 
 app.listen(config.port, () => {
@@ -67,6 +74,7 @@ app.listen(config.port, () => {
   console.log(`  Tokens checked with ${config.session.jwksUrl}`);
   console.log(`  Stock from ${config.api.url}${config.api.token ? "" : " (INTERNAL_API_TOKEN not set: /internal not available yet)"}`);
   console.log(`  QR keys: http://localhost:${config.port}/payments/.well-known/jwks.json (kid ${ticketKeys.kid.slice(0, 12)}...)`);
+  console.log(`  Ticket holders: ${config.holders.pepper ? "on" : "DOCUMENT_HASH_PEPPER not set (checkout answers 503 PII_UNAVAILABLE)"}`);
   console.log(`  Stripe: ${stripe ? "on" : "STRIPE_SECRET_KEY not set (payments answer 503)"}, webhook ${config.stripe.webhookSecret ? "on" : "off (STRIPE_WEBHOOK_SECRET not set)"}`);
   if (config.swagger) console.log(`  Docs: http://localhost:${config.port}/payments/docs`);
 });

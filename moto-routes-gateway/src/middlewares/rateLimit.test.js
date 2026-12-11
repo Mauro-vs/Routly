@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { rawRequest, startStack } from "../testing/helpers.js";
-import { isCheckout, isCostlyAi } from "./rateLimit.js";
+import { isCheckIn, isCheckout, isCostlyAi, sessionOrIpKey } from "./rateLimit.js";
 
 describe("límites de peticiones", () => {
   it("el general corta con 429, Retry-After y el formato común", async () => {
@@ -46,6 +46,24 @@ describe("límites de peticiones", () => {
   });
 });
 
+describe("el del check-in", () => {
+  it("cuenta /payments/check-ins por usuario: otro guía no se queda sin cupo", async () => {
+    const stack = await startStack({ env: { CHECKIN_RATE_LIMIT_MAX: "2", ACCESS_LOG: "true" } });
+    try {
+      const scan = (sub) =>
+        stack.gateway.request("/payments/check-ins", { method: "POST", headers: { authorization: `Bearer x.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.y` } });
+      // Tokens falsos: la puerta dice 401, pero cuentan (el límite va antes)
+      assert.equal((await scan("guia-1")).status, 401);
+      assert.equal((await scan("guia-1")).status, 401);
+      assert.equal((await scan("guia-1")).status, 429);
+      assert.equal(stack.gateway.logs.at(-1).blockedBy, "rate limit (check-in)");
+      assert.equal((await scan("guia-2")).status, 401);
+    } finally {
+      await stack.close();
+    }
+  });
+});
+
 describe("el del checkout", () => {
   it("solo cuenta POST /payments/checkout: lo demás de pagos sigue con el general", async () => {
     const stack = await startStack({ env: { CHECKOUT_RATE_LIMIT_MAX: "2", ACCESS_LOG: "true" } });
@@ -62,6 +80,17 @@ describe("el del checkout", () => {
     } finally {
       await stack.close();
     }
+  });
+
+  it("isCheckIn y su clave: el sub del token o, sin él, la IP", () => {
+    assert.equal(isCheckIn({ path: "/payments/check-ins" }), true);
+    assert.equal(isCheckIn({ path: "/payments/check-ins/6710a1b2c3d4e5f6a7b8c9b1" }), true);
+    assert.equal(isCheckIn({ path: "/payments/checkout" }), false);
+    const token = (payload) => `x.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.y`;
+    assert.equal(sessionOrIpKey({ headers: { authorization: `Bearer ${token({ sub: "u1" })}` }, ip: "1.2.3.4" }), "sub:u1");
+    assert.equal(sessionOrIpKey({ headers: { cookie: `routly_session=${token({ sub: "u2" })}` }, ip: "1.2.3.4" }), "sub:u2");
+    assert.equal(sessionOrIpKey({ headers: {}, ip: "1.2.3.4" }), "ip:1.2.3.4");
+    assert.equal(sessionOrIpKey({ headers: { authorization: "Bearer roto" }, ip: "1.2.3.4" }), "ip:1.2.3.4");
   });
 
   it("isCheckout", () => {

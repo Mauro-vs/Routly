@@ -7,6 +7,7 @@ import { createCheckoutController } from "./controllers/checkout.controller.js";
 import { createOrderController } from "./controllers/order.controller.js";
 import { createPaymentController } from "./controllers/payment.controller.js";
 import { createSystemController } from "./controllers/system.controller.js";
+import { createTicketController } from "./controllers/ticket.controller.js";
 import { buildOpenApi } from "./docs/openapi.js";
 import { createAuthenticate } from "./middlewares/authenticate.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
@@ -15,10 +16,14 @@ import { adminRouter } from "./routes/admin.routes.js";
 import { checkoutRouter } from "./routes/checkout.routes.js";
 import { ordersRouter } from "./routes/order.routes.js";
 import { systemRouter } from "./routes/system.routes.js";
+import { checkInsRouter } from "./routes/checkIns.routes.js";
+import { hostRouter } from "./routes/host.routes.js";
+import { ticketsRouter } from "./routes/tickets.routes.js";
 import { webhookRouter } from "./routes/webhook.routes.js";
 import { createCheckoutService } from "./services/checkout.service.js";
 import { createOrderService } from "./services/order.service.js";
 import { createPaymentService } from "./services/payment.service.js";
+import { createTicketService } from "./services/ticket.service.js";
 
 // Cada línea del registro con el id de la petición: el mismo que en la gateway y en la API
 morgan.token("id", (req) => req.id);
@@ -37,7 +42,7 @@ const LOG_FORMAT = ":method :url :status :response-time ms - :id";
  *   stockClient    la API interna (clients/stockClient.js); en los tests, testing/fakeStockClient.js
  *   stripe         el cliente de Stripe (clients/stripe.js) o null sin clave; en los tests,
  *                  testing/fakeStripe.js
- *   services       opcional: { checkout, orders, payments } ya creados (server.js usa los mismos
+ *   services       opcional: { checkout, orders, payments, tickets } ya creados (server.js usa los mismos
  *                  para el barrido y la reconciliación)
  *
  * Cómo sigue una petición: routes (URL, sesión y validación) → controllers (fábricas, sin
@@ -113,13 +118,18 @@ export function createApp({ config, ticketKeys, sessionKeySet, sessions, databas
   });
 
   // Los routers con sesión, cada uno con su authenticate en la ruta, como en la API (el test de
-  // políticas de la gateway los lee de aquí). En las fases siguientes: entradas y check-in
+  // políticas de la gateway los lee de aquí)
   const checkoutService = services.checkout ?? createCheckoutService({ stockClient, config });
   const checkoutController = createCheckoutController({ checkoutService });
   const orderController = createOrderController({ orderService });
   router.use("/checkout", checkoutRouter({ controller: checkoutController, authenticate }));
   router.use("/orders", ordersRouter({ controller: orderController, paymentController, authenticate }));
   router.use("/admin", adminRouter({ orderController, paymentController, authenticate }));
+  const ticketService = services.tickets ?? createTicketService({ ticketKeys, stockClient, config });
+  const ticketController = createTicketController({ ticketService });
+  router.use("/tickets", ticketsRouter({ controller: ticketController, authenticate }));
+  router.use("/host", hostRouter({ controller: ticketController, authenticate }));
+  router.use("/check-ins", checkInsRouter({ controller: ticketController, authenticate }));
 
   // Lo demás de /payments pide sesión, como dice la gateway: sin ella, 401; con ella, 404
   router.use(authenticate);

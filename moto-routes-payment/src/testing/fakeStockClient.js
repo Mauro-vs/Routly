@@ -12,13 +12,15 @@ import { createError, withCode } from "../utils/errors.js";
  * (idempotente), y los estados held → confirmed / released. Y puede fallar a propósito:
  *
  *   fake.fillCart(userId, { lines? })   le llena el carrito (por defecto, las líneas del ejemplo)
- *   fake.fail(op, kind, { times })      op: reserve | confirm | release. kind:
+ *   fake.fail(op, kind, { times })      op: reserve | confirm | release | holder. kind:
  *       "down"            la API no responde: 503 STOCK_UNAVAILABLE y no hace nada
  *       "timeout"         tarda más del timeout: 503 (lost) y no hace nada
  *       "lostResponse"    la hace, pero la respuesta se pierde: 503 (lost)
  *       "invalidSnapshot" la hace y devuelve una foto que no se puede guardar (para romper el paso 3)
  *       un code           la respuesta de error de ese ejemplo del contrato (CART_NOT_READY...)
  *   fake.seatsGone(orderId)             un confirm late de ese pedido dará SEATS_GONE
+ *   fake.setProfile(userId, profile)    el perfil que da holder() ("Soy yo"), con los errores del
+ *                                       contrato contracts/internal-holder.json si falta algo
  *   release con lines y releaseId       parcial, de una reserva pagada (reembolso de entradas)
  *   fake.calls                          todas las llamadas: { op, orderId, body, requestId }
  *   fake.reservations                   Map orderId → reserva
@@ -27,6 +29,12 @@ import { createError, withCode } from "../utils/errors.js";
 const contract = JSON.parse(readFileSync(new URL("../../../contracts/internal-reservations.json", import.meta.url), "utf8"));
 const example = (endpoint, name) => contract.endpoints[endpoint].examples.find((candidate) => candidate.name === name);
 const CREATED = example("reserve", "created").response.body.data;
+
+// El titular "Soy yo" (GET /internal/users/:id/holder): contracts/internal-holder.json
+const holderContract = JSON.parse(readFileSync(new URL("../../../contracts/internal-holder.json", import.meta.url), "utf8"));
+const holderExample = (name) => holderContract.endpoints.holder.examples.find((candidate) => candidate.name === name);
+const HOLDER_INCOMPLETE = holderExample("PROFILE_EMPTY").response.body;
+const HOLDER_NOT_FOUND = holderExample("USER_NOT_FOUND").response.body;
 
 export const CONTRACT_LINES = Object.freeze(structuredClone(CREATED.lines));
 export const CONTRACT_TOTAL_CENTS = CREATED.totalCents;
@@ -45,7 +53,9 @@ function contractError(endpoint, code, details) {
 export function createFakeStockClient() {
   const carts = new Map();
   const reservations = new Map();
-  const failures = { reserve: [], confirm: [], release: [] };
+  const failures = { reserve: [], confirm: [], release: [], holder: [] };
+  // userId → { name, email, firstName, lastName, document }: el perfil que da la API
+  const profiles = new Map();
   const gone = new Set();
   const calls = [];
 
@@ -71,7 +81,7 @@ export function createFakeStockClient() {
     if (failure && failure !== "lostResponse" && failure !== "invalidSnapshot") throw contractError(endpoint, failure);
     const result = action();
     if (failure === "lostResponse") throw lost();
-    if (failure === "invalidSnapshot") return { ...clone(result), lines: result.lines.map((line) => ({ ...line, seats: 0 })) };
+    if (failure === "invalidSnapshot") return { ...clone(result), lines: result.lines.map((line) => ({ ...line, unitPriceCents: -1 })) };
     return clone(result);
   }
 
@@ -87,6 +97,41 @@ export function createFakeStockClient() {
 
     fail(op, kind, { times = 1 } = {}) {
       failures[op].push({ kind, times });
+    },
+
+    /** El perfil de un usuario para "Soy yo": { name, email, firstName?, lastName?, document? ({ type, number }) } */
+    setProfile(userId, profile) {
+      profiles.set(String(userId), clone(profile));
+    },
+
+    holder(userId, { requireDocument = true } = {}, { requestId } = {}) {
+      return run("holder", "holder", null, { userId, requireDocument }, requestId, () => {
+        const profile = profiles.get(String(userId));
+        if (!profile) {
+          const error = withCode(createError(HOLDER_NOT_FOUND.message, 404), HOLDER_NOT_FOUND.code);
+          error.fromStock = true;
+          throw error;
+        }
+        // Los mismos campos y mensajes que el ejemplo PROFILE_EMPTY del contrato, solo los que falten
+        const missing = [];
+        if (!profile.firstName) missing.push("profile.firstName");
+        if (!profile.lastName) missing.push("profile.lastName");
+        if (requireDocument && !profile.document) missing.push("profile.document");
+        if (missing.length > 0) {
+          const error = withCode(createError(HOLDER_INCOMPLETE.message, 409), HOLDER_INCOMPLETE.code);
+          error.details = HOLDER_INCOMPLETE.details.filter((detail) => missing.includes(detail.field));
+          error.fromStock = true;
+          throw error;
+        }
+        return {
+          userId: String(userId),
+          name: profile.name,
+          email: profile.email,
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          document: profile.document ?? null,
+        };
+      });
     },
 
     seatsGone(orderId) {

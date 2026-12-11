@@ -52,7 +52,9 @@ function zodDetails(issue) {
 
 function normalizeError(err) {
   if (err instanceof ZodError) {
-    return { statusCode: 400, message: "Validation failed", details: err.issues.flatMap(zodDetails) };
+    // Un refine con su code (INVALID_DOCUMENT...): sale como en la API, para que la web lo distinga
+    const code = err.issues.find((issue) => issue.code === "custom" && issue.params?.code)?.params.code;
+    return { statusCode: 400, message: "Validation failed", details: err.issues.flatMap(zodDetails), code };
   }
   if (err?.name === "CastError") {
     return { statusCode: 400, message: err.kind === "ObjectId" ? "Invalid ID format" : `Invalid value for ${err.path}` };
@@ -64,7 +66,8 @@ function normalizeError(err) {
   // marcados con withCode: otros errores traen code internos (ECONNABORTED...) que no deben salir
   if (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) {
     const code = (err.status === 401 || err.publicCode) && typeof err.code === "string" ? err.code : undefined;
-    return { statusCode: err.status, message: err.message, details: err.details, code };
+    // extra: datos de más para el cliente en un error con code (checkedInAt de ALREADY_CHECKED_IN...)
+    return { statusCode: err.status, message: err.message, details: err.details, code, extra: err.publicCode ? err.extra : undefined };
   }
 
   // Algo de lo que depende el servicio no responde (el JWKS de auth, la API interna) o falla
@@ -77,7 +80,7 @@ function normalizeError(err) {
 }
 
 export function errorHandler(err, req, res, next) {
-  const { statusCode, message, details, code } = normalizeError(err);
+  const { statusCode, message, details, code, extra } = normalizeError(err);
 
   // La traza solo en el servidor, nunca en la respuesta. Con el id de la petición para seguirla
   if (statusCode >= 500) console.error(`[${req.id ?? "-"}]`, err);
@@ -91,5 +94,6 @@ export function errorHandler(err, req, res, next) {
     message,
     ...(code && { code }),
     ...(details && { details }),
+    ...extra,
   });
 }
