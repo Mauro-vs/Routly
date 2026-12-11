@@ -1,0 +1,42 @@
+<h2>Seguridad</h2>
+
+<form class="card" [formGroup]="form" (ngSubmit)="change()" novalidate>
+  <h3>Cambiar la contraseña</h3>
+  <div class="form-grid">
+    <label class="field">
+      Contraseña actual
+      <input type="password" formControlName="currentPassword" autocomplete="current-password" [attr.aria-invalid]="invalid('currentPassword')" />
+      @if (invalid('currentPassword')) {
+        <small class="field-error">Escribe tu contraseña actual.</small>
+      }
+    </label>
+    <label class="field">
+      Nueva contraseña
+      <input type="password" formControlName="newPassword" autocomplete="new-password" [attr.aria-invalid]="invalid('newPassword')" />
+      <small>8 caracteres o más, con letras y números.</small>
+      @if (invalid('newPassword')) {
+        <small class="field-error">Necesita 8 caracteres con letras y números.</small>
+      }
+    </label>
+  </div>
+  <div aria-live="polite">
+    @if (error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+    @if (saved()) {
+      <p class="form-ok">Contraseña cambiada. Hemos cerrado tus sesiones en los demás dispositivos.</p>
+    }
+  </div>
+  <div class="actions">
+    <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Cambiando…' : 'Cambiar la contraseña' }}</button>
+  </div>
+</form>
+
+<section class="card">
+  <h3>Sesiones</h3>
+  <p class="muted">Tu sesión se renueva sola mientras uses la web. Si pasas 7 días sin entrar, tendrás que volver a hacerlo.</p>
+  <div class="actions">
+    <button class="btn-ghost" type="button" [disabled]="leaving()" (click)="logout(false)">Cerrar sesión</button>
+    <button class="btn-ghost" type="button" [disabled]="leaving()" (click)="logout(true)">Cerrar en todos los dispositivos</button>
+  </div>
+</section>

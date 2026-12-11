@@ -11,6 +11,7 @@ export function myProfile(canBuy = true, overrides: Partial<MyProfile> = {}): My
     profile: {
       firstName: 'Marta',
       lastName: 'Ruiz Gómez',
+      preferences: { ticketEmails: true, reminders: true, marketing: false, language: 'es' },
       ...(canBuy && { document: { type: 'dni', last4: '678Z', verifiedAt: null } }),
     } as MyProfile['profile'],
     completeness: canBuy

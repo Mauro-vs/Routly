@@ -1,0 +1,85 @@
+<h2>Tu documento</h2>
+
+@if (store.me()) {
+  <section class="card">
+    <p class="muted">
+      Lo pedimos para poner tus entradas a tu nombre: el guía lo comprueba al salir. Lo guardamos cifrado y solo
+      enseñamos el tipo y los 4 últimos caracteres.
+    </p>
+
+    @if (masked(); as masked) {
+      <dl>
+        <dt>Documento</dt>
+        <dd class="num">{{ masked }}</dd>
+        @if (consentAt(); as at) {
+          <dt>Consentimiento</dt>
+          <dd>Dado el {{ date(at) }}</dd>
+        }
+      </dl>
+      @if (!editing()) {
+        <div class="actions">
+          <button type="button" class="btn-ghost" (click)="edit()">Cambiar</button>
+          <button type="button" class="btn-ghost danger" [disabled]="store.saving()" (click)="withdraw()">Retirar el consentimiento</button>
+        </div>
+      }
+    }
+
+    @if (showForm()) {
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            Tipo
+            <select formControlName="documentType">
+              @for (type of types; track type) {
+                <option [value]="type">{{ labels[type] }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            Número
+            <input type="text" formControlName="documentNumber" autocomplete="off" spellcheck="false" [attr.aria-invalid]="!!documentProblem" />
+            @if (documentProblem; as message) {
+              <small class="field-error">{{ message }}</small>
+            }
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" formControlName="consent" [attr.aria-invalid]="submitted() && form.controls.consent.invalid" />
+          <span>
+            Acepto que Routly guarde mi documento para emitir mis entradas
+            <small>Puedes retirarlo cuando quieras: entonces lo borramos.</small>
+          </span>
+        </label>
+        @if (submitted() && form.controls.consent.invalid) {
+          <p class="field-error">Sin tu consentimiento no podemos guardarlo.</p>
+        }
+        @if (serverError(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+        <div class="actions">
+          <button type="submit" class="btn-primary" [disabled]="store.saving()">{{ store.saving() ? 'Guardando…' : 'Guardar documento' }}</button>
+          @if (editing()) {
+            <button type="button" class="btn-ghost" (click)="editing.set(false)">Cancelar</button>
+          }
+        </div>
+      </form>
+    }
+
+    <p aria-live="polite" class="live">
+      @if (notice(); as message) {
+        <span class="form-ok">{{ message }}</span>
+      }
+    </p>
+  </section>
+} @else if (store.status() === 'error') {
+  <p class="form-error" role="alert">{{ store.error() }}</p>
+} @else {
+  <ui-skeleton height="220px" radius="var(--radius-lg)" />
+}
+
+<ui-confirm-dialog
+  title="¿Retirar el consentimiento?"
+  message="Borraremos tu documento. Tus entradas ya compradas siguen valiendo, pero no podrás comprar a tu nombre («Soy yo») hasta que lo vuelvas a añadir."
+  confirmLabel="Retirar y borrar"
+  [danger]="true"
+/>

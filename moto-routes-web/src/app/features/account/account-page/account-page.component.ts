@@ -1,28 +1,39 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { AuthService } from '../../../core/auth/auth.service';
 import { AuthStore } from '../../../core/auth/auth.store';
+import { COMPLETENESS_LABELS } from '../../../core/profile/profile.models';
+import { ProfileStore } from '../../../core/profile/profile.store';
+import { MyTicketsStore } from '../../../core/tickets/my-tickets.store';
+import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
+import { formatTime, formatWeekdayDate } from '../../../shared/utils/shop-format';
 
 /**
- * Mi cuenta, el resumen: quién ha entrado y cerrar la sesión, aquí o en todos los dispositivos. Va
- * dentro del marco de Mi cuenta (AccountShellComponent).
+ * Mi cuenta, el resumen: cuánto está completo mi perfil (y qué falta) y mi próxima salida. Va dentro
+ * del marco de Mi cuenta (AccountShellComponent). El admin no compra: sin próxima salida.
  */
 @Component({
   selector: 'app-account-page',
+  imports: [RouterLink, IconComponent, SkeletonComponent],
+  providers: [MyTicketsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-page.component.html',
-  styleUrl: './account-page.component.css',
+  styleUrls: ['../account-section.css', './account-page.component.css'],
 })
 export class AccountPageComponent {
-  protected readonly store = inject(AuthStore);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthStore);
+  protected readonly profile = inject(ProfileStore);
+  protected readonly tickets = inject(MyTicketsStore);
 
-  protected readonly leaving = signal(false);
-  protected readonly roleLabel = computed(() => (this.store.isAdmin() ? 'Administrador' : 'Rider'));
+  protected readonly day = formatWeekdayDate;
+  protected readonly time = formatTime;
+  protected readonly missing = computed(() => (this.profile.completeness()?.missing ?? []).map((field) => COMPLETENESS_LABELS[field] ?? field));
+  /** La entrada más cercana (la lista llega ordenada) */
+  protected readonly next = computed(() => this.tickets.tickets().find((ticket) => ticket.state === 'valid') ?? null);
 
-  protected async logout(everywhere: boolean): Promise<void> {
-    this.leaving.set(true);
-    // AuthService lleva al inicio al salir de una página privada
-    await (everywhere ? this.auth.logoutAll() : this.auth.logout());
+  constructor() {
+    void this.profile.load();
+    if (!this.auth.isAdmin()) void this.tickets.load('upcoming');
   }
 }

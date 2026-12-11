@@ -61,6 +61,27 @@ export const routes: Routes = [
         loadComponent: () => import('./features/account/account-page/account-page.component').then((m) => m.AccountPageComponent),
       },
       {
+        path: 'datos',
+        title: 'Tus datos',
+        loadComponent: () => import('./features/account/profile-page/profile-page.component').then((m) => m.ProfilePageComponent),
+      },
+      {
+        path: 'documento',
+        title: 'Tu documento',
+        canActivate: [buyerGuard],
+        loadComponent: () => import('./features/account/document-page/document-page.component').then((m) => m.DocumentPageComponent),
+      },
+      {
+        path: 'seguridad',
+        title: 'Seguridad',
+        loadComponent: () => import('./features/account/security-page/security-page.component').then((m) => m.SecurityPageComponent),
+      },
+      {
+        path: 'privacidad',
+        title: 'Privacidad',
+        loadComponent: () => import('./features/account/privacy-page/privacy-page.component').then((m) => m.PrivacyPageComponent),
+      },
+      {
         path: 'compras',
         title: 'Mis compras',
         canActivate: [buyerGuard],

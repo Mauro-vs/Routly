@@ -118,6 +118,17 @@ export class AuthService {
     return this.signOut(`${AUTH}/logout-all`);
   }
 
+  /**
+   * Cambia mi contraseña. auth cierra las demás sesiones y devuelve una nueva para esta: se guarda
+   * como al entrar. Una contraseña actual que no coincide es un 400 con details[0].field
+   * "currentPassword" (no un 401: la sesión sigue).
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const response = await firstValueFrom(this.http.patch<unknown>(`${AUTH}/password`, { currentPassword, newPassword }));
+    if (!isSessionResponse(response)) throw new InvalidSessionResponse();
+    this.store.signIn(response);
+  }
+
   /** La sesión ya no sirve: se olvida. Si estaba en una página privada, el effect lleva al login. */
   end(): void {
     this.store.clear();

@@ -85,7 +85,8 @@ export class ProfileStore {
   });
 
   constructor() {
-    let current: string | null = null;
+    // El usuario de ahora: si no, el primer effect "cambiaría" de null a él y cancelaría la primera carga
+    let current: string | null = untracked(() => this.auth.user()?.id ?? null);
     effect(() => {
       const userId = this.auth.user()?.id ?? null;
       if (userId === current) return;

@@ -15,7 +15,11 @@ interface AccountLink {
 
 const LINKS: readonly AccountLink[] = [
   { path: '/mi-cuenta', label: 'Resumen', icon: 'squares-four' },
-  { path: '/mi-cuenta/compras', label: 'Mis compras', icon: 'receipt', buyer: true },
+  { path: '/mi-cuenta/datos', label: 'Datos', icon: 'user' },
+  { path: '/mi-cuenta/documento', label: 'Documento', icon: 'identification-card', buyer: true },
+  { path: '/mi-cuenta/compras', label: 'Compras', icon: 'receipt', buyer: true },
+  { path: '/mi-cuenta/seguridad', label: 'Seguridad', icon: 'lock-key' },
+  { path: '/mi-cuenta/privacidad', label: 'Privacidad', icon: 'shield-check' },
 ];
 
 /**

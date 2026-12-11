@@ -1,0 +1,61 @@
+<h2>Privacidad</h2>
+
+@if (store.me()) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()">
+    <h3>Tus preferencias</h3>
+    <label class="check">
+      <input type="checkbox" formControlName="reminders" />
+      <span>Recordatorios <small>El día antes de cada salida.</small></span>
+    </label>
+    <label class="check">
+      <input type="checkbox" formControlName="marketing" />
+      <span>Novedades y ofertas <small>Rutas nuevas, de vez en cuando.</small></span>
+    </label>
+    <label class="field">
+      Idioma
+      <select formControlName="language">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <div aria-live="polite">
+      @if (store.error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+      @if (saved()) {
+        <p class="form-ok">Guardado.</p>
+      }
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn-primary" [disabled]="store.saving()">{{ store.saving() ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+
+  <section class="card">
+    <h3>Tus datos</h3>
+    <p class="muted">Descarga todo lo que guardamos de ti en un archivo (JSON): cuenta, perfil y preferencias.</p>
+    <div class="actions">
+      <button type="button" class="btn-ghost" [disabled]="downloading()" (click)="download()">
+        <ui-icon name="download-simple" /> {{ downloading() ? 'Preparando…' : 'Descargar mis datos' }}
+      </button>
+    </div>
+  </section>
+
+  @if (!auth.isAdmin()) {
+    <section class="card">
+      <h3>Tu documento</h3>
+      <ul class="muted">
+        <li>
+          En tu perfil: el tipo y el número, cifrados, solo si das tu consentimiento.
+          {{ hasDocument() ? 'Ahora lo tienes guardado.' : 'Ahora no tienes ninguno guardado.' }}
+        </li>
+        <li>En cada entrada: el tipo, los 4 últimos caracteres y una huella para no repetirlo en la misma salida. Nunca el número entero.</li>
+        <li>30 días después de la salida borramos lo de la entrada. Si retiras tu consentimiento, borramos el de tu perfil al momento.</li>
+      </ul>
+    </section>
+  }
+} @else if (store.status() === 'error') {
+  <p class="form-error" role="alert">{{ store.error() }}</p>
+} @else {
+  <ui-skeleton height="300px" radius="var(--radius-lg)" />
+}

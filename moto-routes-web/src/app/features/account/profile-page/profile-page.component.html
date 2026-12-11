@@ -1,0 +1,124 @@
+<h2>Tus datos</h2>
+
+@if (store.me()) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3>Cómo te llamas</h3>
+    <div class="form-grid">
+      <label class="field">
+        Nombre visible
+        <input type="text" formControlName="name" autocomplete="nickname" [attr.aria-invalid]="!!error('name')" />
+        <small>Lo que ven los demás.</small>
+        @if (error('name'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+      <label class="field">
+        Nombre legal
+        <input type="text" formControlName="firstName" autocomplete="given-name" [attr.aria-invalid]="!!error('firstName')" />
+        <small>Como en tu documento: va en tus entradas.</small>
+        @if (error('firstName'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+      <label class="field">
+        Apellidos
+        <input type="text" formControlName="lastName" autocomplete="family-name" [attr.aria-invalid]="!!error('lastName')" />
+        @if (error('lastName'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+      <label class="field">
+        Fecha de nacimiento
+        <input type="date" formControlName="birthDate" autocomplete="bday" [attr.aria-invalid]="!!error('birthDate')" />
+        @if (error('birthDate'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+      <label class="field">
+        Nacionalidad
+        <select formControlName="nationality" [attr.aria-invalid]="!!error('nationality')">
+          <option value="">Sin indicar</option>
+          @for (country of countries; track country.code) {
+            <option [value]="country.code">{{ country.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <h3>Contacto</h3>
+    <div class="form-grid">
+      <label class="field">
+        Teléfono
+        <input type="tel" formControlName="phone" autocomplete="tel" placeholder="+34600111222" [attr.aria-invalid]="!!error('phone')" />
+        <small>Con el prefijo del país.</small>
+        @if (error('phone'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+      <label class="field">
+        Ciudad
+        <input type="text" formControlName="city" autocomplete="address-level2" />
+      </label>
+      <label class="field">
+        Contacto de emergencia
+        <input type="text" formControlName="contactName" autocomplete="off" placeholder="Nombre" [attr.aria-invalid]="!!error('emergencyContact')" />
+      </label>
+      <label class="field">
+        Su teléfono
+        <input type="tel" formControlName="contactPhone" autocomplete="off" placeholder="+34600111222" [attr.aria-invalid]="!!error('emergencyContact')" />
+        @if (error('emergencyContact') ?? error('emergencyContact.phone'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+    </div>
+
+    <h3>En moto</h3>
+    <div class="form-grid">
+      <label class="field">
+        Nivel
+        <select formControlName="experienceLevel">
+          <option value="">Sin indicar</option>
+          @for (level of levels; track level[0]) {
+            <option [value]="level[0]">{{ level[1] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Carné
+        <select formControlName="licenseCategory">
+          <option value="">Sin indicar</option>
+          @for (category of categories; track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Expedido el
+        <input type="date" formControlName="licenseIssuedAt" [attr.aria-invalid]="!!error('license.issuedAt')" />
+        @if (error('license.issuedAt') ?? error('license'); as message) {
+          <small class="field-error">{{ message }}</small>
+        }
+      </label>
+    </div>
+    <label class="field">
+      Sobre ti
+      <textarea formControlName="bio" rows="4"></textarea>
+    </label>
+
+    <div aria-live="polite">
+      @if (store.error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
+      @if (saved()) {
+        <p class="form-ok">Guardado.</p>
+      }
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn-primary" [disabled]="store.saving()">{{ store.saving() ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+} @else if (store.status() === 'error') {
+  <p class="form-error" role="alert">{{ store.error() }}</p>
+} @else {
+  <ui-skeleton height="420px" radius="var(--radius-lg)" />
+}

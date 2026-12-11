@@ -1,18 +1,54 @@
-@if (store.user(); as user) {
-  <section class="card">
-    <h2>Tus datos</h2>
-    <dl>
-      <dt>Nombre</dt>
-      <dd>{{ user.name }}</dd>
-      <dt>Correo</dt>
-      <dd>{{ user.email }}</dd>
-      <dt>Tipo de cuenta</dt>
-      <dd>{{ roleLabel() }}</dd>
-    </dl>
-    <p class="muted">Tu sesión se renueva sola mientras uses la web. Si pasas 7 días sin entrar, tendrás que volver a hacerlo.</p>
-    <div class="actions">
-      <button class="btn-primary" type="button" [disabled]="leaving()" (click)="logout(false)">Cerrar sesión</button>
-      <button class="btn-ghost" type="button" [disabled]="leaving()" (click)="logout(true)">Cerrar en todos los dispositivos</button>
+<h2>Resumen</h2>
+
+<section class="card" aria-labelledby="perfil-titulo">
+  <h3 id="perfil-titulo">Tu perfil</h3>
+  @if (profile.completeness(); as completeness) {
+    <div class="progress">
+      <span class="num"><strong>{{ completeness.percent }} %</strong> completado</span>
+      <div class="bar" role="progressbar" aria-label="Perfil completado" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="completeness.percent">
+        <span [style.width.%]="completeness.percent"></span>
+      </div>
     </div>
+    @if (missing().length) {
+      <p class="muted">Te falta: {{ missing().join(', ') }}.</p>
+    }
+    @if (!auth.isAdmin() && !completeness.canBuy) {
+      <p class="form-warning">Para comprar entradas a tu nombre («Soy yo») completa tu nombre legal y tu documento.</p>
+    }
+    <div class="actions">
+      <a class="btn-ghost" routerLink="/mi-cuenta/datos">Completar mis datos</a>
+      @if (!auth.isAdmin()) {
+        <a class="btn-ghost" routerLink="/mi-cuenta/documento">Mi documento</a>
+      }
+    </div>
+  } @else if (profile.status() === 'error') {
+    <p class="form-error" role="alert">{{ profile.error() }}</p>
+  } @else {
+    <ui-skeleton height="60px" />
+  }
+</section>
+
+@if (!auth.isAdmin()) {
+  <section class="card" aria-labelledby="salida-titulo">
+    <h3 id="salida-titulo">Tu próxima salida</h3>
+    @if (tickets.status() === 'ready') {
+      @if (next(); as ticket) {
+        <p>
+          <strong>{{ ticket.experience?.title }}</strong><br />
+          <span class="muted"><ui-icon name="calendar-blank" /> {{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</span>
+        </p>
+        <div class="actions">
+          <a class="btn-primary" [routerLink]="['/mi-cuenta/entradas', ticket._id, 'qr']"><ui-icon name="qr-code" /> Ver QR</a>
+          <a class="btn-ghost" routerLink="/mi-cuenta/entradas">Mis entradas</a>
+        </div>
+      } @else {
+        <p class="muted">No tienes ninguna salida próxima.</p>
+        <a class="btn-ghost" routerLink="/experiencias">Ver las experiencias</a>
+      }
+    } @else if (tickets.status() === 'error') {
+      <p class="form-error" role="alert">{{ tickets.error() }}</p>
+    } @else {
+      <ui-skeleton height="60px" />
+    }
   </section>
 }
