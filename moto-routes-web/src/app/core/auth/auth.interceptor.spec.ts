@@ -99,6 +99,21 @@ describe('authInterceptor y AuthService', () => {
     expect(store.isLoggedIn()).toBeTrue();
   });
 
+  it('también en pagos (/payments): un 401 renueva la sesión y repite la petición', async () => {
+    await signIn();
+    const result = firstValueFrom(http.get('/payments/tickets/mine'));
+    const first = backend.expectOne('/payments/tickets/mine');
+    expect(first.request.withCredentials).toBeTrue();
+    first.flush({ code: 'TOKEN_EXPIRED' }, expired);
+    await settle();
+    backend.expectOne('/auth/refresh').flush(SESSION);
+    await settle();
+    backend.expectOne('/payments/tickets/mine').flush({ data: [] });
+
+    expect(await result).toEqual({ data: [] });
+    expect(store.isLoggedIn()).toBeTrue();
+  });
+
   it('varias peticiones que caducan a la vez comparten un solo refresh', async () => {
     await signIn();
     const results = Promise.all([firstValueFrom(http.get('/api/a')), firstValueFrom(http.get('/api/b'))]);

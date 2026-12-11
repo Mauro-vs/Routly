@@ -7,7 +7,7 @@ import { AuthService, SKIP_REFRESH } from './auth.service';
 import { AuthStore } from './auth.store';
 
 /** Los servicios propios, en el mismo origen: a ellos (y solo a ellos) van las cookies. */
-const OWN_SERVICES = [environment.apiUrl, environment.authUrl, environment.aiUrl];
+const OWN_SERVICES = [environment.apiUrl, environment.authUrl, environment.aiUrl, environment.paymentsUrl];
 
 const isOwnService = (url: string): boolean => OWN_SERVICES.some((base) => url.startsWith(base));
 
