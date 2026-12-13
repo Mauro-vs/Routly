@@ -650,7 +650,7 @@ Además, la web pasó el detector de [impeccable](https://impeccable.style) (sin
 
 ## Limitaciones conocidas
 
-- **Las fotos del seed** son de picsum (al azar, no son de motos): si no cargan, se ve el paisaje de la marca de su tipo de carretera, que es lo que sale en las capturas.
+- **Las fotos del seed** son fotos reales de cada sitio y de cada moto (Unsplash y Wikimedia Commons), enlazadas a su CDN. `ui-photo` monta el `srcset` (640, 1024, 1600 y 2400 px; en Wikimedia, 1920 como mucho) con el `sizes` que le pase quien la usa, y puede enseñar el crédito ("Foto: Autor · Unsplash") con el input `credit`. Los créditos vienen de `core/photos/photo-credits.ts`, que genera `npm run photos:credits` en la raíz desde `moto-routes-api/src/data/photos.js` (`creditFor(url, PHOTO_CREDITS)` y `creditLabel`). Si una foto no carga, se sigue viendo el paisaje de la marca de su tipo de carretera.
 - **La búsqueda va por palabras enteras** (el índice de texto de la API): "pir" no encuentra "Pirineos". La pista del campo y el estado vacío lo explican.
 - **Las reservas pagadas no se cancelan desde la web**: solo un pedido sin pagar. Cancelar una pagada (con su reembolso) llegará más adelante.
 - **Mi cuenta es corta:** los datos, las reservas y cerrar la sesión. Editar el perfil o cambiar la contraseña llegará más adelante.

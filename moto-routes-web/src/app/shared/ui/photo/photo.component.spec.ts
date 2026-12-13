@@ -68,4 +68,67 @@ describe('PhotoComponent', () => {
     expect(draw('pirineo')).toBe(draw('pirineo'));
     expect(draw('pirineo')).not.toBe(draw('costa'));
   });
+
+  it('con una foto de Unsplash, srcset con cada ancho y sizes', () => {
+    const img: HTMLImageElement = render({
+      src: 'https://images.unsplash.com/photo-1?w=1600&q=75&fm=jpg&fit=crop&auto=format',
+      sizes: '(min-width: 1024px) 50vw, 100vw',
+    }).nativeElement.querySelector('img');
+
+    const srcset = img.getAttribute('srcset') ?? '';
+    expect(srcset.split(', ').map((candidate) => candidate.split(' ')[1])).toEqual(['640w', '1024w', '1600w', '2400w']);
+    expect(srcset).toContain('https://images.unsplash.com/photo-1?w=640&q=75&fm=jpg&fit=crop&auto=format 640w');
+    expect(img.getAttribute('sizes')).toBe('(min-width: 1024px) 50vw, 100vw');
+  });
+
+  it('con una foto de Wikimedia Commons, srcset cambiando width, y con los anchos que se pidan', () => {
+    const img: HTMLImageElement = render({
+      src: 'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=1600',
+      widths: [320, 960],
+    }).nativeElement.querySelector('img');
+
+    expect(img.getAttribute('srcset')).toBe(
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=320 320w, ' +
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=960 960w',
+    );
+  });
+
+  it('en Wikimedia Commons no se pide más de 1920 px: por encima sirve el original', () => {
+    const img: HTMLImageElement = render({
+      src: 'https://commons.wikimedia.org/wiki/Special:FilePath/Moto.jpg?width=1600',
+    }).nativeElement.querySelector('img');
+
+    const widths = (img.getAttribute('srcset') ?? '').split(', ').map((candidate) => candidate.split(' ')[1]);
+    expect(widths).toEqual(['640w', '1024w', '1600w', '1920w']);
+  });
+
+  it('con una URL de otro sitio, la foto tal cual, sin srcset ni sizes', () => {
+    const img: HTMLImageElement = render({ src: 'https://example.com/a.jpg?w=1600' }).nativeElement.querySelector('img');
+
+    expect(img.hasAttribute('srcset')).toBeFalse();
+    expect(img.hasAttribute('sizes')).toBeFalse();
+  });
+
+  it('con crédito, una pastilla que enlaza a la página de la foto en otra pestaña', () => {
+    const element: HTMLElement = render({
+      src: 'https://images.unsplash.com/photo-1',
+      credit: { text: 'Foto: Ana · Unsplash', href: 'https://unsplash.com/photos/abc' },
+    }).nativeElement;
+    const link = element.querySelector<HTMLAnchorElement>('a.credit');
+
+    expect(link?.textContent?.trim()).toBe('Foto: Ana · Unsplash');
+    expect(link?.getAttribute('href')).toBe('https://unsplash.com/photos/abc');
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toContain('noopener');
+  });
+
+  it('sin crédito no hay pastilla, y si la foto no carga tampoco (no se acredita el paisaje)', () => {
+    expect(render({ src: 'https://images.unsplash.com/photo-1' }).nativeElement.querySelector('.credit')).toBeNull();
+
+    const fixture = render({ src: 'https://images.unsplash.com/photo-1', credit: { text: 'Foto: Ana · Unsplash', href: null } });
+    expect(fixture.nativeElement.querySelector('span.credit')).not.toBeNull();
+    fixture.nativeElement.querySelector('img').dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.credit')).toBeNull();
+  });
 });

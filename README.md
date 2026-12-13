@@ -143,7 +143,7 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
   </tr>
 </table>
 
-<sub>Las fotos del seed son de picsum; cuando no cargan, la web enseña el paisaje de la marca, que es lo que se ve en estas capturas.</sub>
+<sub>Las fotos del seed son fotos reales de cada sitio (Unsplash y Wikimedia Commons, con sus créditos en el [README de la API](moto-routes-api/README.md#fotos-del-seed)); estas capturas son de antes del cambio y se renuevan con el rediseño.</sub>
 
 ### El panel
 

@@ -26,16 +26,26 @@
     }
 </svg>
 @if (showsImage()) {
+  <!-- loading, srcset y sizes antes que src: el navegador decide qué pedir cuando llega src -->
   <img
+    [attr.loading]="priority() ? 'eager' : 'lazy'"
+    [attr.fetchpriority]="priority() ? 'high' : null"
+    [attr.sizes]="srcset() ? sizes() : null"
+    [attr.srcset]="srcset()"
     [src]="src()"
     [alt]="alt()"
     width="1200"
     height="800"
     [class.is-loaded]="loaded()"
-    [attr.loading]="priority() ? 'eager' : 'lazy'"
-    [attr.fetchpriority]="priority() ? 'high' : null"
     decoding="async"
     (load)="loaded.set(true)"
     (error)="failed.set(true)"
   />
+  @if (credit(); as credit) {
+    @if (credit.href) {
+      <a class="credit" [href]="credit.href" target="_blank" rel="noopener noreferrer">{{ credit.text }}</a>
+    } @else {
+      <span class="credit">{{ credit.text }}</span>
+    }
+  }
 }

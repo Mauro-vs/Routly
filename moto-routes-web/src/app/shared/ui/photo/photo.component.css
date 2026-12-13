@@ -17,9 +17,42 @@ img {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity var(--motion-slow) var(--motion-ease);
 }
 
 img.is-loaded {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  img {
+    transition: opacity var(--motion-slow) var(--motion-ease);
+  }
+}
+
+/* El crédito: una pastilla discreta abajo a la derecha, legible sobre cualquier foto */
+.credit {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 1;
+  max-width: calc(100% - 1rem);
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(7 16 11 / 0.62);
+  color: #fff;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+
+a.credit:hover {
+  text-decoration: underline;
+}
+
+a.credit:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

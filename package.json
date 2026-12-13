@@ -13,6 +13,7 @@
     "seed": "node scripts/seed.mjs",
     "seed:reviews": "node scripts/seed.mjs --reviews",
     "seed:payments": "node scripts/seed.mjs --payments",
-    "migrate:payments": "node scripts/migrate-payments.mjs"
+    "migrate:payments": "node scripts/migrate-payments.mjs",
+    "photos:credits": "node scripts/photo-credits.mjs"
   }
 }
