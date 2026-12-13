@@ -81,6 +81,15 @@ const ICONS = [
   'user',
   'squares-four',
   'flag-checkered',
+  // rediseño (el casco es baseball-helmet: Phosphor no tiene uno de moto)
+  'map-trifold',
+  'mountains',
+  'path',
+  'baseball-helmet',
+  'star',
+  'funnel',
+  'table',
+  'chart-bar',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

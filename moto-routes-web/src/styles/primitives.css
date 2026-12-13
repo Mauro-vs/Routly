@@ -59,6 +59,13 @@
 
 .btn-primary:hover::before {
   background: var(--color-accent-hover);
+  box-shadow: var(--shadow-lime);
+}
+
+/* Sin poder pulsarlo, sin halo */
+.btn-primary:disabled:hover::before {
+  background: var(--color-accent);
+  box-shadow: none;
 }
 
 .btn-primary:active {
@@ -108,7 +115,8 @@
   color: var(--color-text);
 }
 
-/* Una placa de estado pequeña: "Pagada", "Válida"... (con .ok, .warn o .bad para su color) */
+/* Una placa de estado pequeña: "Pagada", "Válida"... (con su color: --ok, --warn, --danger,
+   --info o --lime; .ok, .warn y .bad son los nombres de antes) */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -122,19 +130,32 @@
   white-space: nowrap;
 }
 
-.badge.ok {
+.badge.ok,
+.badge--ok {
   background: var(--color-success-bg);
   color: var(--color-success);
 }
 
-.badge.warn {
+.badge.warn,
+.badge--warn {
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
 
-.badge.bad {
+.badge.bad,
+.badge--danger {
   background: var(--color-danger-bg);
   color: var(--color-danger);
+}
+
+.badge--info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.badge--lime {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 /* Un estado de pantalla (vacío, error, hecho): icono grande, texto y acción */
@@ -148,4 +169,212 @@
 .state > ui-icon:first-child {
   font-size: 48px;
   color: var(--color-text-muted);
+}
+
+/* ---------- Rediseño: piezas comunes de la web y del panel ---------- */
+/* Iguales en las dos apps (salvo el tamaño del título de sección). Cuándo usar cada una, en DESIGN.md */
+
+/* Tarjeta con foto: la foto llena la caja, un velo oscurece la parte de abajo y el texto va encima,
+   en blanco. Dentro: .card__photo (ui-photo o img) y .card__body */
+.card--media {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-band);
+  box-shadow: var(--shadow-2);
+  color: #fff;
+  --color-text: #fff;
+  --color-text-muted: rgb(255 255 255 / 0.86);
+}
+
+.card--media > .card__photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card--media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--scrim-bottom);
+  pointer-events: none;
+}
+
+.card__body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+.card--media:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--ring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card--media > .card__photo {
+    transition: transform var(--motion-slow) var(--motion-ease);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card--media:hover > .card__photo {
+    transform: scale(1.04);
+  }
+}
+
+/* Filtro o sugerencia que se pulsa. Con aria-pressed, encendido o apagado. Pesa poco a
+   propósito (:where): un componente con su propio .chip manda sobre esta */
+:is(button, a, span):where(.chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:is(button, a):where(.chip:hover) {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+button:where(.chip[aria-pressed='true']) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+/* Hueco de lo que está cargando: con la forma de lo que llega. El contenedor lleva aria-busy */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-surface) 70%, transparent), transparent);
+    animation: skeleton-shine 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Una cifra que manda: .kpi__label, .kpi__value (con .kpi__unit) y .kpi__delta (--up o --down).
+   La variación se escribe con su signo: el color solo acompaña */
+.kpi {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.kpi__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.kpi__value {
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.kpi__unit {
+  margin-left: 0.25em;
+  color: var(--color-text-muted);
+  font-size: 0.5em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.kpi__delta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi__delta--up {
+  color: var(--color-success);
+}
+
+.kpi__delta--down {
+  color: var(--color-danger);
+}
+
+/* Cabecera de sección: .section-head__over (sobretítulo), el título y .section-head__link */
+.section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.section-head__over {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.section-head h2 {
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.section-head__link {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.section-head__link:hover {
+  text-decoration: underline;
+}
+
+.on-band .section-head__link {
+  color: var(--color-accent);
+}
+
+/* La línea del asfalto: discontinua y lima sobre el verde de la banda. Es decorativa (aria-hidden) */
+.divider-road {
+  height: 12px;
+  border: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--color-accent) 0 28px, transparent 28px 52px) center / 100% 3px no-repeat,
+    var(--color-band);
 }

@@ -92,6 +92,39 @@
   --z-topbar: 5;
   --z-drawer: 30;
   --z-tooltip: 60;
+
+  /* ---- Rediseño: lo que se amplía ---- */
+
+  /* títulos grandes: crecen con la ventana, sin saltos */
+  --text-3xl: clamp(1.875rem, 1.6rem + 1.2vw, 2.5rem);
+  --text-4xl: clamp(2.25rem, 1.75rem + 2.2vw, 3.5rem);
+  --text-display: clamp(2.75rem, 2rem + 4vw, 5.5rem);
+  --leading-tight: 1.05;
+  --tracking-tight: -0.03em;
+
+  /* profundidad: lo que se levanta de la superficie y el velo de los diálogos */
+  --color-surface-raised: #ffffff;
+  --color-overlay: rgb(7 16 11 / 0.55);
+
+  /* información neutra: ni bien ni mal */
+  --color-info: #1d5570;
+  --color-info-bg: #dcebf2;
+
+  /* velos para escribir sobre una foto. Encima, el texto siempre en blanco */
+  --scrim-bottom: linear-gradient(to bottom, rgb(7 16 11 / 0), rgb(7 16 11 / 0.85));
+  --scrim-left: linear-gradient(to left, rgb(7 16 11 / 0), rgb(7 16 11 / 0.78));
+
+  /* tarjetas con foto y diálogos (los controles siguen con 3 a 6 px) */
+  --radius-xl: 12px;
+  --radius-2xl: 20px;
+
+  /* el halo de la acción principal al pasar por encima */
+  --shadow-lime: 0 8px 24px -8px rgb(150 196 34 / 0.6);
+  /* el foco: lima y, por fuera, el verde de la marca, para que se vea sobre claro, oscuro o foto */
+  --ring: 0 0 0 2px #c6f04d, 0 0 0 4px #0c2419;
+
+  /* curvas de nivel, muy tenues: fondo de bandas y de vacíos */
+  --texture-topo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' fill='none' stroke='%235f8f74' stroke-opacity='.2'%3E%3Cpath d='M0 30C80-6 160-6 240 30S400 66 480 30M0 62C80 20 160 34 240 70S400 104 480 62M0 250C70 214 170 262 240 236S410 286 480 250M0 286C70 262 150 300 240 280S410 310 480 286M40 160C36 118 88 96 132 104S214 130 208 168 160 214 116 210 44 196 40 160ZM62 160C60 132 96 116 130 122S190 140 184 166 148 194 116 190 64 184 62 160ZM88 158C88 144 106 138 126 142S160 152 156 164 134 176 116 174 88 170 88 158ZM268 178C262 146 300 124 344 132S430 136 440 172 398 218 350 214 274 210 268 178ZM300 176C298 156 322 146 348 150S404 152 410 174 380 198 350 196 302 196 300 176ZM346 172C348 164 366 162 378 166S390 178 380 182 344 182 346 172Z'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='dark'] {
@@ -128,6 +161,15 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-2: 0 10px 24px -12px rgb(0 0 0 / 0.7);
   --shadow-3: 0 24px 48px -20px rgb(0 0 0 / 0.8);
+
+  --color-surface-raised: #17251f;
+  --color-overlay: rgb(3 7 5 / 0.72);
+  --color-info: #8ecbe6;
+  --color-info-bg: #12303d;
+  --scrim-bottom: linear-gradient(to bottom, rgb(7 16 11 / 0), rgb(7 16 11 / 0.9));
+  --scrim-left: linear-gradient(to left, rgb(7 16 11 / 0), rgb(7 16 11 / 0.84));
+  --shadow-lime: 0 8px 28px -8px rgb(198 240 77 / 0.45);
+  --texture-topo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' fill='none' stroke='%238fb8a0' stroke-opacity='.12'%3E%3Cpath d='M0 30C80-6 160-6 240 30S400 66 480 30M0 62C80 20 160 34 240 70S400 104 480 62M0 250C70 214 170 262 240 236S410 286 480 250M0 286C70 262 150 300 240 280S410 310 480 286M40 160C36 118 88 96 132 104S214 130 208 168 160 214 116 210 44 196 40 160ZM62 160C60 132 96 116 130 122S190 140 184 166 148 194 116 190 64 184 62 160ZM88 158C88 144 106 138 126 142S160 152 156 164 134 176 116 174 88 170 88 158ZM268 178C262 146 300 124 344 132S430 136 440 172 398 218 350 214 274 210 268 178ZM300 176C298 156 322 146 348 150S404 152 410 174 380 198 350 196 302 196 300 176ZM346 172C348 164 366 162 378 166S390 178 380 182 344 182 346 172Z'/%3E%3C/svg%3E");
 }
 
 /* Solo de la web pública */
