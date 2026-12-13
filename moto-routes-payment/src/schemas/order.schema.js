@@ -26,3 +26,29 @@ export const mineQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
+
+// Las ventas del panel (fase 9). Las fechas, días (AAAA-MM-DD) en hora de Madrid; to incluye ese día
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date (YYYY-MM-DD)");
+const salesFilters = {
+  state: z.enum(["pending", "paid", "expired", "cancelled", "refunded"]).optional(),
+  // El código del pedido, o el nombre o el correo del comprador
+  q: z.string().trim().max(100).optional(),
+  from: day.optional(),
+  to: day.optional(),
+};
+const fromBeforeTo = (value) => !value.from || !value.to || value.from <= value.to;
+const fromBeforeToIssue = { message: "from must be before to", path: ["from"] };
+
+export const salesQuerySchema = z
+  .object({
+    ...salesFilters,
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .refine(fromBeforeTo, fromBeforeToIssue);
+
+export const salesExportQuerySchema = z.object(salesFilters).refine(fromBeforeTo, fromBeforeToIssue);
+
+export const salesStatsQuerySchema = z
+  .object({ from: salesFilters.from, to: salesFilters.to })
+  .refine(fromBeforeTo, fromBeforeToIssue);

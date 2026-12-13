@@ -6,6 +6,7 @@ import swaggerUi from "swagger-ui-express";
 import { createCheckoutController } from "./controllers/checkout.controller.js";
 import { createOrderController } from "./controllers/order.controller.js";
 import { createPaymentController } from "./controllers/payment.controller.js";
+import { createSalesController } from "./controllers/sales.controller.js";
 import { createSystemController } from "./controllers/system.controller.js";
 import { createTicketController } from "./controllers/ticket.controller.js";
 import { buildOpenApi } from "./docs/openapi.js";
@@ -23,6 +24,7 @@ import { webhookRouter } from "./routes/webhook.routes.js";
 import { createCheckoutService } from "./services/checkout.service.js";
 import { createOrderService } from "./services/order.service.js";
 import { createPaymentService } from "./services/payment.service.js";
+import { createSalesService } from "./services/sales.service.js";
 import { createTicketService } from "./services/ticket.service.js";
 
 // Cada línea del registro con el id de la petición: el mismo que en la gateway y en la API
@@ -80,7 +82,7 @@ export function createApp({ config, ticketKeys, sessionKeySet, sessions, databas
       origin: isProduction ? [...config.corsOrigins] : "*",
       methods: ["GET", "POST", "PATCH", "DELETE"],
       credentials: isProduction,
-      exposedHeaders: ["X-Request-Id", "Idempotent-Replayed", "X-Total-Count", "X-Page", "X-Limit"],
+      exposedHeaders: ["X-Request-Id", "Idempotent-Replayed", "X-Total-Count", "X-Page", "X-Limit", "X-Truncated", "Content-Disposition"],
     })
   );
   if (config.env !== "test") app.use(morgan(LOG_FORMAT));
@@ -124,7 +126,8 @@ export function createApp({ config, ticketKeys, sessionKeySet, sessions, databas
   const orderController = createOrderController({ orderService });
   router.use("/checkout", checkoutRouter({ controller: checkoutController, authenticate }));
   router.use("/orders", ordersRouter({ controller: orderController, paymentController, authenticate }));
-  router.use("/admin", adminRouter({ orderController, paymentController, authenticate }));
+  const salesController = createSalesController({ salesService: createSalesService() });
+  router.use("/admin", adminRouter({ orderController, paymentController, salesController, authenticate }));
   const ticketService = services.tickets ?? createTicketService({ ticketKeys, stockClient, config });
   const ticketController = createTicketController({ ticketService });
   router.use("/tickets", ticketsRouter({ controller: ticketController, authenticate }));

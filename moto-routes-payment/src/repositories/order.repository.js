@@ -49,6 +49,60 @@ export const orderRepository = {
     return Order.findOneAndUpdate({ _id: id, ...OWN_ORDERS }, data, { session, returnDocument: "after", runValidators: true }).lean();
   },
 
+  // Las ventas del panel (services/sales.service.js): el filtro ya hecho, de la más reciente a la más antigua
+  findForSales(filter, { skip = 0, limit = 20 } = {}) {
+    return Order.find({ ...filter, ...OWN_ORDERS }).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
+  },
+
+  countForSales(filter) {
+    return Order.countDocuments({ ...filter, ...OWN_ORDERS });
+  },
+
+  /**
+   * Las cifras de las ventas: los pedidos cobrados (paid o refunded) con paidAt en el rango, en
+   * total y por día (en timezone). Los importes en céntimos.
+   */
+  async salesFigures(paidAt, { timezone }) {
+    const match = { ...OWN_ORDERS, state: { $in: ["paid", "refunded"] }, ...(paidAt && { paidAt }) };
+    const [result] = await Order.aggregate([
+      { $match: match },
+      {
+        $facet: {
+          totals: [
+            {
+              $group: {
+                _id: null,
+                orders: { $sum: 1 },
+                grossCents: { $sum: "$totalCents" },
+                refundedCents: { $sum: "$refundedCents" },
+                tickets: { $sum: "$totalItems" },
+                refundedOrders: { $sum: { $cond: [{ $gt: ["$refundedCents", 0] }, 1, 0] } },
+              },
+            },
+          ],
+          byDay: [
+            {
+              $group: {
+                _id: { $dateToString: { format: "%Y-%m-%d", date: "$paidAt", timezone } },
+                orders: { $sum: 1 },
+                grossCents: { $sum: "$totalCents" },
+                refundedCents: { $sum: "$refundedCents" },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ],
+        },
+      },
+    ]);
+    return result;
+  },
+
+  // Cuántos pedidos hay en cada estado (con el mismo filtro de fechas por createdAt)
+  async countByState(createdAt) {
+    const rows = await Order.aggregate([{ $match: { ...OWN_ORDERS, ...(createdAt && { createdAt }) } }, { $group: { _id: "$state", count: { $sum: 1 } } }]);
+    return Object.fromEntries(rows.map((row) => [row._id, row.count]));
+  },
+
   // Cambia stockState solo si sigue en el que se espera (el barrido y una cancelación a la vez)
   setStockState(id, from, to) {
     return Order.findOneAndUpdate({ _id: id, stockState: from }, { stockState: to }, { returnDocument: "after" }).lean();

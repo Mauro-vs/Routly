@@ -6,6 +6,14 @@
 const error = (description) => ({ description, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } });
 const order = (description) => ({ description, content: { "application/json": { schema: { type: "object", properties: { data: { $ref: "#/components/schemas/Order" } } } } } });
 const idParam = { name: "id", in: "path", required: true, schema: { type: "string", pattern: "^[0-9a-f]{24}$" } };
+// Los filtros de las ventas: días de Madrid (AAAA-MM-DD); to incluye ese día
+const day = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
+const salesFilters = [
+  { name: "state", in: "query", schema: { type: "string", enum: ["pending", "paid", "expired", "cancelled", "refunded"] } },
+  { name: "q", in: "query", description: "Código del pedido, o nombre o correo del comprador", schema: { type: "string", maxLength: 100 } },
+  { name: "from", in: "query", schema: day },
+  { name: "to", in: "query", schema: day },
+];
 
 export function buildOpenApi() {
   return {
@@ -214,6 +222,45 @@ export function buildOpenApi() {
             400: error("WEBHOOK_SIGNATURE_INVALID"),
             503: error("WEBHOOK_UNAVAILABLE o la API caída: Stripe lo repite"),
           },
+        },
+      },
+      "/payments/admin/orders": {
+        get: {
+          tags: ["Admin"],
+          summary: "Las ventas: todos los pedidos, del más reciente al más antiguo (X-Total-Count, X-Page, X-Limit)",
+          security: [{ bearer: [] }],
+          parameters: [...salesFilters, { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } }],
+          responses: { 200: { description: "{ data: [Order] } (con líneas y pago, sin entradas)" }, 400: error("Filtro que no vale"), 403: error("No es admin") },
+        },
+      },
+      "/payments/admin/orders.csv": {
+        get: {
+          tags: ["Admin"],
+          summary: "Las ventas en CSV (; y coma decimal, UTF-8 con BOM), con los filtros del listado y hasta 5000 filas (X-Truncated)",
+          security: [{ bearer: [] }],
+          parameters: salesFilters,
+          responses: { 200: { description: "text/csv: ventas-AAAA-MM-DD.csv", content: { "text/csv": { schema: { type: "string" } } } }, 403: error("No es admin") },
+        },
+      },
+      "/payments/admin/orders/stats": {
+        get: {
+          tags: ["Admin"],
+          summary: "Las cifras de lo cobrado en el rango (por paidAt): pedidos, entradas, bruto, reembolsado, neto, medio, por día y por estado",
+          security: [{ bearer: [] }],
+          parameters: salesFilters.filter((param) => param.name === "from" || param.name === "to"),
+          responses: {
+            200: { description: "{ data: { orders, tickets, grossCents, refundedCents, netCents, averageCents, refundedOrders, byState, byDay: [{ date, orders, grossCents, refundedCents, netCents }] } }" },
+            403: error("No es admin"),
+          },
+        },
+      },
+      "/payments/admin/orders/{id}": {
+        get: {
+          tags: ["Admin"],
+          summary: "Una venta con todo: entradas con su check-in y la línea de tiempo (created, payment_failed, paid, expired, cancelled, refund, check_in, no_show)",
+          security: [{ bearer: [] }],
+          parameters: [idParam],
+          responses: { 200: order("El pedido con tickets y timeline"), 403: error("No es admin"), 404: error("ORDER_NOT_FOUND") },
         },
       },
       "/payments/admin/orders/{id}/refund": {
