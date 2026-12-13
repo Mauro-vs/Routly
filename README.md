@@ -29,13 +29,14 @@ Las buenas rutas suelen estar repartidas en foros, grupos de mensajería y track
 
 ## Lo que ya funciona
 
-Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en su carpeta, con su puerto, su prefijo y sus tests. Se entra por una sola puerta, la **API gateway**: `https://routly.localhost:4000` para la web y `https://panel.routly.localhost:4000` para el panel.
+Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive en su carpeta, con su puerto, su prefijo y sus tests. Se entra por una sola puerta, la **API gateway**: `https://routly.localhost:4000` para la web y `https://panel.routly.localhost:4000` para el panel.
 
 | | Aplicación | Puerto | Prefijo | Para qué |
 |:---:|---|:---:|---|---|
-| <img src="docs/assets/icon-search.svg" width="28" alt=""> | [**Web pública**](moto-routes-web/README.md) | 4300 | | Un motero encuentra una salida guiada, ve el recorrido en el mapa y elige fecha; con su cuenta, guarda sus salidas en el carrito, las reserva y las paga con Stripe |
-| <img src="docs/assets/icon-chart.svg" width="28" alt=""> | [**Panel**](moto-routes-dashboard/README.md) | 4200 | | Los administradores gestionan el catálogo, las salidas, los usuarios y las imágenes |
-| <img src="docs/assets/icon-docs.svg" width="28" alt=""> | [**API**](moto-routes-api/README.md) | 3000 | `/api` | Las diez colecciones, los permisos de cada rol, la tienda pública (`/api/shop`) el carrito de cada cliente (`/api/cart`) y sus pedidos, reservas y pagos con Stripe (`/api/orders`, `/api/payments`) |
+| <img src="docs/assets/icon-search.svg" width="28" alt=""> | [**Web pública**](moto-routes-web/README.md) | 4300 | | Un motero encuentra una salida guiada, ve el recorrido en el mapa y elige fecha; con su cuenta, la compra con un titular por plaza, la paga con Stripe y lleva su entrada con QR. El anfitrión hace el check-in desde el móvil |
+| <img src="docs/assets/icon-chart.svg" width="28" alt=""> | [**Panel**](moto-routes-dashboard/README.md) | 4200 | | Los administradores gestionan el catálogo, las salidas, los usuarios y las imágenes, y ven las ventas con sus cifras y sus reembolsos |
+| <img src="docs/assets/icon-docs.svg" width="28" alt=""> | [**API**](moto-routes-api/README.md) | 3000 | `/api` | Las diez colecciones, los permisos de cada rol, la tienda pública (`/api/shop`), el carrito de cada cliente (`/api/cart`) y las plazas que ocupa cada pedido (`/internal`, solo para pagos) |
+| <img src="docs/assets/icon-toggle.svg" width="28" alt=""> | [**Pagos**](moto-routes-payment/README.md) | 3003 | `/payments` | Los pedidos, el cobro con Stripe, las entradas nominales con QR, el check-in del guía y las ventas con sus reembolsos |
 | <img src="docs/assets/icon-lock.svg" width="28" alt=""> | [**Auth**](moto-routes-auth/README.md) | 3002 | `/auth` | Inicia, renueva y cierra las sesiones, y es el único que firma los tokens |
 | <img src="docs/assets/icon-sparkle.svg" width="28" alt=""> | [**IA**](moto-routes-ai/README.md) | 3001 | `/ai` | El bloque Routly IA del detalle, el mapa del recorrido y el asistente |
 | <img src="docs/assets/icon-gateway.svg" width="28" alt=""> | [**API gateway**](moto-routes-gateway/README.md) | 4000 | todo | La única puerta de entrada: HTTPS, reparte cada prefijo a su servicio, sirve la web y el panel, y comprueba el token en la puerta |
@@ -133,12 +134,12 @@ Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en
     <td align="center"><sub><b>Añadir al carrito</b>: la salida elegida y cuántas plazas</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/web-reserva-confirmada.png" alt="La página Tu reserva con la reserva confirmada, sus códigos y el resumen del pedido"></td>
-    <td><img src="docs/screenshots/web-mis-reservas.png" alt="Mi cuenta con Mis reservas: dos salidas confirmadas con su código, fecha, plazas e importe"></td>
+    <td><img src="docs/screenshots/web-carrito-pasos.png" alt="El carrito en el paso de asistentes: un titular por plaza, con Soy yo en la primera de cada salida"></td>
+    <td><img src="docs/screenshots/web-mis-entradas.png" alt="Mis entradas en Mi cuenta: próximas con el titular enmascarado, ver el QR y cambiar el titular"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Reserva pagada</b>: el pago con Stripe lo confirma la API, nunca la web</sub></td>
-    <td align="center"><sub><b>Mis reservas</b>: en Mi cuenta, cada salida con su código y su estado</sub></td>
+    <td align="center"><sub><b>Asistentes</b>: un titular por plaza; el pago con Stripe lo confirma el servicio de pagos, nunca la web</sub></td>
+    <td align="center"><sub><b>Mis entradas</b>: cada una con su QR firmado, que el guía escanea en el check-in</sub></td>
   </tr>
 </table>
 
@@ -185,7 +186,7 @@ Routly son **seis aplicaciones** que se hablan por HTTP y JSON. Cada una vive en
   <img src="https://skillicons.dev/icons?i=angular,ts,html,css,nodejs,express,mongodb,postman&theme=dark" alt="Angular, TypeScript, HTML, CSS, Node.js, Express, MongoDB y Postman">
 </p>
 
-Un monorepo con seis aplicaciones independientes. Los dos frontales llaman siempre a su propio origen (`/api`, `/auth`, `/ai`), y la API gateway reparte cada prefijo a su servicio:
+Un monorepo con siete aplicaciones independientes. Los dos frontales llaman siempre a su propio origen (`/api`, `/auth`, `/ai`, `/payments`), y la API gateway reparte cada prefijo a su servicio:
 
 ```mermaid
 flowchart LR
@@ -195,6 +196,8 @@ flowchart LR
     B["API REST<br/>Express 5 · 3000"]
     U["Auth<br/>Express 5 · 3002"]
     I["IA<br/>Express 5 · 3001"]
+    Y["Pagos<br/>Express 5 · 3003"]
+    S["Stripe"]
     C[("MongoDB<br/>moto_routes")]
     E["Open-Meteo, OSRM,<br/>OpenStreetMap y Groq"]
 
@@ -203,7 +206,11 @@ flowchart LR
     P -- "/api" --> B
     P -- "/auth" --> U
     P -- "/ai" --> I
+    P -- "/payments" --> Y
     I -- "/api/shop" --> B
+    Y -- "/internal: plazas" --> B
+    Y --> S
+    Y -- "Mongoose" --> C
     B -. "JWKS: clave pública" .-> U
     P -. "JWKS" .-> U
     B -- "Mongoose" --> C
@@ -369,6 +376,7 @@ flowchart LR
     G -- "/api" --> B["API · 3000"]
     G -- "/auth" --> U["Auth · 3002"]
     G -- "/ai" --> I["IA · 3001"]
+    G -- "/payments" --> Y["Pagos · 3003"]
     G -- "el resto" --> F["La web o el panel<br/>(ng serve o su build)"]
     G -. "JWKS (caché)" .-> U
     B -. "JWKS (caché)" .-> U
@@ -376,7 +384,7 @@ flowchart LR
     classDef app fill:#0c2419,stroke:#c6f04d,color:#e8f3ec,stroke-width:2px
     classDef client fill:#e8f3ec,stroke:#1b7a4e,color:#0c2419
     class G gw
-    class B,U,I,F app
+    class B,U,I,Y,F app
     class W,P client
 ```
 
@@ -384,12 +392,12 @@ flowchart LR
 |---|---|
 | **HTTPS** | En el puerto 4000, con un certificado de desarrollo (`npm run certs`, lo crea `npm run dev` si falta) o uno de [mkcert](https://github.com/FiloSottile/mkcert) para que el navegador no avise |
 | **Un nombre por frontal** | `routly.localhost` es la web y `panel.routly.localhost` el panel. Los `*.localhost` apuntan a tu equipo sin tocar nada, y como las cookies van por nombre, **cada uno tiene su propia sesión** |
-| **Reparto por prefijo** | `/api` → 3000, `/auth` → 3002, `/ai` → 3001, sin reescribir rutas. Todo en streaming: el `Set-Cookie` de auth llega intacto y el chat de la IA, evento a evento |
+| **Reparto por prefijo** | `/api` → 3000, `/auth` → 3002, `/ai` → 3001, `/payments` → 3003, sin reescribir rutas (`/internal` no se reparte: es de la red interna). Todo en streaming: el `Set-Cookie` de auth llega intacto y el chat de la IA, evento a evento |
 | **El token en la puerta** | Comprueba la firma con el JWKS de auth en las rutas que exigen sesión y responde igual que la API (`401 TOKEN_EXPIRED` → el frontal renueva). Los permisos los sigue decidiendo la API, que no se fía de nadie |
 | **Límites y registro** | Un límite por IP para todo y otro más estricto para el chat y los textos IA. Una línea JSON por petición con su `X-Request-Id`, sin cookies ni tokens |
 | **Nadie se hace pasar por otro** | Borra los `X-Forwarded-*` y las cabeceras de identidad que mande el cliente |
 
-Detrás de la gateway, auth, la API y la IA llevan `TRUST_PROXY=1` (ya viene así en sus `.env.example`): leen el protocolo, el nombre y la IP reales de la gateway. Sin eso, el login por la gateway da 403, porque el `Origin` no cuadra.
+Detrás de la gateway, auth, la API, la IA y pagos llevan `TRUST_PROXY=1` (ya viene así en sus `.env.example`): leen el protocolo, el nombre y la IP reales de la gateway. Sin eso, el login por la gateway da 403, porque el `Origin` no cuadra.
 
 ## Puesta en marcha
 
@@ -438,13 +446,16 @@ cd Routly
 cp moto-routes-auth/.env.example moto-routes-auth/.env
 cp moto-routes-api/.env.example moto-routes-api/.env
 cp moto-routes-ai/.env.example moto-routes-ai/.env
+cp moto-routes-payment/.env.example moto-routes-payment/.env
 ```
 
-La clave privada de auth (`moto-routes-auth/keys/private.pem`) y el certificado de la gateway (`moto-routes-gateway/certs/`), que no se suben, los crea `npm run dev` la primera vez.
+La clave privada de auth (`moto-routes-auth/keys/private.pem`), la de los QR de pagos (`moto-routes-payment/keys/tickets-private.pem`) y el certificado de la gateway (`moto-routes-gateway/certs/`), que no se suben, los crea `npm run dev` la primera vez.
+
+La API y pagos se hablan por la red interna con un secreto compartido: pon el **mismo** `INTERNAL_API_TOKEN` (32 caracteres o más: `node -e "console.log(crypto.randomBytes(32).toString('hex'))"`) en `moto-routes-api/.env` y en `moto-routes-payment/.env`, y en este último también `DOCUMENT_HASH_PEPPER` (otro igual). Sin ellos todo arranca, pero comprar responde 503.
 
 En `moto-routes-ai/.env` va la clave de la IA (`AI_API_KEY`), que es gratis y sin tarjeta: se crea en [console.groq.com/keys](https://console.groq.com/keys). Sin clave todo arranca igual: el tiempo y las paradas salen, y los textos de la IA y el asistente esperan a que la pongas.
 
-Para **pagar las reservas** hace falta una cuenta de [Stripe](https://dashboard.stripe.com/test/apikeys) en modo de prueba (gratis, no cobra nada de verdad). Su clave secreta (`sk_test_...`) va en `moto-routes-api/.env` como `STRIPE_SECRET_KEY`, y nunca en el código ni en la web; la publicable (`pk_test_...`) ya está en `moto-routes-web/src/environments/`. Sin clave secreta todo arranca igual: el carrito y los pedidos funcionan, y pagar responde `503 PAYMENTS_UNAVAILABLE`. Para que Stripe avise a la API (el webhook), `stripe listen --forward-to localhost:3000/api/payments/webhook` da el `STRIPE_WEBHOOK_SECRET` (`whsec_...`). Las tarjetas de prueba y los pasos están en [Probarlo en local](moto-routes-api/README.md#probarlo-en-local).
+Para **pagar** hace falta una cuenta de [Stripe](https://dashboard.stripe.com/test/apikeys) en modo de prueba (gratis, no cobra nada de verdad). Su clave secreta (`sk_test_...`) va en `moto-routes-payment/.env` como `STRIPE_SECRET_KEY`, y nunca en el código ni en la web; la publicable (`pk_test_...`) ya está en `moto-routes-web/src/environments/`. Sin clave secreta todo arranca igual: el carrito y los pedidos funcionan, y pagar responde `503 PAYMENTS_UNAVAILABLE`. Para que Stripe avise a pagos (el webhook), `stripe listen --forward-to localhost:3003/payments/webhook` da el `STRIPE_WEBHOOK_SECRET` (`whsec_...`). Las tarjetas de prueba y los pasos están en [Probarlo con Stripe](moto-routes-payment/README.md#probarlo-con-stripe).
 
 ```bash
 npm run seed
@@ -454,7 +465,7 @@ npm run seed
 npm run dev
 ```
 
-`npm run dev` arranca el **servicio de auth** (`http://localhost:3002`), la **API** (`http://localhost:3000`), el **servidor de IA** (`http://localhost:3001`), el **panel** (`http://localhost:4200`), la **web pública** (`http://localhost:4300`) y la **API gateway** en una sola terminal. Entra por la gateway:
+`npm run dev` arranca el **servicio de auth** (`http://localhost:3002`), la **API** (`http://localhost:3000`), el **servidor de IA** (`http://localhost:3001`), el **servicio de pagos** (`http://localhost:3003`), el **panel** (`http://localhost:4200`), la **web pública** (`http://localhost:4300`) y la **API gateway** en una sola terminal. Entra por la gateway:
 
 - **Web**: `https://routly.localhost:4000`
 - **Panel**: `https://panel.routly.localhost:4000` (`admin@routly.dev`, con la contraseña del seed)
@@ -463,11 +474,11 @@ La primera vez el navegador avisará en cada uno de que la conexión no es priva
 
 - **Antes de arrancar comprueba** lo que suele fallar: la versión de Node, que MongoDB responde y es un replica set, que existe el `.env` de la API, que auth tiene su clave y la gateway su certificado (si no, los crea), que los servicios llevan `TRUST_PROXY=1` y que los puertos están libres. Si algo falla, dice qué y cómo arreglarlo, y no arranca nada.
 - **Instala solo** las dependencias (`npm install`) de las aplicaciones que aún no las tienen.
-- **Cada línea lleva su nombre** (`[auth]`, `[api]`, `[ai]`, `[panel]`, `[web]`, `[gateway]`) y **los errores salen en rojo**. Cuando todas responden, enseña sus URL.
+- **Cada línea lleva su nombre** (`[auth]`, `[api]`, `[ai]`, `[payment]`, `[panel]`, `[web]`, `[gateway]`) y **los errores salen en rojo**. Cuando todas responden, enseña sus URL.
 - **Si una se cae**, sale un bloque rojo con su nombre y las últimas líneas del error, y las demás siguen.
 - **`Ctrl+C` lo para todo**, sin dejar procesos colgados. Los cambios en el código se recargan solos.
 
-`npm run seed` solo hace falta la primera vez, o para volver a los datos de ejemplo.
+`npm run seed` solo hace falta la primera vez, o para volver a los datos de ejemplo: carga los de la API y después los de pagos (pedidos, pagos y entradas coherentes con las plazas de la API). Pregunta antes, porque borra la base de datos.
 
 > [!WARNING]
 > `npm run seed` vacía todas las colecciones de la base de datos del `.env` de la API y carga los datos de ejemplo. Por eso pregunta antes de seguir. Úsalo solo en desarrollo.
@@ -511,7 +522,16 @@ npm install
 npm run dev
 ```
 
-**4. El panel** en `http://localhost:4200`, en otra terminal
+**4. El servicio de pagos** en `http://localhost:3003`, en otra terminal
+
+```bash
+cd moto-routes-payment
+npm install
+npm run keys
+npm run dev
+```
+
+**5. El panel** en `http://localhost:4200`, en otra terminal
 
 ```bash
 cd moto-routes-dashboard
@@ -519,7 +539,7 @@ npm install
 npm start
 ```
 
-**5. La web pública** en `http://localhost:4300`, en otra terminal
+**6. La web pública** en `http://localhost:4300`, en otra terminal
 
 ```bash
 cd moto-routes-web
@@ -527,7 +547,7 @@ npm install
 npm start
 ```
 
-**6. La API gateway** en `https://routly.localhost:4000` y `https://panel.routly.localhost:4000`, en otra terminal
+**7. La API gateway** en `https://routly.localhost:4000` y `https://panel.routly.localhost:4000`, en otra terminal
 
 ```bash
 cd moto-routes-gateway
@@ -540,7 +560,7 @@ npm run dev
 
 ## Hoja de ruta
 
-El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión, coherente con peticiones a la vez (transacciones en un replica set y bloqueo pesimista) e idempotente al añadir. Y desde el carrito se reserva y se paga con Stripe: "Finalizar reserva" crea el pedido y aparta las plazas 15 minutos, la web pinta el formulario de Stripe y la API confirma el pago (también por webhook) y reserva las plazas ([Reservas y pagos](moto-routes-api/README.md#reservas-y-pagos)).
+El catálogo está hecho de punta a punta (API, panel y tests), la web pública ya enseña las salidas con su mapa y su IA, la sesión vive en su propio servicio y todo entra por una API gateway propia con HTTPS. Los clientes ya guardan sus salidas en un carrito con sesión, coherente con peticiones a la vez (transacciones en un replica set y bloqueo pesimista) e idempotente al añadir. Y desde el carrito se compra en un servicio propio de pagos: un titular por plaza, el pedido que aparta las plazas en la API 15 minutos, el pago con Stripe (confirmado también por webhook y por la reconciliación), entradas con QR firmado, el check-in del guía y, en el panel, las ventas con sus reembolsos ([servicio de pagos](moto-routes-payment/README.md), [ADR 0001](docs/adr/0001-servicio-de-pagos.md)).
 
 | Estado | Bloque | Dónde | Para qué |
 |:---:|---|---|---|
@@ -557,8 +577,10 @@ El catálogo está hecho de punta a punta (API, panel y tests), la web pública 
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Comunidad | `reviews` | Opiniones de las experiencias y los guías, con fotos y su resumen con IA |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Carrito | `carts`, `cart_items`, `/api/cart` | Solo con sesión: una línea por salida (la variante) con sus plazas y su precio, recalculado con el precio y las plazas libres de ahora, y en la web la página `/carrito` y "Añadir al carrito" en el detalle |
 | ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Coherencia del carrito | replica set `rs0`, `idempotency_keys` | Cada cambio en una transacción con el carrito bloqueado (como `SELECT … FOR UPDATE`), y `Idempotency-Key` al añadir: la misma petición repetida suma una sola vez |
-| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Reservas | `orders`, `order_items`, `bookings` | Del carrito a un pedido en una transacción: aparta las plazas de cada salida 15 minutos y caduca solo si no se paga; en la web, Mis reservas en Mi cuenta |
-| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Pagos | `payments`, `stripe_events`, `/api/payments` | Stripe PaymentIntents con el Payment Element en `/reserva/:orderId`; la API confirma con `/confirm` y con el webhook firmado, sin cobrar dos veces y reembolsando si las plazas ya no están |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Pedidos | `moto-routes-payment`: `orders`, `order_items`; en la API, `seat_reservations` | Del carrito a un pedido con un titular por plaza: la API aparta las plazas 15 minutos (idempotente por pedido) y caducan solas si no se paga; en la web, el carrito en tres pasos y Mis compras |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Pagos | `payments`, `stripe_events`, `/payments` | Stripe PaymentIntents con el Payment Element en el paso de pago; se confirma con `/confirm`, con el webhook firmado y con la reconciliación, sin cobrar dos veces y reembolsando si las plazas ya no están |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Entradas y check-in | `tickets`, `/payments/tickets`, `/payments/check-ins` | Una entrada por plaza a nombre de su titular, con QR firmado (Ed25519) y cambio de titular hasta 24 h antes; el guía escanea o teclea el código desde el móvil |
+| ![hecho](https://img.shields.io/badge/hecho-1b7a4e?style=flat-square) | Ventas | `/payments/admin/orders` | En el panel: el listado con filtros, las cifras, el CSV y el detalle con su línea de tiempo; reembolsos enteros o por entradas, con motivo |
 
 ## Autor
 

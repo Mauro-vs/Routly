@@ -20,7 +20,7 @@ Está hecha con Angular 20 y lee de **`/api/shop`**, la tienda pública de [`mot
 
 - [Lenguajes y librerías](#lenguajes-y-librerías)
 - [Requisitos](#requisitos) · [Arrancar el proyecto](#arrancar-el-proyecto) · [Comandos](#comandos) · [Variables de entorno](#variables-de-entorno)
-- [Arquitectura](#arquitectura): pantallas, flujo de datos, la URL como estado, peticiones sin carreras, errores, el carrito (con la regla UI/UX) y reservar y pagar con Stripe
+- [Arquitectura](#arquitectura): pantallas, flujo de datos, la URL como estado, peticiones sin carreras, errores, el carrito (con la regla UI/UX), comprar (asistentes, pago con Stripe y entradas) y el check-in del guía
 - [Patrones de Angular](#patrones-de-angular)
 - [Componentes reutilizables](#componentes-reutilizables)
 - [Iconos](#iconos) · [Sistema de diseño](#sistema-de-diseño) · [Tests](#tests)
@@ -108,9 +108,9 @@ La web se configura en `src/environments/`:
 |---|---|---|
 | `apiUrl` | `/api` | URL base de la API, sin barra final. La web solo usa `${apiUrl}/shop` |
 | `apiTimeout` | `10000` | Milisegundos que se espera una respuesta antes de cortar la petición |
-| `stripePublishableKey` | `pk_test_…` | La clave **publicable** de Stripe (modo de prueba): es pública y sirve para pintar el formulario de pago. La secreta nunca va en la web: solo en el `.env` de la API |
+| `stripePublishableKey` | `pk_test_…` | La clave **publicable** de Stripe (modo de prueba): es pública y sirve para pintar el formulario de pago. La secreta nunca va en la web: solo en el `.env` del servicio de pagos |
 
-**El proxy de desarrollo.** `npm start` sirve la web con `proxy.conf.json`: las peticiones a `/api` pasan a `http://localhost:3000`, las de `/ai` a `http://localhost:3001` y las de `/auth` al servicio de auth en `http://localhost:3002`. Así la web llama a la API desde su propio origen. En producción se hace lo mismo con el servidor web, como con el panel ("Producción con HTTPS" en el README de la API).
+**El proxy de desarrollo.** `npm start` sirve la web con `proxy.conf.json`: las peticiones a `/api` pasan a `http://localhost:3000`, las de `/ai` a `http://localhost:3001`, las de `/auth` al servicio de auth en `http://localhost:3002` y las de `/payments` (`paymentsUrl`) al servicio de pagos en `http://localhost:3003`. Así la web llama a la API desde su propio origen. En producción se hace lo mismo con el servidor web, como con el panel ("Producción con HTTPS" en el README de la API).
 
 ## Arquitectura
 
@@ -120,9 +120,13 @@ Organización por features, con las mismas reglas que el panel.
 src/app/
 ├── core/                   Lo que existe una sola vez en la aplicación
 │   ├── api/                ApiService (todas las peticiones, con AbortSignal), los modelos de /api/shop y ApiError
-│   ├── booking/            BookingService (mis reservas) y MyBookingsStore
-│   ├── cart/               El carrito: CartService (las llamadas a /api/cart) y CartStore (signals)
-│   ├── checkout/           Pagar: OrderService, PaymentService, StripeService y CheckoutStore
+│   ├── cart/               El carrito: CartService (/api/cart), CartStore y AttendeesStore (un titular por plaza)
+│   ├── checkout/           Pagar (/payments): OrderService, PaymentService, StripeService, CheckoutStore
+│   │                       y MyOrdersStore (mis compras)
+│   ├── profile/            El perfil completo y el documento (ProfileService y ProfileStore)
+│   ├── identity/           La validación de DNI, NIE y pasaporte (solo para avisar: decide el servidor)
+│   ├── tickets/            Mis entradas, su QR y cambiar el titular (TicketService, MyTicketsStore y TicketQrStore)
+│   ├── guide/              El guía: GuideService, HostDeparturesStore y CheckInStore
 │   ├── interceptors/       El tiempo de espera de las peticiones
 │   └── services/           El tema y el título y la descripción de cada página (SEO)
 ├── layout/                 La cabecera (transparente sobre la foto del Home), el pie y el chat (ChatStore)
@@ -137,10 +141,12 @@ src/app/
 │   ├── experience/         ExperienceStore, la galería, el cartel de la ruta, la elección de salida
 │   │                       y el bloque Routly IA (AiInsightsStore)
 │   ├── reviews/            ReviewsStore (lista, la mía, escribir, fotos y resumen IA) y sus piezas
-│   ├── cart/               /carrito: la página y su UI (cart-layout y cart-item-details)
-│   ├── checkout/           /reserva/:orderId: la página y su UI (payment-form y order-summary)
-│   ├── guide/              GuideStore y la ficha del guía
-│   ├── account/            Entrar, crear cuenta y Mi cuenta (account.css: la tarjeta que comparten)
+│   ├── cart/               /carrito en tres pasos: la página y su UI (las líneas, los asistentes, el pago,
+│   │                       payment-form y order-summary)
+│   ├── guide/              La ficha del guía (GuideStore) y, para el anfitrión, mis salidas, el check-in
+│   │                       y el lector de QR
+│   ├── account/            Entrar, crear cuenta y Mi cuenta con sus páginas: resumen, datos, documento,
+│   │                       compras, entradas (y su QR), seguridad y privacidad
 │   └── not-found/          La página 404
 ├── app.routes.ts           Una ruta por pantalla, cada una cargada al entrar en ella
 ├── app.config.ts
@@ -164,9 +170,13 @@ Reglas:
 | `/experiencias/:slug` | **Detalle.** La galería, el cartel de la ruta, lo práctico, el anfitrión y la taquilla: las salidas como billetes (matriz con la fecha, perforación, horario, plazas y precio), cuántas plazas y "Añadir al carrito" (sin sesión, lleva a entrar y vuelve). En el móvil, una barra fija abajo con la salida elegida |
 | `/entrar` | **Entrar**, con correo y contraseña. Solo sin sesión (`guestGuard`). Con `?volver=` vuelve a donde iba |
 | `/registro` | **Crear cuenta** de rider: nombre, correo y contraseña (8 caracteres con letras y números). Abre la sesión al momento |
-| `/mi-cuenta` | **Mi cuenta**: nombre, correo y tipo de cuenta; **Mis reservas** (menos el admin); cerrar sesión aquí o en todos los dispositivos. Solo con sesión (`authGuard`) |
-| `/carrito` | **Carrito**: una línea por salida (foto, fecha, anfitrión, plazas con − y +, subtotal y quitar), con su aviso si la salida ha cambiado, y el resumen con el total, "Finalizar reserva" y vaciar. Solo con sesión (`authGuard`). La cabecera enseña cuántas plazas lleva |
-| `/reserva/:orderId` | **Tu reserva**: el formulario de pago de Stripe, el resumen del pedido con la cuenta atrás de las plazas apartadas y cada estado del pago (procesando, confirmada, rechazada, caducada...). Solo con sesión (`authGuard`) |
+| `/mi-cuenta` | **Mi cuenta** (`authGuard`), con su menú (pestañas en el móvil): **resumen** (el perfil completado, lo que falta y la próxima salida), **datos** personales, **documento** (enmascarado, con consentimiento), **compras**, **entradas**, **seguridad** (contraseña y cerrar sesión aquí o en todos) y **privacidad**. El admin no tiene documento, compras ni entradas (`buyerGuard`) |
+| `/mi-cuenta/compras/:orderId` | **Una compra**: líneas, pago y entradas con su titular; si sigue sin pagar, "Reanudar pago". Es también la vuelta del banco (3D Secure) |
+| `/mi-cuenta/entradas/:ticketId/qr` | **El QR** de una entrada a pantalla completa, con fondo blanco, el código debajo y la pantalla encendida (wake lock) |
+| `/carrito` | **Carrito** en tres pasos (`?paso=carrito\|asistentes\|pago&pedido=`): las líneas (plazas con − y +, aviso si la salida cambió, el total), un **titular por plaza** ("Soy yo" en la primera de cada salida) y el **pago** con Stripe y la cuenta atrás. Solo con sesión. La cabecera enseña cuántas plazas lleva |
+| `/reserva/:orderId` | Los enlaces de antes: lleva a `/mi-cuenta/compras/:orderId` con su query |
+| `/guia/salidas` | **Mis salidas** del anfitrión (o del admin): vendidas, dentro y sin pagar. Solo el guía (`guideGuard`); en la cabecera, "Mis salidas" |
+| `/guia/salidas/:departureId` | **Check-in**: el contador, escanear el QR con la cámara o teclear el código, la tarjeta verde, ámbar o roja (y vibra), la lista de asistentes con búsqueda, deshacer en 10 minutos y refresco cada 15 s |
 | `**` | Página no encontrada, con enlace a las experiencias |
 
 <table>
@@ -311,79 +321,61 @@ Detalles:
 - **Añadir no suma dos veces.** Cada vez que el cliente pulsa "Añadir al carrito", `CartStore.add` crea una clave con `crypto.randomUUID()` y `CartService.add(input, key)` la manda en la cabecera `Idempotency-Key` (`ApiService.post` admite `{ headers }`). Es **una clave por intención, no por petición**: si falla sin saber si llegó a la API (sin conexión, tiempo de espera, un 5xx o `IDEMPOTENCY_IN_PROGRESS`), el store guarda la clave con esa salida y esas plazas (`pendingAdd`), y si el cliente vuelve a pulsar lo mismo, la reutiliza. Si la primera sí llegó, la API devuelve la respuesta guardada y no suma otra vez. Tras un éxito, un 4xx de negocio (`NOT_ENOUGH_SEATS`...), con otra salida u otras plazas, o al cerrar sesión, la siguiente clave es nueva. El `authInterceptor`, al repetir tras renovar el token, manda las mismas cabeceras, así que también lleva la misma clave. Ver [la idempotencia en la API](../moto-routes-api/README.md#peticiones-a-la-vez-e-idempotencia).
 - **Los errores, en español** (`cartErrorMessage`), por su `code`: "Solo quedan 2 plazas en esa salida.", "Esa salida ya no se puede reservar.", "Tu carrito ya tiene el máximo de salidas distintas…", "Todavía estamos añadiendo esa salida. Espera un momento.". `errorCode()`, que lee ese `code`, está en `core/api/api-error.ts` y la comparten el carrito y las opiniones.
 
-### Reservar y pagar
+### Comprar: asistentes, pago y entradas
 
-Del carrito a una reserva pagada con **Stripe**. Lo importante pasa en la API ([Reservas y pagos](../moto-routes-api/README.md#reservas-y-pagos)): crea el pedido, aparta las plazas 15 minutos, pone el importe y decide si el pago está hecho. La web pinta el formulario de Stripe y pregunta a la API. La tarjeta va directa de la web a Stripe: nunca pasa por Routly.
+Del carrito a unas **entradas a nombre de cada asistente**, pagadas con **Stripe**. Lo importante pasa en el [servicio de pagos](../moto-routes-payment/README.md#la-compra) (`/payments`): crea el pedido, aparta las plazas en la API 15 minutos, pone el importe, decide si el pago está hecho y firma los QR. La web pinta los pasos, el formulario de Stripe y las entradas. La tarjeta va directa de la web a Stripe: nunca pasa por Routly.
 
 <table>
   <tr>
-    <td width="50%"><img src="../docs/screenshots/web-reserva-confirmada.png" alt="La página Tu reserva con la reserva confirmada, sus códigos y el resumen del pedido con el total"></td>
-    <td width="50%"><img src="../docs/screenshots/web-mis-reservas.png" alt="Mi cuenta con la tarjeta Mis reservas: dos salidas confirmadas con su código, fecha, plazas e importe"></td>
+    <td width="50%"><img src="../docs/screenshots/web-carrito-pasos.png" alt="El carrito en el paso de asistentes: un formulario por plaza, agrupado por salida, con Soy yo en la primera"></td>
+    <td width="50%"><img src="../docs/screenshots/web-mis-entradas.png" alt="Mis entradas: próximas con el titular enmascarado, ver el QR y cambiar el titular"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="../docs/screenshots/web-mis-compras.png" alt="Mis compras en Mi cuenta: cada pedido con su estado, total y fecha"></td>
+    <td width="50%"><img src="../docs/screenshots/web-guia-check-in.png" alt="El check-in del guía: el contador, escanear QR o teclear el código y la lista de asistentes"></td>
   </tr>
 </table>
 
-**El recorrido.** "Finalizar reserva" en el carrito → `CartStore.checkout()` crea el pedido → `/reserva/:orderId` → el Payment Element de Stripe → "Pagar" → `CheckoutStore.pay()` → `stripe.confirmPayment` → `POST /api/payments/:id/confirm` → reserva confirmada.
+**El recorrido.** `/carrito` → "Continuar" → **asistentes** (`AttendeesStore`: un formulario por plaza; "Soy yo" rellena la primera de cada salida con el perfil y el documento enmascarado, y si el perfil no deja comprar, avisa con `?volver=`) → "Ir al pago" → `CartStore.checkout()` crea el pedido con los titulares (`POST /payments/checkout` con una `Idempotency-Key` por intención, guardada en `sessionStorage`) → **pago** (`CheckoutStore`: el Payment Element y la cuenta atrás) → `/mi-cuenta/compras/:orderId`. Con el pedido creado los pasos de antes se cierran: solo queda "Cancelar pedido".
 
-```mermaid
-sequenceDiagram
-    participant F as payment-form
-    participant P as checkout-page
-    participant K as CheckoutStore
-    participant S as StripeService
-    participant A as /api/payments
-    P->>K: resume(orderId)
-    K->>A: POST /:id/intent
-    A-->>K: clientSecret (siempre el mismo)
-    F->>S: elements(clientSecret) y monta el Payment Element
-    F->>P: pay(elements)
-    P->>K: pay(elements)
-    Note over K: phase = paying (un doble clic no hace nada)
-    K->>S: confirmPayment(elements)
-    S-->>K: sin error (o la tarjeta rechazada, en español)
-    K->>A: POST /:id/confirm
-    A-->>K: el pedido paid (o processing: vuelve a preguntar a los 2, 4 y 8 s)
-    Note over K: phase = paid
-```
-
-**La regla UI/UX**, la misma que en el carrito:
+**La regla UI/UX**, la misma que en el carrito: la página habla con los stores y los componentes solo pintan.
 
 | Capa | Pieza | Qué hace |
 |---|---|---|
-| **UX** | `core/checkout/order.service.ts`, `payment.service.ts` | **OrderService** (`create`, `find`, `mine`, `cancel`) y **PaymentService** (`intent`, `confirm`): las llamadas a `/api/orders` y `/api/payments`, sin estado. `create` manda el total que ve el rider (`expectedTotal`) y la `Idempotency-Key` |
-| **UX** | `core/checkout/stripe.service.ts` | **StripeService**: envuelve `@stripe/stripe-js` con la clave **publicable**. Se importa de `@stripe/stripe-js/pure`, así el script de Stripe solo se descarga al abrir `/reserva`, una vez. `elements(clientSecret, appearance)` y `confirmPayment(elements, returnUrl)` con `redirect: 'if_required'` |
-| **UX** | `core/checkout/checkout.store.ts` | **CheckoutStore** (uno por página): `order`, `phase`, `error`, `clientSecret`, `secondsLeft`, `canPay` y `canCancel`. `start`, `resume`, `pay`, `checkAgain`, `cancel` y `tick` (la cuenta atrás, cada segundo) |
-| **UX** | `core/cart/cart.store.ts` | **CartStore.checkout()**: crea el pedido. Con `CART_TOTAL_CHANGED` o `CART_NOT_READY` relee el carrito para que el rider vea el cambio antes de pagar |
-| **UX** | `core/booking/` | **BookingService** (`available = true` y `mine()`) y **MyBookingsStore** (Mi cuenta) |
-| **UI** | `features/checkout/checkout-page/` | La página `/reserva/:orderId` (`authGuard`). La única que habla con el store. Al volver del banco quita `?payment_intent=` de la URL |
-| **UI** | `features/checkout/components/payment-form/` | El Payment Element: lo monta después de pintar (`afterNextRender`) en un `div` (`viewChild`) y lo desmonta al salir. Sus colores salen de los tokens del tema y cambian con él (`elements.update`). Botón "Pagar 240 €". Solo `input` (`clientSecret`, `amount`, `paying`) y `output` (`pay`); solo inyecta `StripeService` |
-| **UI** | `features/checkout/components/order-summary/` | El pedido: sus salidas, el total y "Te guardamos las plazas 14:32". Solo `input` |
-| **UI** | `features/account/components/my-bookings/` | "Mis reservas" en Mi cuenta: código, experiencia, fecha, plazas, total y estado. Solo `input` y `retry` |
-
-**Las fases de la página** (`CheckoutStore.phase`):
-
-| Fase | Qué se ve |
-|---|---|
-| `loading` | El esqueleto |
-| `ready` | El formulario de Stripe, la cuenta atrás y "Cancelar pedido" |
-| `paying` | El botón "Pagando…", desactivado: un doble clic no paga dos veces |
-| `processing` | "Tu banco está confirmando el pago…". Vuelve a preguntar solo; si se corta la red, "Comprobar de nuevo" (nunca vuelve a cobrar) |
-| `paid` | "¡Reserva confirmada!" con el código y "Ver mis reservas" |
-| `failed` | El motivo (el mensaje de Stripe, en español) y el formulario otra vez |
-| `expired` | "Se acabó el tiempo: las plazas han vuelto a la salida." Llega a esta fase también si la cuenta atrás llega a cero sin estar pagando |
-| `refunded` | Pagó tarde y ya no quedaban plazas: "te hemos devuelto el dinero" |
-| `cancelled` | Lo canceló el rider |
-| `error` | No se pudo leer el pedido (no existe o es de otro): volver al carrito |
+| **UX** | `core/checkout/order.service.ts`, `payment.service.ts` | Las llamadas a `/payments/checkout`, `/payments/orders` (crear, leer, mis compras y cancelar) y al intent y el confirm, sin estado. Los importes van en céntimos |
+| **UX** | `core/checkout/stripe.service.ts` | Envuelve `@stripe/stripe-js` (de `/pure`: el script se descarga al llegar al pago) con la clave **publicable** |
+| **UX** | `core/checkout/checkout.store.ts` | Las fases del pago (`loading`, `ready`, `paying`, `processing`, `paid`, `failed`, `expired`, `cancelled`, `refunded` y `error`), la cuenta atrás, `resume` (la vuelta de 3D Secure) y `checkAgain` |
+| **UX** | `core/cart/attendees.store.ts` | Los titulares de cada plaza, validados como en el servidor (`core/identity`: DNI y NIE con su letra) |
+| **UX** | `core/checkout/my-orders.store.ts`, `core/tickets/` | Mis compras; mis entradas (próximas y pasadas), su QR (la librería `qrcode` se carga al abrirlo) y cambiar el titular (solo quien compró y hasta 24 h antes) |
+| **UX** | `core/guide/` | El guía: sus salidas y el check-in (`CheckInStore`: el mismo QR en menos de 3 s no cuenta, la tarjeta y su tono, deshacer y el refresco) |
+| **UI** | `features/cart/` | La página de tres pasos y sus piezas: `checkout-steps`, `attendees-form`, `checkout-payment` (con `payment-form` y `order-summary`) |
+| **UI** | `features/account/` | Mis compras y su detalle, mis entradas, el QR a pantalla completa y el diálogo de cambiar el titular |
+| **UI** | `features/guide/` | Mis salidas, el check-in y el lector de QR (`BarcodeDetector` del navegador) |
 
 Detalles:
 
-- **Recargar la página no crea otro cobro.** `start` pide el PaymentIntent cada vez, y la API devuelve siempre el mismo.
-- **3D Secure.** Si el banco lo pide, Stripe sale de la web y vuelve a `/reserva/:orderId?payment_intent=…&redirect_status=…`; `resume` confirma sin pedir nada al rider.
-- **Una clave por intención** en "Finalizar reserva", como en "Añadir al carrito": si falla sin saber si llegó, al volver a pulsar con el mismo total se reutiliza (`mightHaveArrived`, ahora en `core/api/api-error.ts`).
-- **Los errores, en español** (`checkoutErrorMessage`, `core/checkout/checkout-errors.ts`), por su `code`.
-- **Accesible**: los cambios de estado van en una región `aria-live`, la cuenta atrás es un `role="timer"` y respeta `prefers-reduced-motion`.
-- **Los specs nunca cargan Stripe**: `core/checkout/testing/checkout.fixtures.ts` tiene un `FakeStripeService` con unos Elements falsos, y el store recibe por tokens la hora (`CHECKOUT_CLOCK`) y las esperas (`CHECKOUT_POLL_DELAYS`).
+- **Recargar no crea otro cobro**: el servicio de pagos devuelve siempre el mismo PaymentIntent del pedido, y la `Idempotency-Key` del checkout, el mismo pedido.
+- **3D Secure**: Stripe vuelve a `/mi-cuenta/compras/:orderId?payment_intent=…`; se confirma solo y se limpia la URL. Los enlaces viejos a `/reserva/:orderId` llevan allí.
+- **Los guards esperan a la sesión guardada** (`authGuard`, `buyerGuard` y `guideGuard`): al recargar una página de Mi cuenta o del guía aún no se sabe quién es, y los tres preguntan a auth antes de decidir.
+- **Los errores, en español**, por su `code` (`core/checkout/checkout-errors.ts`, `core/tickets/ticket-errors.ts`).
+- **Los specs nunca cargan Stripe**: `core/checkout/testing/checkout.fixtures.ts` tiene un Stripe falso, y los stores reciben por tokens la hora y las esperas.
 
-**Probarlo.** Con `STRIPE_SECRET_KEY` en la API, paga con `4242 4242 4242 4242` (sale bien), `4000 0025 0000 3155` (pide 3D Secure) o `4000 0000 0000 9995` (rechazada), cualquier fecha futura y un CVC de 3 cifras.
+**Probarlo.** Con `STRIPE_SECRET_KEY` en el servicio de pagos, paga con `4242 4242 4242 4242` (sale bien), `4000 0025 0000 3155` (pide 3D Secure) o `4000 0000 0000 9995` (rechazada), cualquier fecha futura y un CVC de 3 cifras.
+
+**Mi cuenta y el guía**, en capturas:
+
+<table>
+  <tr>
+    <td width="33%"><img src="../docs/screenshots/web-cuenta-resumen.png" alt="El resumen de Mi cuenta: el perfil completado, lo que falta y la próxima salida"></td>
+    <td width="33%"><img src="../docs/screenshots/web-cuenta-datos.png" alt="Datos personales: nombre legal, nacionalidad, carné y contacto de emergencia"></td>
+    <td width="33%"><img src="../docs/screenshots/web-cuenta-documento.png" alt="El documento enmascarado, con cambiarlo y el consentimiento"></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="../docs/screenshots/web-guia-salidas.png" alt="Mis salidas del guía: vendidas, dentro y sin pagar"></td>
+    <td width="33%" align="center"><img src="../docs/screenshots/web-guia-check-in-movil.png" alt="El check-in en el móvil: el contador, escanear QR o teclear el código" width="220"></td>
+    <td width="33%"></td>
+  </tr>
+</table>
 
 ### La sesión del cliente
 
@@ -626,7 +618,7 @@ Nada desborda, las tarjetas de una fila quedan alineadas y no aparece ningún `u
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-266 tests en 47 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
+321 tests en 60 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
 
 | Spec | Qué prueba |
 |---|---|
@@ -639,11 +631,15 @@ npx ng test --watch=false --browsers=ChromeHeadless
 | `experience.store.spec.ts`, `experience-page.component.spec.ts` | La salida elegida desde la URL (nunca una completa), elegir sin llenar el historial, el título de la pestaña, "Añadir al carrito" (sin sesión lleva a entrar con `?volver=`; con sesión, las plazas elegidas y el aviso), sin salidas y no encontrada |
 | `cart.store.spec.ts` | El carrito sigue a la sesión (carga al entrar, se olvida al salir), los computed salen de lo que manda la API, una carga aborta la anterior, cada cambio con su petición y su línea pendiente, y los errores traducidos (`NOT_ENOUGH_SEATS` con las plazas libres, `CART_FULL`...) |
 | `cart-page.component.spec.ts`, `cart-layout.component.spec.ts`, `cart-item-details.component.spec.ts` | La página: cargando, vacío, error y las líneas, y vaciar con confirmación. El resumen, "Finalizar reserva" (crea el pedido y lleva a pagarlo) y desactivado con su motivo. La línea: − y + con su tope, el aviso de cada estado y quitar |
-| `checkout.services.spec.ts` | Las URLs, los bodies y las cabeceras de pedidos, pagos y mis reservas (la `Idempotency-Key` al crear, sin importe al pagar) |
+| `checkout.services.spec.ts` | Las URLs de `/payments`, los bodies y las cabeceras (la `Idempotency-Key` y los titulares al crear, sin importe al pagar) |
 | `checkout.store.spec.ts` | Con un Stripe falso: pedido → intent → listo, recargar (el mismo intent), pagar, el doble clic, `processing` hasta `paid`, tarjeta rechazada y reintentar, sin red al confirmar (`checkAgain`, sin volver a cobrar), la vuelta de 3D Secure, la cuenta atrás que llega a cero (y no corta un pago en marcha), pedidos ya pagados, caducados, cancelados o reembolsados, y cancelar |
-| `cart.store.spec.ts` (checkout) | "Finalizar reserva": el total y la clave, el carrito vacío después, `CART_TOTAL_CHANGED` relee el carrito y la clave reutilizada solo tras un fallo de red con el mismo total |
-| `checkout-page.component.spec.ts`, `payment-form.component.spec.ts`, `order-summary.component.spec.ts` | La página en cada estado (formulario y cuenta atrás, confirmada, caducada, vuelta del banco que limpia la URL, pedido que no existe). El Payment Element montado con el `clientSecret` y el aspecto del tema, "Pagar" solo cuando Stripe está listo, desmontarlo al salir. El resumen y la cuenta atrás en `mm:ss` |
-| `my-bookings.component.spec.ts`, `my-bookings.store.spec.ts` | Mis reservas: cada una con su estado, sin reservas, el error y reintentar |
+| `cart.store.spec.ts` (checkout) | Crear el pedido con los titulares: el total y la clave por intención, el carrito vacío después, `CART_TOTAL_CHANGED` relee el carrito y la clave reutilizada solo tras un fallo de red |
+| `attendees.store.spec.ts`, `identity.spec.ts` | Un titular por plaza agrupado por salida, "Soy yo", la validación de DNI, NIE y pasaporte |
+| `cart-page.component.spec.ts` (pasos), `payment-form.component.spec.ts`, `order-summary.component.spec.ts` | Los tres pasos en la URL, los pasos cerrados con el pedido creado, el Payment Element montado con el `clientSecret` y el resumen con la cuenta atrás |
+| `order-detail-page.component.spec.ts`, `my-tickets.store.spec.ts`, `tickets-page.component.spec.ts`, `ticket-qr-page.component.spec.ts` | Una compra (y reanudar el pago y la vuelta del banco), mis entradas próximas y pasadas, cambiar el titular solo cuando se puede y el QR a pantalla completa |
+| `account-shell`, `account-page`, `profile-page`, `document-page`, `security-page` y `privacy-page` (`.component.spec.ts`) | Mi cuenta: el menú (sin compras ni documento para el admin), el resumen, los datos con los errores en su campo, el documento con su consentimiento, la contraseña y la privacidad |
+| `auth.guards.spec.ts` | Los guards, que esperan a la sesión guardada: `authGuard`, `guestGuard`, `buyerGuard` (el admin vuelve a Mi cuenta) y `guideGuard` (anfitrión o admin) |
+| `departures-page.component.spec.ts`, `check-in-page.component.spec.ts`, `check-in.store.spec.ts`, `qr-scanner.component.spec.ts` | El guía: sus salidas, el check-in con QR o código (verde, ámbar o rojo), el mismo QR en 3 s, deshacer, el refresco y el lector de QR |
 | `page-meta.strategy.spec.ts` | Título y descripción por ruta; el detalle no se pisa al cambiar `?salida=` |
 | Componentes de `shared/ui` (7) | Carrusel, búsqueda (con reloj falso para la espera), filtro, filtros puestos, paginación, foto y el slider de precio (avisa al soltar, extremos sin límite, sin cruzarse) |
 | `landscape.spec.ts` | La escena de cada tipo de carretera, el mismo dibujo para la misma semilla, la variedad y la línea lima de la carretera |

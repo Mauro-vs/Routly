@@ -8,14 +8,14 @@
   <img src="https://img.shields.io/badge/http--proxy--middleware-3.0-1b7a4e?style=flat-square&labelColor=0c2419" alt="http-proxy-middleware 3.0">
   <img src="https://img.shields.io/badge/HTTPS-TLS-1b7a4e?style=flat-square&labelColor=0c2419&logo=letsencrypt&logoColor=c6f04d" alt="HTTPS">
   <img src="https://img.shields.io/badge/JWT-RS256_+_JWKS-1b7a4e?style=flat-square&labelColor=0c2419&logo=jsonwebtokens&logoColor=c6f04d" alt="JWT RS256 con JWKS">
-  <img src="https://img.shields.io/badge/tests-91_node:test-1b7a4e?style=flat-square&labelColor=0c2419" alt="91 tests con node:test">
+  <img src="https://img.shields.io/badge/tests-100_node:test-1b7a4e?style=flat-square&labelColor=0c2419" alt="100 tests con node:test">
 </p>
 
 La **API gateway** de Routly: la única puerta de entrada, con HTTPS. Reparte cada petición a su servicio por el prefijo, sin reescribir la ruta, y sirve la web y el panel, cada uno en su nombre. Por el camino pone un id a cada petición, la registra, limpia las cabeceras que se inventa el cliente, pone límites y comprueba que el token es auténtico antes de molestar a la API.
 
-El navegador solo habla con ella: la API, auth y la IA quedan en la red interna.
+El navegador solo habla con ella: la API, auth, la IA y pagos quedan en la red interna.
 
-Forma parte del monorepo de Routly. La visión general del proyecto está en el [README de la raíz](../README.md#la-api-gateway), y los servicios a los que reparte en la [API](../moto-routes-api/README.md), [auth](../moto-routes-auth/README.md) y la [IA](../moto-routes-ai/README.md).
+Forma parte del monorepo de Routly. La visión general del proyecto está en el [README de la raíz](../README.md#la-api-gateway), y los servicios a los que reparte en la [API](../moto-routes-api/README.md), [auth](../moto-routes-auth/README.md), la [IA](../moto-routes-ai/README.md) y [pagos](../moto-routes-payment/README.md).
 
 ## Contenido
 
@@ -44,8 +44,8 @@ Forma parte del monorepo de Routly. La visión general del proyecto está en el 
 ## Requisitos
 
 - Node.js 20.19 o superior
-- Los tres servicios en marcha (API en 3000, IA en 3001 y auth en 3002) y los dos `ng serve` (web en 4300 y panel en 4200), o sus builds
-- `TRUST_PROXY=1` en el `.env` de auth, la API y la IA (ver abajo)
+- Los cuatro servicios en marcha (API en 3000, IA en 3001, auth en 3002 y pagos en 3003) y los dos `ng serve` (web en 4300 y panel en 4200), o sus builds
+- `TRUST_PROXY=1` en el `.env` de auth, la API, la IA y pagos (ver abajo)
 
 ## Arrancar
 
@@ -59,9 +59,9 @@ npm run dev     # https://routly.localhost:4000 y https://panel.routly.localhost
 
 `npm run dev` en la raíz la arranca junto a los demás (y crea el certificado si falta); `npm test` y `npm run check` en la raíz pasan también sus tests.
 
-Con todo en marcha, abre `https://routly.localhost:4000`, o `https://routly.localhost:4000/gateway/ready` para ver si llegan los tres servicios.
+Con todo en marcha, abre `https://routly.localhost:4000`, o `https://routly.localhost:4000/gateway/ready` para ver si llegan los cuatro servicios.
 
-**Los servicios, detrás de la gateway**: pon `TRUST_PROXY=1` en el `.env` de auth, la API y la IA. Así leen el protocolo y el nombre de `X-Forwarded-Proto` y `X-Forwarded-Host`, la comprobación del `Origin` (CSRF) acepta `https://routly.localhost:4000` y el límite de intentos cuenta la IP real. Sin eso, el login por la gateway da **403 `Request origin not allowed`**.
+**Los servicios, detrás de la gateway**: pon `TRUST_PROXY=1` en el `.env` de auth, la API, la IA y pagos. Así leen el protocolo y el nombre de `X-Forwarded-Proto` y `X-Forwarded-Host`, la comprobación del `Origin` (CSRF) acepta `https://routly.localhost:4000` y el límite de intentos cuenta la IP real. Sin eso, el login por la gateway da **403 `Request origin not allowed`**.
 
 ## Comandos
 
@@ -85,7 +85,7 @@ Todas están comentadas en [`.env.example`](.env.example) y se comprueban con Zo
 | `WEB_HOST`, `PANEL_HOST` | `routly.localhost`, `panel.routly.localhost` | El nombre de cada frontal |
 | `WEB_URL`, `PANEL_URL` | `http://localhost:4300`, `http://localhost:4200` | Su `ng serve` en desarrollo |
 | `WEB_DIST`, `PANEL_DIST` | sin definir | La carpeta de su build. Si se pone, manda sobre la URL |
-| `API_URL`, `AUTH_URL`, `AI_URL` | `http://127.0.0.1:3000`, `:3002`, `:3001` | Dónde está cada servicio, por la red interna |
+| `API_URL`, `AUTH_URL`, `AI_URL`, `PAYMENT_URL` | `http://127.0.0.1:3000`, `:3002`, `:3001`, `:3003` | Dónde está cada servicio, por la red interna |
 | `UPSTREAM_TIMEOUT_MS` | `15000` | Milisegundos sin recibir nada de un servicio antes del 504 |
 | `AI_TIMEOUT_MS` | `90000` | Lo mismo para la IA (los textos tardan hasta ~75 s). Es de inactividad: el chat en streaming no caduca |
 | `HEALTH_TIMEOUT_MS` | `2000` | Lo que espera `/gateway/ready` a cada `/health` |
@@ -104,6 +104,7 @@ Todas están comentadas en [`.env.example`](.env.example) y se comprueban con Zo
 Navegador ──HTTPS──▶ gateway :4000 ──HTTP──▶ API :3000   (/api, /health)
                          │                 ▶ auth :3002  (/auth)
                          │                 ▶ IA :3001    (/ai)
+                         │                 ▶ pagos :3003 (/payments)
                          └── por el nombre ▶ web :4300 / panel :4200 (o sus builds)
 ```
 
@@ -161,8 +162,9 @@ Los nombres `*.localhost` apuntan siempre a tu equipo, sin tocar el archivo `hos
 | `/api/**` y `/health` | API (`API_URL`, 3000). `/health` sigue siendo el de la API: el indicador de conexión del panel lo usa |
 | `/auth/**` | Auth (`AUTH_URL`, 3002) |
 | `/ai/**` | IA (`AI_URL`, 3001) |
+| `/payments/**` | Pagos (`PAYMENT_URL`, 3003). `/internal` (la API para pagos) no se reparte: 404 |
 | `/gateway/health` | La propia gateway: está viva |
-| `/gateway/ready` | La gateway pregunta al `/health` de los tres: 200 si contestan todos, 503 si no, con el estado de cada uno |
+| `/gateway/ready` | La gateway pregunta al `/health` de los cuatro: 200 si contestan todos, 503 si no, con el estado de cada uno |
 | Lo demás, en `routly.localhost` | La web: su `ng serve` (`WEB_URL`, 4300) con el live reload por WebSocket, o su build si hay `WEB_DIST` |
 | Lo demás, en `panel.routly.localhost` | El panel: su `ng serve` (`PANEL_URL`, 4200) o su build (`PANEL_DIST`) |
 | Lo demás, en otro nombre | 421 con el formato de error común |

@@ -12,6 +12,7 @@
     "check": "node scripts/check.mjs",
     "seed": "node scripts/seed.mjs",
     "seed:reviews": "node scripts/seed.mjs --reviews",
+    "seed:payments": "node scripts/seed.mjs --payments",
     "migrate:payments": "node scripts/migrate-payments.mjs"
   }
 }

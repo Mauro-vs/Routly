@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/tests-Karma_%2B_Jasmine-1b7a4e?style=flat-square&labelColor=0c2419&logo=jasmine&logoColor=c6f04d" alt="tests Karma + Jasmine">
 </p>
 
-Panel de administración de Routly, la plataforma de rutas en moto. Está hecho con Angular 20 y consume la API REST de [`moto-routes-api`](../moto-routes-api/README.md).
+Panel de administración de Routly, la plataforma de rutas en moto. Está hecho con Angular 20 y consume la API REST de [`moto-routes-api`](../moto-routes-api/README.md) y, para las ventas, el [servicio de pagos](../moto-routes-payment/README.md).
 
 La API tiene diez colecciones relacionadas entre sí (más las del carrito, los pedidos y las reservas, que son de la web). El panel ya tiene la **base de todas** (modelos, servicios y stores) y las **páginas de las rutas**: listado, formulario con sus categorías y ubicaciones, y papelera. Las páginas del resto de entidades irán después. La visión general del proyecto está en el [README de la raíz](../README.md).
 
@@ -108,9 +108,10 @@ El panel se configura en `src/environments/`:
 |---|---|---|
 | `apiUrl` | `/api` | URL base de la API, sin barra final. En desarrollo la sirve el proxy de `ng serve`; en producción, el proxy de la web (ver abajo) |
 | `authUrl` | `/auth` | URL base del servicio de auth, sin barra final. Igual que `apiUrl`: en desarrollo, el proxy de `ng serve` |
+| `paymentsUrl` | `/payments` | URL base del servicio de pagos (las ventas), sin barra final. Igual: en desarrollo, el proxy de `ng serve`; en producción, la gateway |
 | `apiTimeout` | `10000` | Milisegundos que se espera una respuesta antes de cortar la petición |
 
-**El proxy de desarrollo.** `npm start` sirve el panel con `proxy.conf.json`: las peticiones a `/api` y `/health` pasan a `http://localhost:3000`, y las de `/auth`, a `http://localhost:3002`. Así el panel llama a la API y a auth desde su propio origen, y las cookies de sesión viajan sin credenciales cruzadas entre puertos. La documentación de la API también se abre por el proxy (`http://localhost:4200/api/docs`). En producción se hace lo mismo con el servidor web: sirve el panel, reenvía `/api` a la API y `/auth` a auth, con HTTPS. Cómo montarlo, con un ejemplo de Nginx, está en "Producción con HTTPS" del README de la API. Si la API va en otro origen, `apiUrl` lleva su URL completa y el origen del panel tiene que estar en el `CORS_ORIGIN` de la API.
+**El proxy de desarrollo.** `npm start` sirve el panel con `proxy.conf.json`: las peticiones a `/api` y `/health` pasan a `http://localhost:3000`, las de `/auth`, a `http://localhost:3002`, y las de `/payments`, a `http://localhost:3003` (pagos). Así el panel llama a la API y a auth desde su propio origen, y las cookies de sesión viajan sin credenciales cruzadas entre puertos. La documentación de la API también se abre por el proxy (`http://localhost:4200/api/docs`). En producción se hace lo mismo con el servidor web: sirve el panel, reenvía `/api` a la API y `/auth` a auth, con HTTPS. Cómo montarlo, con un ejemplo de Nginx, está en "Producción con HTTPS" del README de la API. Si la API va en otro origen, `apiUrl` lleva su URL completa y el origen del panel tiene que estar en el `CORS_ORIGIN` de la API.
 
 La API se configura con su propio `.env` (ver `moto-routes-api/README.md`):
 
@@ -192,6 +193,26 @@ Cada colección tiene las mismas cinco páginas:
 | `/<colección>/id/:id` | Lleva al detalle de un registro del que solo se sabe el `_id` (relaciones sin slug). No tiene página: lo hace `recordByIdGuard` |
 
 Las imágenes no tienen slug ni página de crear: su detalle es `/images/:id` y se añaden desde la galería de su dueño. El Dashboard (`/`) abre con los días que faltan para la próxima salida. Debajo, la agenda (las próximas salidas y las últimas rutas modificadas) y el catálogo: km, rutas activas, plazas ofertadas y precio medio, las rutas por dificultad y por categoría, y las salidas de los próximos seis meses. Las gráficas son componentes propios en CSS (`ui-stat-strip`, `ui-bar-list`, `ui-level-meter`), sin librerías y con su texto para el lector de pantalla.
+
+**Ventas** (`/sales`, en el menú, grupo Pagos) no es una colección de la API sino del servicio de pagos, y tiene sus propias páginas:
+
+| Ruta | Página |
+|---|---|
+| `/sales` | Las cifras del periodo (cobrado, reembolsado, neto, entradas y pedido medio) y el neto por día; el listado con periodo (todo, 30 días, este mes, este año o desde y hasta), estado y búsqueda por pedido, nombre o correo, todo en la URL (`?estado=paid&buscar=marta&desde=2026-12-01&pagina=2`); "Descargar CSV" con los mismos filtros |
+| `/sales/:id` | La venta: lo que compró, las entradas con su titular (el documento enmascarado) y su check-in, la línea de tiempo y los importes. **Reembolsar** las entradas marcadas o todo lo que queda, siempre con confirmación y un motivo, que queda en la línea de tiempo |
+
+<table>
+  <tr>
+    <td width="50%"><img src="../docs/screenshots/panel-ventas.png" alt="Ventas: las cifras del periodo, el neto por día y el listado de pedidos con su estado"></td>
+    <td width="50%"><img src="../docs/screenshots/panel-venta-detalle.png" alt="El detalle de una venta: entradas con su estado, la línea de tiempo y el reembolso"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="../docs/screenshots/panel-venta-reembolso.png" alt="Reembolsar una entrada: la confirmación con el importe y el motivo obligatorio"></td>
+    <td width="50%" align="center"><img src="../docs/screenshots/panel-ventas-movil.png" alt="Ventas en el móvil: los filtros y las cifras" width="220"></td>
+  </tr>
+</table>
+
+Las piezas: `features/sales/` (`SalesService`, `SalesStore` y las dos páginas), `core/models/sale.model.ts` y `NotificationService.promptText` (la confirmación con el motivo obligatorio). `ApiService` deja pasar `paymentsUrl` tal cual (y `download` baja el CSV) y el `authInterceptor` le manda la cookie de la sesión, como a la API.
 
 ### Cómo viajan los datos
 
@@ -512,7 +533,7 @@ La dirección visual ("D Mixta") y sus reglas están en [`DESIGN.md`](DESIGN.md)
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-482 tests. Cubren la lógica y los formularios:
+540 tests. Cubren la lógica y los formularios:
 
 | Spec | Qué prueba |
 |---|---|
@@ -528,13 +549,14 @@ npx ng test --watch=false --browsers=ChromeHeadless
 | `users.store.spec.ts`, `user-form.component.spec.ts` | Tu propia cuenta no se desactiva, ni se elimina, ni cambia de rol |
 | `experience-form-page.component.spec.ts` | La página pide las motos del anfitrión una sola vez (sin bucle de peticiones) |
 | `bikes/**/*.spec.ts`, `profile.component.spec.ts` | El garaje: límites, moto principal, pública y el perfil propio |
+| `sales/**/*.spec.ts` | Ventas: las URLs de `/payments/admin/orders` (filtros, página, cifras, reembolso y el CSV como blob), el store (las cifras solo al cambiar las fechas, la respuesta tardía que no pisa la última), los filtros desde y hacia la URL, y el reembolso de las marcadas o de todo con su motivo, cancelar y los 409 traducidos |
 
 ## Limitaciones conocidas
 
 - El detalle no lista lo que cuelga de un registro (las salidas de una experiencia, las rutas de una categoría): la API no filtra por relación. Está propuesto en `NOTES.md`.
 - El listado global de imágenes muestra el tipo de dueño y enlaza a él, pero no su nombre: la API solo devuelve `ownerType` y `ownerId`.
 - Los contadores del menú y el Dashboard piden cada listado completo: la API no tiene un endpoint de totales.
-- El Dashboard no muestra tendencias, ocupación ni comparativas con meses anteriores: la API no guarda histórico ni reservas. Está propuesto en `NOTES.md`.
+- El Dashboard no muestra tendencias, ocupación ni comparativas con meses anteriores: la API no guarda histórico. Las cifras del dinero están en Ventas.
 - No hay borrado definitivo: la API no tiene borrado físico.
 
 <p align="right"><a href="#top">Volver arriba</a></p>
