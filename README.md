@@ -111,14 +111,14 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/web-home.jpg" alt="Home de la web pública: el panel de orientación verde con los tipos de carretera sobre las curvas de Sa Calobra"></td>
-    <td width="50%"><img src="docs/screenshots/web-shop.png" alt="Shop filtrado por Costa, con el pórtico de filtros y las tarjetas con su hito kilométrico"></td>
+    <td width="50%"><img src="docs/screenshots/web-shop.jpg" alt="Shop filtrado por Costa, con el pórtico de filtros y las tarjetas con su hito kilométrico"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Home</b>: el panel de orientación es la navegación: cada tipo de carretera lleva al Shop filtrado</sub></td>
     <td align="center"><sub><b>Shop</b>: los filtros, la búsqueda y la página van en la URL</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/web-detalle.png" alt="Detalle de una experiencia con el cartel de la ruta y las salidas como billetes"></td>
+    <td><img src="docs/screenshots/web-detalle.jpg" alt="Detalle de una experiencia con la galería en mosaico, el cartel de la ruta y las salidas como billetes"></td>
     <td align="center"><img src="docs/screenshots/web-movil.jpg" alt="Shop en el móvil" width="260"></td>
   </tr>
   <tr>
