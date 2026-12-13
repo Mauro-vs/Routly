@@ -67,6 +67,14 @@ describe('ApiService con sus interceptores', () => {
     expect(await promise).toEqual({ items: [1, 2], total: 2 });
   });
 
+  it('las del servicio de pagos van tal cual y con la cookie de la sesión', async () => {
+    const promise = api.get<unknown>(`${environment.paymentsUrl}/admin/orders/stats`);
+    const request = http.expectOne(`${environment.paymentsUrl}/admin/orders/stats`);
+    expect(request.request.withCredentials).toBeTrue();
+    request.flush({ data: {} });
+    expect(await promise).toEqual({ data: {} });
+  });
+
   it('respeta una URL completa', async () => {
     const promise = api.get<unknown>('http://localhost:3000/health');
     http.expectOne('http://localhost:3000/health').flush({ ok: true });

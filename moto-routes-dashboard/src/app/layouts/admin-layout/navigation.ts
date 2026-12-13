@@ -20,6 +20,8 @@ interface NavItem {
   create?: NavAction;
   /** Todavía no tiene páginas: se muestra sin enlace, como "próximamente". */
   pending?: boolean;
+  /** No es una colección de la API: sin contador en el menú (las ventas son del servicio de pagos). */
+  noCount?: boolean;
 }
 
 interface NavGroup {
@@ -127,6 +129,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'images', label: 'Imágenes', icon: 'images', path: '/images' },
     ],
   },
+  {
+    label: 'Pagos',
+    // Del servicio de pagos, no de la API: sin contador ni papelera; se reembolsa desde el detalle
+    items: [{ id: 'sales', label: 'Ventas', icon: 'receipt', path: '/sales', noCount: true }],
+  },
 ];
 
 /** Todas las secciones, en el orden del menú. */
@@ -134,7 +141,7 @@ const NAV_ITEMS: readonly NavItem[] = [NAV_HOME, ...NAV_GROUPS.flatMap((group) =
 
 /** Las colecciones, que llevan contador en el menú. */
 export const COLLECTION_IDS: readonly string[] = NAV_GROUPS.flatMap((group) =>
-  group.items.map((item) => item.id),
+  group.items.filter((item) => !item.noCount).map((item) => item.id),
 );
 
 /**

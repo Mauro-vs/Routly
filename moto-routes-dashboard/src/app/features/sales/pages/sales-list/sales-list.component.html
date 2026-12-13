@@ -1,0 +1,97 @@
+<ui-page-header title="Ventas" [subtitle]="subtitle()">
+  <button type="button" class="btn btn--secondary" [disabled]="store.exporting()" (click)="store.exportCsv()">
+    <ui-icon name="download-simple" />{{ store.exporting() ? 'Preparando…' : 'Descargar CSV' }}
+  </button>
+</ui-page-header>
+
+<div class="toolbar">
+  <ui-segmented label="Periodo" [options]="periods" [value]="period()" (valueChange)="setPeriod($event)" />
+  <label class="day">
+    <span>Desde</span>
+    <input class="input" type="date" name="desde" [value]="store.filters().from" [max]="store.filters().to || null" (change)="setDay('from', $any($event.target).value)" />
+  </label>
+  <label class="day">
+    <span>Hasta</span>
+    <input class="input" type="date" name="hasta" [value]="store.filters().to" [min]="store.filters().from || null" (change)="setDay('to', $any($event.target).value)" />
+  </label>
+  <div class="toolbar__end">
+    <label class="filter">
+      <span class="sr-only">Filtrar por estado</span>
+      <select class="select" name="estado" [class.filter--on]="!!store.filters().state" (change)="setState($any($event.target).value)">
+        <option value="" [selected]="!store.filters().state">Todos los estados</option>
+        @for (option of stateOptions; track option[0]) {
+          <option [value]="option[0]" [selected]="option[0] === store.filters().state">{{ option[1].label }}</option>
+        }
+      </select>
+    </label>
+    <label class="search">
+      <span class="sr-only">Buscar por pedido, nombre o correo</span>
+      <ui-icon name="magnifying-glass" />
+      <input class="input" type="search" name="buscar" autocomplete="off" placeholder="Pedido, nombre o correo" [value]="store.filters().q" (input)="search($any($event.target).value)" />
+    </label>
+  </div>
+</div>
+
+@if (store.status() === 'error') {
+  <div class="card">
+    <ui-error-state title="No se han podido cargar las ventas" [error]="store.error()" (retry)="store.load()" />
+  </div>
+} @else {
+  <section class="figures" aria-label="Cifras del periodo">
+    @if (store.stats()) {
+      <div class="card totals"><ui-stat-strip [items]="statItems()" /></div>
+      @if (byDay().length > 1) {
+        <div class="card days">
+          <h2>Neto por día</h2>
+          <ui-bar-list label="Neto por día" unit="euros" [items]="byDay()" />
+        </div>
+      }
+    } @else {
+      <div class="card figures__wait" aria-busy="true">Cargando las cifras…</div>
+    }
+  </section>
+
+  @if (loaded() && store.total() === 0) {
+    <div class="card">
+      @if (store.hasFilters()) {
+        <ui-empty-state icon="eye-slash" title="Ningún pedido con estos filtros" description="Cambia los filtros o quítalos para ver el resto.">
+          <button type="button" class="btn btn--secondary" (click)="clearFilters()">Quitar los filtros</button>
+        </ui-empty-state>
+      } @else {
+        <ui-empty-state icon="receipt" title="Todavía no hay ventas" description="Los pedidos aparecen aquí en cuanto alguien compra en la web." />
+      }
+    </div>
+  } @else {
+    <div [attr.aria-busy]="store.status() === 'loading' || null" [class.is-refreshing]="store.status() === 'loading' && loaded()">
+      <ui-data-table caption="Ventas" [columns]="columns" [rows]="store.rows()" [rowKey]="rowKey" [mutedWhen]="isClosed" [loading]="!loaded()">
+        <ng-template uiCell="order" [uiCellOf]="store.rows()" let-sale>
+          <a class="link cell-title code" [routerLink]="['/sales', sale._id]">{{ sale.code }}</a>
+          <span class="cell-sub">{{ sale.buyer.name }} · {{ sale.buyer.email }}</span>
+        </ng-template>
+        <ng-template uiCell="what" [uiCellOf]="store.rows()" let-sale>
+          @for (item of sale.items; track item._id) {
+            <span class="item">{{ item.experienceTitle }} <span class="muted">× {{ item.seats }}</span></span>
+          }
+        </ng-template>
+        <ng-template uiCell="date" [uiCellOf]="store.rows()" let-sale>
+          <time class="nowrap" [attr.datetime]="sale.createdAt">{{ dateTime(sale.createdAt) }}</time>
+        </ng-template>
+        <ng-template uiCell="total" [uiCellOf]="store.rows()" let-sale>
+          <span class="num nowrap">{{ euros(sale.totalCents) }}</span>
+          @if (sale.refundedCents > 0) {
+            <span class="cell-sub num nowrap refunded">− {{ euros(sale.refundedCents) }}</span>
+          }
+        </ng-template>
+        <ng-template uiCell="state" [uiCellOf]="store.rows()" let-sale>
+          <span [class]="'badge badge--' + orderStates[sale.state].tone">{{ orderStates[sale.state].label }}</span>
+          @if (sale.payment && sale.state === 'paid' && sale.payment.state === 'partially_refunded') {
+            <span class="cell-sub">{{ paymentStates[sale.payment.state] }}</span>
+          }
+        </ng-template>
+      </ui-data-table>
+    </div>
+    @if (loaded()) {
+      <ui-pagination class="pager" [page]="store.page()" (pageChange)="setPage($event)" [pageSize]="store.pageSize" [total]="store.total()" />
+    }
+  }
+}

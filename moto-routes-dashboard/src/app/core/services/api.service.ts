@@ -68,11 +68,25 @@ export class ApiService {
   }
 
   /**
+   * Un archivo para descargar (el CSV de las ventas): el contenido y el nombre que manda el
+   * servidor en Content-Disposition.
+   */
+  async download(path: string, params: QueryParams = {}): Promise<{ blob: Blob; filename: string | null }> {
+    const response = await firstValueFrom(
+      this.http.get(this.url(path), { params, observe: 'response', responseType: 'blob' }),
+    );
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? null;
+    return { blob: response.body ?? new Blob(), filename };
+  }
+
+  /**
    * Las rutas relativas cuelgan de `apiUrl`. Una URL completa, o una del servicio de auth
-   * (`authUrl`, la usa AuthService), se respeta tal cual.
+   * (`authUrl`, la usa AuthService) o del de pagos (`paymentsUrl`), se respeta tal cual.
    */
   private url(path: string): string {
-    if (/^https?:\/\//.test(path) || path.startsWith(`${environment.authUrl}/`)) return path;
+    if (/^https?:\/\//.test(path)) return path;
+    if ([environment.authUrl, environment.paymentsUrl].some((base) => path.startsWith(`${base}/`))) return path;
     return `${this.baseUrl}${path}`;
   }
 }

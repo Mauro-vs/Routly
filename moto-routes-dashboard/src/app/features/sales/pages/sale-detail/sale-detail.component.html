@@ -1,0 +1,145 @@
+@if (loadError(); as error) {
+  <div class="card">
+    <ui-error-state title="No se ha podido cargar el pedido" [error]="error" (retry)="load()" />
+  </div>
+} @else if (sale(); as sale) {
+  <header class="head on-band band">
+    <div class="head__text">
+      <a class="back" routerLink="/sales"><ui-icon name="arrow-left" />Ventas</a>
+      <h1 class="code">{{ sale.code }}</h1>
+      <div class="head__meta">
+        <span [class]="'badge badge--' + orderStates[sale.state].tone">{{ orderStates[sale.state].label }}</span>
+        <span>{{ sale.buyer.name }}</span>
+        <span>{{ euros(sale.totalCents) }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="layout__main">
+      <section class="card panel" aria-labelledby="sale-items">
+        <h2 id="sale-items">Lo que compró</h2>
+        <ul class="items">
+          @for (item of sale.items; track item._id) {
+            <li>
+              <div>
+                <strong>{{ item.experienceTitle }}</strong>
+                <span class="muted">{{ dateTime(item.startAt) }} · {{ item.departureSku }}</span>
+              </div>
+              <span class="num nowrap">{{ item.seats }} × {{ euros(item.unitPriceCents) }} = <strong>{{ euros(item.subtotalCents) }}</strong></span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="card panel" aria-labelledby="sale-tickets">
+        <h2 id="sale-tickets">Entradas</h2>
+        @if (refundable().length) {
+          <p class="hint">Marca las que quieras devolver. Solo se pueden las válidas (sin usar).</p>
+        }
+        <ul class="tickets">
+          @for (ticket of sale.tickets; track ticket._id) {
+            <li [class.is-off]="ticket.state === 'refunded' || ticket.state === 'cancelled' || ticket.state === 'expired'">
+              @if (refundable().includes(ticket)) {
+                <input
+                  type="checkbox"
+                  [id]="'ticket-' + ticket._id"
+                  [checked]="selected().has(ticket._id)"
+                  [disabled]="busy()"
+                  (change)="toggle(ticket, $any($event.target).checked)"
+                />
+              } @else {
+                <span class="check-gap" aria-hidden="true"></span>
+              }
+              <label class="ticket" [attr.for]="refundable().includes(ticket) ? 'ticket-' + ticket._id : null">
+                <span class="ticket__who">
+                  <strong>{{ ticket.holder?.fullName ?? 'Sin titular' }}</strong>
+                  @if (ticket.holder?.isBuyer) {
+                    <span class="muted"> (comprador)</span>
+                  }
+                </span>
+                <span class="muted">{{ document(ticket) }} · <span class="code">{{ ticket.code }}</span> · {{ date(ticket.startAt) }}</span>
+                @if (ticket.checkedInAt) {
+                  <span class="muted">Entró {{ dateTime(ticket.checkedInAt) }}{{ ticket.checkInMethod === 'manual' ? ' con el código' : ' con el QR' }}</span>
+                }
+              </label>
+              <span class="ticket__end">
+                <span [class]="'badge badge--' + ticketStates[ticket.state].tone">{{ ticketStates[ticket.state].label }}</span>
+                <span class="num nowrap">{{ euros(ticket.priceCents) }}</span>
+              </span>
+            </li>
+          } @empty {
+            <li class="muted">Este pedido no tiene entradas.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="card panel" aria-labelledby="sale-timeline">
+        <h2 id="sale-timeline">Línea de tiempo</h2>
+        <ol class="timeline">
+          @for (event of sale.timeline; track $index) {
+            @let text = describe(event);
+            <li [class]="'is-' + text.tone">
+              <time [attr.datetime]="event.at">{{ dateTime(event.at) }}</time>
+              <strong>{{ text.title }}</strong>
+              @if (text.detail) {
+                <span class="muted">{{ text.detail }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <aside class="layout__aside" aria-label="Importes y reembolso">
+      <section class="card panel" aria-labelledby="sale-amounts">
+        <h2 id="sale-amounts">Importes</h2>
+        <ui-field-list [items]="amounts()" />
+      </section>
+
+      <section class="card panel" aria-labelledby="sale-buyer">
+        <h2 id="sale-buyer">Comprador</h2>
+        <ui-field-list [items]="buyer()" />
+      </section>
+
+      <section class="card panel refund" aria-labelledby="sale-refund">
+        <h2 id="sale-refund">Reembolsar</h2>
+        @if (refundable().length) {
+          <p class="hint">Se devuelve por Stripe a la misma tarjeta y las plazas vuelven a la salida. Te pedirá confirmación y un motivo.</p>
+          <button type="button" class="btn btn--secondary" [disabled]="busy() || !selectedTickets().length" (click)="refund(true)">
+            <ui-icon name="arrow-counter-clockwise" />
+            @if (selectedTickets().length) {
+              Reembolsar {{ selectedTickets().length }} · {{ euros(selectedCents()) }}
+            } @else {
+              Marca las entradas
+            }
+          </button>
+          <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="refund(false)">
+            <ui-icon name="arrow-counter-clockwise" />Reembolsar todo · {{ euros(refundableCents()) }}
+          </button>
+        } @else {
+          <p class="hint">
+            @switch (sale.state) {
+              @case ('refunded') { Este pedido ya está reembolsado entero. }
+              @case ('paid') { No queda ninguna entrada válida: las que hay ya se usaron o se devolvieron. }
+              @default { Solo se puede reembolsar un pedido pagado. }
+            }
+          </p>
+        }
+      </section>
+    </aside>
+  </div>
+} @else {
+  <div class="head" aria-busy="true" aria-label="Cargando el pedido">
+    <ui-skeleton width="320px" height="30px" />
+  </div>
+  <div class="layout" aria-hidden="true">
+    <div class="layout__main">
+      <div class="card panel"><ui-skeleton height="18px" width="40%" /><ui-skeleton height="64px" /></div>
+      <div class="card panel"><ui-skeleton height="18px" width="30%" /><ui-skeleton height="120px" /></div>
+    </div>
+    <div class="layout__aside">
+      <div class="card panel"><ui-skeleton height="18px" width="50%" /><ui-skeleton height="96px" /></div>
+    </div>
+  </div>
+}

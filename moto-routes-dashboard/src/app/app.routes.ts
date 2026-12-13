@@ -165,6 +165,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/images/images.routes').then((m) => m.IMAGES_ROUTES),
       },
       {
+        path: 'sales',
+        loadChildren: () => import('./features/sales/sales.routes').then((m) => m.SALES_ROUTES),
+      },
+      {
         path: '**',
         title: 'Página no encontrada',
         loadComponent: messagePage,

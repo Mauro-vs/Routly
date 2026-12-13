@@ -58,6 +58,9 @@ const ICONS = [
   'sun',
   'moon',
   'motorcycle',
+  // ventas
+  'receipt',
+  'download-simple',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

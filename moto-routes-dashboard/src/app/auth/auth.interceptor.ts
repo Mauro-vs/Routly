@@ -12,9 +12,9 @@ import { AuthStore } from './auth.store';
  */
 export const SKIP_SESSION_HANDLING = new HttpContextToken<boolean>(() => false);
 
-/** Las URLs que reciben las cookies de la sesión: la API y el servicio de auth. */
+/** Las URLs que reciben las cookies de la sesión: la API, el servicio de auth y el de pagos. */
 const withSession = (url: string): boolean =>
-  url.startsWith(`${environment.apiUrl}/`) || url.startsWith(`${environment.authUrl}/`);
+  [environment.apiUrl, environment.authUrl, environment.paymentsUrl].some((base) => url.startsWith(`${base}/`));
 
 /**
  * Las peticiones a la API y a auth van con credenciales (`withCredentials`), para que el

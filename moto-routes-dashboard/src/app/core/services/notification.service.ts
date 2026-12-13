@@ -89,6 +89,41 @@ export class NotificationService {
   }
 
   /**
+   * Pide confirmación con un texto obligatorio (el motivo de un reembolso). Devuelve el texto
+   * sin espacios a los lados, o null si cancela. Con menos de `minLength` caracteres no deja
+   * aceptar.
+   */
+  async promptText(
+    options: ConfirmOptions & { inputLabel: string; placeholder?: string; minLength?: number; maxLength?: number },
+  ): Promise<string | null> {
+    const swal = await this.load();
+    const base = this.modalOptions(options.danger ? 'warning' : 'question');
+    const minLength = options.minLength ?? 1;
+    const result = await swal.fire({
+      ...base,
+      titleText: options.title,
+      text: options.text,
+      input: 'textarea',
+      inputLabel: options.inputLabel,
+      inputPlaceholder: options.placeholder ?? '',
+      inputAttributes: { maxlength: String(options.maxLength ?? 200), 'aria-label': options.inputLabel },
+      inputValidator: (value) =>
+        (value ?? '').trim().length < minLength ? `Escribe al menos ${minLength} caracteres.` : null,
+      showCancelButton: true,
+      reverseButtons: true,
+      focusCancel: false,
+      confirmButtonText: options.confirmText ?? 'Aceptar',
+      cancelButtonText: options.cancelText ?? 'Cancelar',
+      customClass: {
+        ...base.customClass,
+        confirmButton: options.danger ? 'btn btn--danger' : 'btn btn--primary',
+        input: 'input',
+      },
+    });
+    return result.isConfirmed ? String(result.value ?? '').trim() : null;
+  }
+
+  /**
    * Aviso con un botón para deshacer la acción que se acaba de hacer.
    * Devuelve true si el usuario lo pulsa antes de que desaparezca.
    */
