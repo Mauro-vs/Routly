@@ -1,0 +1,33 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* 2 px de hueco entre tramos, con una máscara: así el lleno y el vacío coinciden */
+.meter {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  background: var(--color-meter-track);
+  transform: skewX(var(--slant));
+  mask: linear-gradient(90deg, #000 calc(100% - 2px), transparent 0) 0 0 / calc(100% / var(--steps)) 100%;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--color-meter);
+}
+
+.text {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+b {
+  color: var(--color-text);
+  font-weight: 800;
+}

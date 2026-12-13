@@ -150,11 +150,14 @@ src/app/
 ├── layouts/
 │   └── admin-layout/      Sidebar con grupos y contadores, barra superior y navigation.ts
 ├── features/
-│   ├── dashboard/         Dashboard: la próxima salida, la agenda y las cifras del catálogo
-│   │   ├── components/    dashboard-hero, dashboard-agenda y dashboard-catalog (reciben los
-│   │   │                  datos por input) y dashboard-sheet.css, la hoja que comparten
+│   ├── dashboard/         Dashboard: cifras del mes, ventas, ocupación, próxima salida y agenda
+│   │   ├── components/    Un componente por bloque (reciben los datos por input) y las hojas que
+│   │   │                  comparten: dashboard-card.css (tarjetas) y dashboard-sheet.css (listas)
 │   │   ├── pages/         La página: carga y elige qué se ve (error, esqueleto, vacío o datos)
-│   │   ├── services/      dashboard.service.ts (rutas y salidas) y dashboard.store.ts (cifras)
+│   │   ├── services/      dashboard.* (rutas y salidas) y dashboard-insights.* (ventas, opiniones
+│   │   │                  y experiencias; cada bloque falla por separado)
+│   │   ├── dashboard-kpis.ts    Las cuatro cifras de arriba, en funciones sin estado
+│   │   ├── dashboard-months.ts  Los seis últimos meses y los mismos días del mes pasado
 │   │   └── dashboard-format.ts  Días que faltan, fecha corta y plazas
 │   ├── profile/           Mi perfil
 │   │   ├── components/    account-form (tus datos) y password-form (la contraseña)
@@ -192,7 +195,11 @@ Cada colección tiene las mismas cinco páginas:
 | `/<colección>/trash` | Papelera: restaurar activo o inactivo |
 | `/<colección>/id/:id` | Lleva al detalle de un registro del que solo se sabe el `_id` (relaciones sin slug). No tiene página: lo hace `recordByIdGuard` |
 
-Las imágenes no tienen slug ni página de crear: su detalle es `/images/:id` y se añaden desde la galería de su dueño. El Dashboard (`/`) abre con los días que faltan para la próxima salida. Debajo, la agenda (las próximas salidas y las últimas rutas modificadas) y el catálogo: km, rutas activas, plazas ofertadas y precio medio, las rutas por dificultad y por categoría, y las salidas de los próximos seis meses. Las gráficas son componentes propios en CSS (`ui-stat-strip`, `ui-bar-list`, `ui-level-meter`), sin librerías y con su texto para el lector de pantalla.
+Las imágenes no tienen slug ni página de crear: su detalle es `/images/:id` y se añaden desde la galería de su dueño. El Dashboard (`/`) abre con cuatro cifras: las ventas del mes y las entradas vendidas (frente a los mismos días del mes pasado, porque un mes a medias no se compara con uno entero), la ocupación de las próximas salidas y la nota media. Debajo, las ventas de los seis últimos meses, cómo se llenan las próximas salidas, la próxima con su foto y su cuenta atrás, la agenda, la actividad reciente (pedidos y opiniones) y el catálogo: km, rutas activas, plazas ofertadas y precio medio, las rutas por dificultad y por categoría, y las salidas de los próximos seis meses.
+
+Las ventas salen del servicio de pagos (una petición de cifras por mes). Si no responde, sus bloques lo dicen y el resto se ve igual. La lista de asistentes de la próxima salida no se pide sola, sino con un botón: lleva nombres de clientes y el servicio de pagos registra quién la mira.
+
+Las gráficas son componentes propios, sin librerías. `ui-chart` dibuja barras o una línea en SVG: es una imagen con su resumen (`role="img"`), los datos van en una tabla para el lector de pantalla y cada valor se ve al pasar el ratón o con las flechas. `ui-kpi-card` es una cifra con su variación y su minigráfica. Las demás son de CSS (`ui-stat-strip`, `ui-bar-list`, `ui-level-meter`).
 
 **Ventas** (`/sales`, en el menú, grupo Pagos) no es una colección de la API sino del servicio de pagos, y tiene sus propias páginas:
 
@@ -523,7 +530,7 @@ La dirección visual ("D Mixta") y sus reglas están en [`DESIGN.md`](DESIGN.md)
 
 **Estado inactivo.** No depende solo del color: combina fondo gris, borde discontinuo, texto atenuado y una etiqueta con icono.
 
-**Responsive.** Por debajo de 900 px el sidebar pasa a ser un cajón que se abre desde la barra superior y las tablas se convierten en bloques. Mínimo: 375 px sin scroll horizontal.
+**Responsive.** El sidebar se puede plegar a solo los iconos, con su nombre en un globo (se recuerda en `routly.nav.rail`). Por debajo de 900 px pasa a ser un cajón que se abre desde la barra superior y las tablas se convierten en bloques. Mínimo: 375 px sin scroll horizontal.
 
 **Probado con el peor caso.** Nombres de 60 caracteres, emails sin espacios de 90, nombres de una letra, relaciones eliminadas, cifras extremas y cien filas, inyectados interceptando la API en el navegador (sin código de demo en la app): nada desborda, todo texto cortado se puede leer entero al pasar el ratón y no aparece ningún `undefined` ni `NaN`.
 
@@ -533,7 +540,7 @@ La dirección visual ("D Mixta") y sus reglas están en [`DESIGN.md`](DESIGN.md)
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-540 tests. Cubren la lógica y los formularios:
+578 tests. Cubren la lógica y los formularios:
 
 | Spec | Qué prueba |
 |---|---|
@@ -544,6 +551,9 @@ npx ng test --watch=false --browsers=ChromeHeadless
 | `<x>-form.component.spec.ts` (9) | Validaciones, lo que se envía al crear y al editar, y dónde se pinta cada error de la API |
 | `image-gallery.component.spec.ts` | Principal, orden, regla de la imagen inactiva y añadir por URL |
 | Componentes compartidos | Insignia de estado, lista de datos, acciones de fila, interruptor, plantillas de listado y papelera |
+| `chart.component.spec.ts`, `kpi-card.component.spec.ts` | La escala del eje, sin datos, un solo dato, la tabla para el lector de pantalla, el globo con el teclado y la cifra sin dato |
+| `dashboard/**/*.spec.ts` | Las cifras de cada mes y su comparación (cambio de año, meses cortos, desde cero), la ocupación, la nota, un servicio que falla sin tirar los demás y los asistentes solo a petición |
+| `admin-layout.component.spec.ts` | El menú plegado: conserva los nombres, se recuerda y no afecta al cajón del móvil |
 | `navigation.spec.ts`, `utils.spec.ts` | Menú, formato, fechas, textos y validadores |
 | `auth/*.spec.ts`, `app.routes.spec.ts` | Sesión (el token nunca llega a `localStorage`), refresh al recibir `TOKEN_EXPIRED` o un 401 sin cookie de acceso (uno solo para varias peticiones, sin red, rechazado), interceptor (`withCredentials` a la API y a auth, sesión caducada, respuestas no válidas), guards, `returnUrl` y qué ve cada rol en cada URL |
 | `users.store.spec.ts`, `user-form.component.spec.ts` | Tu propia cuenta no se desactiva, ni se elimina, ni cambia de rol |
@@ -556,7 +566,7 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - El detalle no lista lo que cuelga de un registro (las salidas de una experiencia, las rutas de una categoría): la API no filtra por relación. Está propuesto en `NOTES.md`.
 - El listado global de imágenes muestra el tipo de dueño y enlaza a él, pero no su nombre: la API solo devuelve `ownerType` y `ownerId`.
 - Los contadores del menú y el Dashboard piden cada listado completo: la API no tiene un endpoint de totales.
-- El Dashboard no muestra tendencias, ocupación ni comparativas con meses anteriores: la API no guarda histórico. Las cifras del dinero están en Ventas.
+- El Dashboard pide las últimas 100 opiniones (el máximo de la API). Si en esos meses hay más, la nota de los meses incompletos no se enseña.
 - No hay borrado definitivo: la API no tiene borrado físico.
 
 <p align="right"><a href="#top">Volver arriba</a></p>

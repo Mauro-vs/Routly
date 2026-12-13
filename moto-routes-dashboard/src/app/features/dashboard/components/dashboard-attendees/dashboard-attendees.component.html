@@ -1,0 +1,43 @@
+<section class="card" aria-labelledby="attendees">
+  <h2 id="attendees">Asistentes</h2>
+  <app-seat-meter [booked]="sold()" [capacity]="departure().capacity" />
+
+  <div aria-live="polite" class="who">
+    @if (sold() === 0) {
+      <p class="quiet">Todavía no ha comprado nadie.</p>
+    } @else {
+      @switch (attendees()?.status) {
+        @case ('ready') {
+          <ul>
+            @for (attendee of visible(); track attendee.ticketId) {
+              <li>
+                <ui-monogram [name]="attendee.fullName ?? ''" />
+                <span>{{ attendee.fullName ?? 'Sin titular' }}</span>
+                <small>{{ states[attendee.state].label }}</small>
+              </li>
+            } @empty {
+              <li class="quiet">Esta salida no tiene entradas en el servicio de pagos.</li>
+            }
+          </ul>
+          @if (more(); as more) {
+            <p class="quiet">Y {{ more }} más.</p>
+          }
+        }
+        @case ('loading') {
+          <ui-skeleton height="120px" />
+          <span class="sr-only">Cargando los asistentes</span>
+        }
+        @case ('error') {
+          <p class="quiet">No se ha podido cargar la lista: el servicio de pagos no responde.</p>
+          <button type="button" class="btn btn--secondary" (click)="request.emit()">Reintentar</button>
+        }
+        @default {
+          <p class="quiet">Los nombres son datos de clientes: al abrir la lista queda registrado quién la mira.</p>
+          <button type="button" class="btn btn--secondary" (click)="request.emit()">Ver quién viene</button>
+        }
+      }
+    }
+  </div>
+
+  <a class="link" [routerLink]="['/departures', departure().slug]">Ver la salida</a>
+</section>

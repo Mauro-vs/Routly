@@ -1,95 +1,83 @@
 .auth {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
   min-height: 100dvh;
 }
 
-/* ---------- la marca ---------- */
+/* ---------- la foto y la marca ---------- */
 .brand {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-5);
-  min-height: 100%;
+  justify-content: flex-end;
+  gap: var(--space-4);
   padding: var(--space-6);
   overflow: hidden;
+  background: var(--texture-topo), var(--color-band);
+  color: #fff;
 }
 
-.brand__top {
-  position: relative;
+.brand__photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--scrim-bottom);
 }
 
 .brand__logo {
-  --brand-height: clamp(72px, 9vw, 118px);
+  --brand-height: clamp(72px, 9vw, 124px);
 }
 
 .brand__line {
-  position: relative;
-  max-width: 11em;
-  font-size: clamp(1.75rem, 3vw, 2.625rem);
+  max-width: 13em;
+  font-size: var(--text-3xl);
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.08;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   transform: skewX(var(--slant-text));
   transform-origin: left bottom;
   text-wrap: balance;
 }
 
-.road {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.road__asphalt {
-  stroke: var(--color-accent);
-}
-
-.road__edge {
-  stroke: var(--color-band);
-}
-
-.road__fill {
-  stroke: var(--color-sidebar-raised);
-}
-
-.road__line {
-  stroke: var(--color-accent);
-}
-
-/* la carretera se dibuja una vez, de abajo arriba */
-.road__draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: road-draw 1100ms var(--motion-ease) both;
-}
-
-@keyframes road-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
+.brand__credit {
+  justify-self: start;
+  color: rgb(255 255 255 / 0.86);
+  font-size: var(--text-xs);
 }
 
 /* ---------- el formulario ---------- */
 .form {
-  position: relative;
   display: grid;
   place-items: center;
-  padding: var(--space-6) var(--space-5);
-}
-
-.form__theme {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  padding: var(--space-7) var(--space-5);
 }
 
 .form__inner {
   display: grid;
   gap: var(--space-4);
-  width: min(100%, 380px);
+  width: min(100%, 440px);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-3), inset 0 0 0 1px var(--color-border);
+}
+
+.theme {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
 }
 
 @media (max-width: 900px) {
@@ -98,37 +86,35 @@
     align-content: start;
   }
 
-  /* en móvil la marca se queda en una banda, con el logo y su carretera */
   .brand {
-    min-height: 164px;
-    padding: var(--space-5) var(--space-4);
+    min-height: 220px;
+    gap: var(--space-2);
+    padding: var(--space-4);
   }
 
   .brand__logo {
-    --brand-height: 56px;
+    --brand-height: 52px;
   }
 
   .brand__line {
-    display: none;
-  }
-
-  /* a la derecha del logo: por detrás lo cruzaría */
-  .road {
-    left: 62%;
-    width: 60%;
+    font-size: var(--text-lg);
   }
 
   .form {
     place-items: start center;
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+
+  .form__inner {
     padding: var(--space-5) var(--space-4);
   }
 
-  .form__theme {
-    --color-text-muted: var(--color-on-band);
-    --color-text: var(--color-on-band);
-    --color-surface-2: rgb(255 255 255 / 0.12);
-    top: -156px;
-    right: var(--space-2);
-    z-index: 1;
+  /* encima de la foto: con su fondo, para que se vea sobre cualquier cielo */
+  .theme {
+    --color-text-muted: #fff;
+    --color-text: #fff;
+    --color-surface-2: rgb(7 16 11 / 0.75);
+    border-radius: var(--radius-md);
+    background: rgb(7 16 11 / 0.6);
   }
 }

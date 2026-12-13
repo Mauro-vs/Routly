@@ -6,6 +6,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -20,6 +21,17 @@ import { TopbarComponent } from './topbar/topbar.component';
 // El mismo corte que usan las hojas de estilo del layout.
 const COMPACT_QUERY = '(max-width: 900px)';
 
+const RAIL_KEY = 'routly.nav.rail';
+
+/** Si el menú se quedó plegado en la última visita. Sin almacenamiento, no. */
+function readRail(): boolean {
+  try {
+    return localStorage.getItem(RAIL_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 /** La URL sin parámetros ni fragmento: `/routes?estado=active` es `/routes`. */
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0] ?? url;
@@ -27,7 +39,8 @@ function pathOf(url: string): string {
 
 /**
  * Armazón del panel: sidebar, barra superior y la zona donde se pinta cada página.
- * En pantallas estrechas el sidebar se colapsa en un cajón que se abre con un botón.
+ * En pantallas estrechas el sidebar se colapsa en un cajón que se abre con un botón; en las demás se
+ * puede plegar a solo los iconos, y se recuerda.
  */
 @Component({
   selector: 'app-admin-layout',
@@ -53,6 +66,10 @@ export class AdminLayoutComponent {
   protected readonly drawerOpen = signal(false);
   /** El cajón solo se anima al abrirlo o cerrarlo, no al cambiar el ancho de la ventana. */
   protected readonly drawerMotion = signal(false);
+
+  private readonly folded = signal(readRail());
+  /** El menú plegado. El cajón del móvil siempre va entero. */
+  protected readonly rail = computed(() => this.folded() && !this.compact());
 
   private firstNavigation = true;
   /** Ruta de la página actual, sin los parámetros. */
@@ -89,6 +106,15 @@ export class AdminLayoutComponent {
     if (!this.drawerOpen()) return;
     this.drawerOpen.set(false);
     afterNextRender(() => this.topbar().focusMenuButton(), { injector: this.injector });
+  }
+
+  protected toggleRail(): void {
+    this.folded.update((folded) => !folded);
+    try {
+      localStorage.setItem(RAIL_KEY, String(this.folded()));
+    } catch {
+      // Sin almacenamiento (modo privado...), solo se pierde el recuerdo.
+    }
   }
 
   protected skipToContent(event: Event): void {

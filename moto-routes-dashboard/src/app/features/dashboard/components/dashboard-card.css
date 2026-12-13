@@ -1,0 +1,42 @@
+/* La tarjeta de las gráficas del Dashboard: título, enlace y una línea que dice qué se mide. */
+:host {
+  display: grid;
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--space-3);
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+header a {
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+header p,
+.note {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.btn {
+  justify-self: start;
+}

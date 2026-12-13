@@ -10,6 +10,7 @@ const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
   minute: '2-digit',
 });
 const moneyFormat = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
+const eurosFormat = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto', style: 'short' });
 
 const MINUTE = 60;
@@ -34,6 +35,11 @@ export function formatDateTime(iso: string): string {
 /** Precio en euros, por ejemplo "1.250,00 €". */
 export function formatMoney(value: number): string {
   return moneyFormat.format(value);
+}
+
+/** Euros sin céntimos, para cifras grandes y gráficas: "1250 €". */
+export function formatEuros(value: number): string {
+  return eurosFormat.format(value);
 }
 
 /** Tiempo transcurrido, por ejemplo "hace 2 h" o "ayer". Pasado un mes, la fecha. */

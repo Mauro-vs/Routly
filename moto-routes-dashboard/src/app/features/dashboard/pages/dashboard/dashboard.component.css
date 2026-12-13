@@ -1,19 +1,42 @@
 /* La página solo coloca: cada bloque lleva sus estilos (components/). */
-.skeleton-hero {
-  margin-bottom: var(--space-5);
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-/* ---------- la hoja: dos columnas, sin tarjetas ---------- */
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+/* la hoja: dos columnas, sin tarjetas */
+.cols--sheet {
   align-items: start;
-  gap: var(--space-6);
+  gap: 0 var(--space-6);
+  margin-top: 0;
+}
+
+.alone {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1180px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1080px) {
   .cols {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

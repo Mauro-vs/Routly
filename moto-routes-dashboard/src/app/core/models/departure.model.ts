@@ -13,6 +13,8 @@ export interface Departure extends BaseEntity {
   startAt: string;
   endAt: string;
   capacity: number;
+  /** Plazas de pedidos pagados (las calcula la API con las reservas). */
+  seatsBooked?: number;
   /** Euros por persona. */
   price: number;
   state: DepartureState;

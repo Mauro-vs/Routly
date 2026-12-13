@@ -1,3 +1,10 @@
+/* al pie de la página y a lo ancho: una sección al lado de otra */
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0 var(--space-6);
+}
+
 /* ---------- salidas por mes ---------- */
 .months {
   display: grid;

@@ -6,6 +6,7 @@
     [id]="id"
     [class.is-open]="open()"
     [class.is-below]="below()"
+    [class.is-side]="side() === 'right'"
     [style.left.px]="x()"
     [style.top.px]="y()"
     >{{ text }}</span

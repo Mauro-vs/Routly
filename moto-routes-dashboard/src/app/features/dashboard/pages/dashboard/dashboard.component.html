@@ -12,7 +12,11 @@
 } @else if (showSkeleton()) {
   <!-- misma forma que el contenido final -->
   <div aria-busy="true" aria-label="Cargando el Dashboard">
-    <ui-skeleton class="skeleton-hero" height="104px" />
+    <div class="kpis">
+      @for (item of kpis(); track $index) {
+        <ui-kpi-card [kpi]="null" />
+      }
+    </div>
     <div class="cols">
       <ui-skeleton height="320px" />
       <ui-skeleton height="320px" />
@@ -29,20 +33,52 @@
     </ui-empty-state>
   </div>
 } @else {
-  <app-dashboard-hero [departure]="nextDeparture()" [loadedAt]="store.loadedAt()" />
+  <section class="kpis" aria-label="Cifras del mes">
+    @for (kpi of kpis(); track $index) {
+      <ui-kpi-card [kpi]="kpi" />
+    }
+  </section>
 
   <div class="cols">
+    <app-dashboard-sales [sales]="insights.sales()" (retry)="reload()" />
+    <app-dashboard-occupancy [departures]="store.nextDepartures()" />
+  </div>
+
+  <div class="cols">
+    <app-dashboard-hero
+      [class.alone]="!nextDeparture()"
+      [departure]="nextDeparture()"
+      [loadedAt]="store.loadedAt()"
+      [cover]="nextCover()"
+    />
+    @if (nextDeparture(); as departure) {
+      <app-dashboard-attendees
+        [departure]="departure"
+        [attendees]="insights.attendees()"
+        (request)="insights.loadAttendees(departure._id)"
+      />
+    }
+  </div>
+
+  <div class="cols cols--sheet">
     <app-dashboard-agenda
       [departures]="store.nextDepartures()"
       [routes]="store.recent()"
       [loadedAt]="store.loadedAt()"
+      [covers]="insights.covers()"
     />
-    <app-dashboard-catalog
-      [stats]="stats()"
-      [byDifficulty]="store.byDifficulty()"
-      [byCategory]="store.byCategory()"
-      [otherCategories]="store.otherCategories()"
-      [months]="months()"
+    <app-dashboard-activity
+      [orders]="insights.orders()"
+      [reviews]="insights.reviews()"
+      [loadedAt]="store.loadedAt()"
     />
   </div>
+
+  <app-dashboard-catalog
+    [stats]="stats()"
+    [byDifficulty]="store.byDifficulty()"
+    [byCategory]="store.byCategory()"
+    [otherCategories]="store.otherCategories()"
+    [months]="months()"
+  />
 }

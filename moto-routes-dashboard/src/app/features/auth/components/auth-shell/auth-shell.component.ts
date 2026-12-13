@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
+import { LOGIN_PHOTO } from '../../../../core/photos/login-photo';
 import { BrandMarkComponent } from '../../../../shared/components/brand-mark/brand-mark.component';
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
+import { srcsetFor } from '../../../../shared/utils/photo-src';
 
 /**
- * Marco del inicio de sesión y del registro: a un lado la marca, con la carretera del logo
- * dibujándose al entrar, y al otro el formulario, que se proyecta dentro. Es el único sitio
- * del panel donde la expresión va por delante, y solo se ve una vez por sesión.
+ * Marco del inicio de sesión y del registro: a un lado, la foto con el logo grande y la frase; al
+ * otro, el formulario en su tarjeta (<ng-content>). En el móvil, la foto es una banda arriba.
  */
 @Component({
   selector: 'app-auth-shell',
@@ -16,7 +17,6 @@ import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle
   styleUrl: './auth-shell.component.css',
 })
 export class AuthShellComponent {
-  /** De la esquina inferior a la superior: una curva enlazada, como un tramo de puerto. */
-  protected readonly roadPath =
-    'M 780 1010 C 590 930 330 860 370 680 C 410 510 690 540 650 350 C 625 220 430 190 400 -60';
+  protected readonly photo = LOGIN_PHOTO;
+  protected readonly srcset = srcsetFor(LOGIN_PHOTO.url, [640, 1024, 1600, 2400]);
 }

@@ -1,66 +1,75 @@
-.hero {
-  --glyph-size: 52px;
+:host {
   display: grid;
-  grid-template-columns: auto 52px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-5);
-  padding: var(--space-2) 0 var(--space-4);
-  border-bottom: 2px solid var(--color-text);
+  min-width: 0;
+}
+
+.hero {
+  min-height: 320px;
+  background: var(--texture-topo), var(--color-band);
+}
+
+/* más velo que las demás tarjetas: el número llega hasta media foto y también tiene que leerse */
+.hero::after {
+  background: linear-gradient(to bottom, rgb(7 16 11 / 0.05), rgb(7 16 11 / 0.55) 45%, rgb(7 16 11 / 0.88));
+}
+
+.hero__body {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-5);
 }
 
 .hero__count {
   display: flex;
   align-items: flex-end;
   gap: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .hero__number {
-  font-size: 5.5rem;
+  font-size: var(--text-display);
   line-height: 0.9;
   letter-spacing: -0.04em;
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .hero__count span:last-child {
   max-width: 8.5em;
   padding-bottom: 4px;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1.25;
-  color: var(--color-text-muted);
 }
 
-.hero__text {
-  min-width: 0;
-}
-
-.hero h2 {
+h2 {
   font-size: var(--text-xl);
-  font-weight: 750;
+  font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
-.hero h2 a {
-  font-weight: inherit;
+h2 a {
+  color: inherit;
+  text-decoration: none;
 }
 
-.hero p:not(.hero__count) {
-  margin-top: 2px;
-  color: var(--color-text-muted);
+h2 a:hover {
+  text-decoration: underline;
+}
+
+/* toda la tarjeta lleva a la salida */
+h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 @media (max-width: 560px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+    min-height: 260px;
   }
 
-  .hero ui-route-glyph {
-    display: none;
-  }
-
-  .hero__number {
-    font-size: 4.5rem;
+  .hero__body {
+    padding: var(--space-4);
   }
 }

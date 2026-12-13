@@ -1,0 +1,27 @@
+<section class="card" aria-labelledby="sales">
+  <header>
+    <h2 id="sales">Ventas por mes</h2>
+    <a routerLink="/sales">Ver las ventas</a>
+    <p>Cobrado menos reembolsado. El mes actual, hasta hoy.</p>
+  </header>
+  @switch (sales().status) {
+    @case ('ready') {
+      <ui-chart
+        label="Ventas por mes"
+        columnLabel="Mes"
+        valueLabel="Ventas"
+        emptyText="Sin ventas en los últimos seis meses."
+        [height]="270"
+        [data]="points()"
+        [format]="euros"
+      />
+    }
+    @case ('error') {
+      <p class="note">El servicio de pagos no responde: no se pueden calcular las ventas.</p>
+      <button type="button" class="btn btn--secondary" (click)="retry.emit()">Reintentar</button>
+    }
+    @default {
+      <ui-skeleton height="270px" />
+    }
+  }
+</section>

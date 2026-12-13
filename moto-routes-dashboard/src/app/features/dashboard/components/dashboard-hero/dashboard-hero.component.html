@@ -1,20 +1,20 @@
-<section class="hero" aria-labelledby="next-departure">
-  @if (departure(); as departure) {
-    <p class="hero__count">
-      <span class="hero__number slanted">{{ days() }}</span>
-      <span>{{ days() === 1 ? 'día' : 'días' }} para la próxima salida</span>
-    </p>
-    <ui-route-glyph />
-    <div class="hero__text">
+<section class="hero card--media" aria-labelledby="next-departure">
+  @if (photo(); as photo) {
+    <img class="card__photo" alt="" [src]="photo.src" [attr.srcset]="photo.srcset" sizes="(min-width: 1080px) 700px, 100vw" />
+  }
+  <div class="hero__body">
+    @if (departure(); as departure) {
+      <p class="hero__count">
+        <span class="hero__number slanted">{{ days() }}</span>
+        <span>{{ days() === 1 ? 'día' : 'días' }} para la próxima salida</span>
+      </p>
       <h2 id="next-departure">
-        <a class="link" [routerLink]="['/departures', departure.slug]">
-          {{ departure.experience?.title ?? 'Salida' }}
-        </a>
+        <a [routerLink]="['/departures', departure.slug]">{{ departure.experience?.title ?? 'Salida' }}</a>
       </h2>
       <p>{{ date(departure.startAt) }} · {{ seats(departure.capacity) }} · {{ money(departure.price) }}</p>
-    </div>
-  } @else {
-    <h2 id="next-departure">No hay salidas programadas</h2>
-    <p class="quiet">Cuando programes una, aquí verás cuánto falta.</p>
-  }
+    } @else {
+      <h2 id="next-departure">No hay salidas programadas</h2>
+      <p>Cuando programes una, aquí verás cuánto falta.</p>
+    }
+  </div>
 </section>

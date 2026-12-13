@@ -1,6 +1,7 @@
 // npm run photos:credits: copia los créditos de las fotos del seed (moto-routes-api/src/data/photos.js)
 // a la web, como datos estáticos (moto-routes-web/src/app/core/photos/photo-credits.ts). Con ellos la
 // web pinta la página /creditos y busca el crédito de una foto por su URL, sin pedírselo a la API.
+// Al panel solo le da la foto del inicio de sesión (moto-routes-dashboard/src/app/core/photos/login-photo.ts).
 // Vuelve a ejecutarlo cada vez que cambie photos.js.
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -9,6 +10,8 @@ import { ROOT } from "./lib.mjs";
 
 const source = path.join(ROOT, "moto-routes-api/src/data/photos.js");
 const target = path.join(ROOT, "moto-routes-web/src/app/core/photos/photo-credits.ts");
+
+const panelTarget = path.join(ROOT, "moto-routes-dashboard/src/app/core/photos/login-photo.ts");
 
 const { PHOTOS, HOME_HERO, photoUrl } = await import(pathToFileURL(source).href);
 
@@ -38,3 +41,14 @@ export const PHOTO_CREDITS: readonly PhotoCredit[] = ${JSON.stringify(credits, n
 
 await writeFile(target, content);
 console.log(`${credits.length} créditos en ${path.relative(ROOT, target)}`);
+
+const login = credits.find((credit) => credit.id === HOME_HERO);
+const SOURCES = { unsplash: "Unsplash", wikimedia: "Wikimedia Commons" };
+await writeFile(
+  panelTarget,
+  `// Generado por \`npm run photos:credits\` desde moto-routes-api/src/data/photos.js: no lo edites a mano.
+/** La foto del inicio de sesión y su crédito. */
+export const LOGIN_PHOTO = ${JSON.stringify({ url: login.url, place: login.place, credit: `Foto: ${login.author} · ${SOURCES[login.source]}`, page: login.page }, null, 2)};
+`
+);
+console.log(`La foto del login en ${path.relative(ROOT, panelTarget)}`);

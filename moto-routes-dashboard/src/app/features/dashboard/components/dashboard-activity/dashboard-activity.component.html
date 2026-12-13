@@ -1,0 +1,67 @@
+<section aria-labelledby="latest-orders">
+  <header class="sheet-head">
+    <h2 id="latest-orders">Últimos pedidos</h2>
+    <a routerLink="/sales">Ver todos</a>
+  </header>
+  @switch (orders().status) {
+    @case ('ready') {
+      <ul class="feed">
+        @for (sale of orders().data; track sale._id) {
+          <li>
+            <ui-monogram [name]="sale.buyer.name" />
+            <div class="feed__text">
+              <a class="link" [routerLink]="['/sales', sale._id]">{{ sale.buyer.name }}</a>
+              <small>{{ what(sale) }}</small>
+            </div>
+            <div class="feed__side">
+              <b>{{ money(sale.totalCents) }}</b>
+              <small>{{ states[sale.state].label }} · {{ ago(sale.createdAt) }}</small>
+            </div>
+          </li>
+        } @empty {
+          <li class="quiet">Todavía no hay pedidos.</li>
+        }
+      </ul>
+    }
+    @case ('error') {
+      <p class="quiet">El servicio de pagos no responde.</p>
+    }
+    @default {
+      <ui-skeleton height="180px" />
+    }
+  }
+</section>
+
+<section aria-labelledby="latest-reviews">
+  <header class="sheet-head">
+    <h2 id="latest-reviews">Últimas opiniones</h2>
+    <a routerLink="/reviews">Ver todas</a>
+  </header>
+  @switch (reviews().status) {
+    @case ('ready') {
+      <ul class="feed">
+        @for (review of latest(); track review._id) {
+          <li [class.is-off]="!review.isActive">
+            <ui-monogram [name]="review.user?.name ?? ''" />
+            <div class="feed__text">
+              <a class="link" [routerLink]="['/reviews', review._id]">{{ review.user?.name ?? 'Cuenta eliminada' }}</a>
+              <small>{{ review.target ? 'Sobre ' + review.target.name : 'Opinión' }}{{ review.isActive ? '' : ' · Oculta' }}</small>
+            </div>
+            <div class="feed__side">
+              <ui-rating-stars [value]="review.rating" />
+              <small>{{ ago(review.createdAt) }}</small>
+            </div>
+          </li>
+        } @empty {
+          <li class="quiet">Todavía no hay opiniones.</li>
+        }
+      </ul>
+    }
+    @case ('error') {
+      <p class="quiet">No se han podido cargar las opiniones.</p>
+    }
+    @default {
+      <ui-skeleton height="180px" />
+    }
+  }
+</section>

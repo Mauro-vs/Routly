@@ -46,6 +46,9 @@ export class TipComponent {
   /** Sin texto no se muestra nada y el control queda como estaba. */
   readonly text = input<string | null>(null);
 
+  /** A la derecha del control: para el menú plegado, donde arriba taparía otro icono. */
+  readonly side = input<'top' | 'right'>('top');
+
   readonly id = `tip-${nextId++}`;
   /** Para el `aria-describedby` del control: null si no hay texto. */
   readonly describedBy = computed(() => (this.text() ? this.id : null));
@@ -60,6 +63,12 @@ export class TipComponent {
     if (!this.text()) return;
 
     const rect = this.host.nativeElement.getBoundingClientRect();
+    if (this.side() === 'right') {
+      this.x.set(rect.right);
+      this.y.set(rect.top + rect.height / 2);
+      this.open.set(true);
+      return;
+    }
     const center = rect.left + rect.width / 2;
     const maxX = window.innerWidth - TIP_HALF_WIDTH;
     // Arriba del control, salvo que no quepa: entonces debajo.

@@ -1,14 +1,16 @@
 <a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
 
-<div class="app">
+<div class="app" [class.is-rail]="rail()">
   <app-sidebar
     id="menu-principal"
     class="app__side"
     [class.is-open]="drawerOpen()"
     [class.has-motion]="drawerMotion()"
     [drawer]="compact()"
+    [rail]="rail()"
     [inert]="compact() && !drawerOpen()"
     (closeRequest)="closeDrawer()"
+    (railToggle)="toggleRail()"
   />
 
   @if (compact() && drawerOpen()) {

@@ -24,6 +24,7 @@ import { CollectionCountsService } from '../../../core/services/collection-count
 import { NavBadgeService } from '../../../core/services/nav-badge.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { BrandMarkComponent } from '../../../shared/components/brand-mark/brand-mark.component';
+import { TipComponent } from '../../../shared/components/tip/tip.component';
 import { COLLECTION_IDS, NAV_GROUPS, NAV_HOME, findSection } from '../navigation';
 
 const COLLAPSED_KEY = 'routly.nav.collapsed';
@@ -55,19 +56,23 @@ const STATUS_LABELS: Record<ApiStatus, string> = {
 /**
  * Sidebar: marca, navegación por grupos de colecciones (plegables, cada colección con
  * su contador), una marca lima que se desliza a la sección activa y el estado de la
- * conexión con la API.
+ * conexión con la API. Plegado (`rail`) se queda en los iconos, con su nombre en un globo.
  */
 @Component({
   selector: 'app-sidebar',
-  imports: [NgTemplateOutlet, RouterLink, IconComponent, BrandMarkComponent],
+  imports: [NgTemplateOutlet, RouterLink, IconComponent, BrandMarkComponent, TipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sidebar.component.html',
-  styleUrl: './sidebar.component.css',
+  styleUrls: ['./sidebar.component.css', './sidebar-status.css', './sidebar-rail.css'],
+  host: { '[class.is-rail]': 'rail()' },
 })
 export class SidebarComponent {
   /** En pantallas estrechas el sidebar es un cajón y muestra el botón de cerrar. */
   readonly drawer = input(false);
   readonly closeRequest = output<void>();
+  /** Plegado: solo los iconos. Los grupos se ven enteros, porque su botón no está. */
+  readonly rail = input(false);
+  readonly railToggle = output<void>();
 
   private readonly apiStatus = inject(ApiStatusService);
   private readonly router = inject(Router);
@@ -124,6 +129,7 @@ export class SidebarComponent {
     afterRenderEffect(() => {
       this.activeId();
       this.collapsed();
+      this.rail();
       this.placeIndicator();
     });
 
@@ -138,7 +144,7 @@ export class SidebarComponent {
   }
 
   protected isCollapsed(label: string): boolean {
-    return this.collapsed().has(label);
+    return !this.rail() && this.collapsed().has(label);
   }
 
   protected hasActive(group: (typeof NAV_GROUPS)[number]): boolean {

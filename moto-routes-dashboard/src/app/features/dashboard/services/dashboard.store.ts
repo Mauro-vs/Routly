@@ -97,6 +97,8 @@ export class DashboardStore {
   );
 
   // ---------- Salidas ----------
+  /** Todas, para la ocupación de los meses anteriores. */
+  readonly departures = this._departures.asReadonly();
   /** Salidas programadas que todavía no han empezado, de la más próxima a la más lejana. */
   readonly upcoming = computed(() => {
     const now = this._loadedAt().getTime();

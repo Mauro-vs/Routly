@@ -41,3 +41,11 @@
 .tip.is-below.is-open {
   transform: translate(-50%, 8px);
 }
+
+.tip.is-side {
+  transform: translate(4px, -50%);
+}
+
+.tip.is-side.is-open {
+  transform: translate(10px, -50%);
+}

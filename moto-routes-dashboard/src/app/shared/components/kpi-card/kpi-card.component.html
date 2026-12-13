@@ -1,0 +1,22 @@
+@if (kpi(); as kpi) {
+  <div class="card kpi">
+    <p class="kpi__label">{{ kpi.label }}</p>
+    <p class="kpi__value">
+      {{ kpi.value ?? '–' }}@if (kpi.unit && kpi.value !== null) {<span class="kpi__unit"><span class="sr-only"> </span>{{ kpi.unit }}</span>}
+    </p>
+    <p class="kpi__delta" [class.kpi__delta--up]="kpi.tone === 'up'" [class.kpi__delta--down]="kpi.tone === 'down'">{{ kpi.note }}</p>
+    @if (kpi.trend.length > 1) {
+      <ui-chart
+        kind="line"
+        compact
+        columnLabel="Mes"
+        [height]="40"
+        [data]="kpi.trend"
+        [label]="kpi.label + ', mes a mes'"
+        [format]="kpi.format ?? number"
+      />
+    }
+  </div>
+} @else {
+  <ui-skeleton height="158px" />
+}

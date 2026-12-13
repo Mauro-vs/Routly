@@ -67,51 +67,70 @@
       </li>
     } @else {
       <li>
-        <a
-          class="nav__item"
-          [class.is-active]="item.id === activeId()"
-          [attr.aria-current]="item.id === activeId() ? 'page' : null"
-          [routerLink]="item.path"
-        >
-          <ui-icon [name]="item.icon" />
-          {{ item.label }}
-          @if (badges.count(item.id); as count) {
-            <span class="nav__count num">
-              {{ count }}<span class="sr-only">{{ count === 1 ? ' registro' : ' registros' }}</span>
-            </span>
-          }
-        </a>
+        <ui-tip side="right" [text]="rail() ? item.label : null">
+          <a
+            class="nav__item"
+            [class.is-active]="item.id === activeId()"
+            [attr.aria-current]="item.id === activeId() ? 'page' : null"
+            [routerLink]="item.path"
+          >
+            <ui-icon [name]="item.icon" />
+            <span class="nav__text">{{ item.label }}</span>
+            @if (badges.count(item.id); as count) {
+              <span class="nav__count num">
+                {{ count }}<span class="sr-only">{{ count === 1 ? ' registro' : ' registros' }}</span>
+              </span>
+            }
+          </a>
+        </ui-tip>
       </li>
     }
   </ng-template>
 </nav>
 
-<a class="nav__item docs" [href]="docsUrl" target="_blank" rel="noopener">
-  <ui-icon name="book-open" />
-  Documentación API
-  <span class="sr-only">(se abre en una pestaña nueva)</span>
-  <ui-icon class="docs__out" name="arrow-up-right" />
-</a>
+<ui-tip class="docs" side="right" [text]="rail() ? 'Documentación API' : null">
+  <a class="nav__item" [href]="docsUrl" target="_blank" rel="noopener">
+    <ui-icon name="book-open" />
+    <span class="nav__text">Documentación API</span>
+    <span class="sr-only">(se abre en una pestaña nueva)</span>
+    <ui-icon class="docs__out" name="arrow-up-right" />
+  </a>
+</ui-tip>
 
-<div class="status" role="status">
-  <span
-    class="status__dot"
-    aria-hidden="true"
-    [class.status__dot--offline]="status() === 'offline'"
-    [class.status__dot--checking]="status() === 'checking'"
-  ></span>
-  <div class="status__text">
-    {{ statusLabel() }}
-    <span>{{ host }}</span>
+<div class="foot">
+  <div class="status" role="status">
+    <span
+      class="status__dot"
+      aria-hidden="true"
+      [class.status__dot--offline]="status() === 'offline'"
+      [class.status__dot--checking]="status() === 'checking'"
+    ></span>
+    <div class="status__text">
+      {{ statusLabel() }}
+      <span>{{ host }}</span>
+    </div>
+    @if (status() === 'offline') {
+      <button
+        type="button"
+        class="side__btn"
+        aria-label="Volver a comprobar la conexión"
+        (click)="retry()"
+      >
+        <ui-icon name="arrows-clockwise" />
+      </button>
+    }
   </div>
-  @if (status() === 'offline') {
-    <button
-      type="button"
-      class="side__btn"
-      aria-label="Volver a comprobar la conexión"
-      (click)="retry()"
-    >
-      <ui-icon name="arrows-clockwise" />
-    </button>
+  @if (!drawer()) {
+    <ui-tip side="right" [text]="rail() ? 'Desplegar el menú' : null">
+      <button
+        type="button"
+        class="side__btn side__fold"
+        [attr.aria-label]="rail() ? 'Desplegar el menú' : 'Plegar el menú'"
+        [attr.aria-expanded]="!rail()"
+        (click)="railToggle.emit()"
+      >
+        <ui-icon [name]="rail() ? 'caret-right' : 'caret-left'" />
+      </button>
+    </ui-tip>
   }
 </div>

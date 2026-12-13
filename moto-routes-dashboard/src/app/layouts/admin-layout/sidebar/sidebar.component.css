@@ -83,15 +83,17 @@
   gap: 8px;
   width: 100%;
   min-height: 30px;
-  margin: 12px 0 2px;
+  margin: 8px 0 2px;
   padding: 0 10px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-on-sidebar-muted);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: color var(--motion-fast) ease;
 }
@@ -187,6 +189,10 @@
   font-size: 19px;
 }
 
+ui-tip {
+  display: grid;
+}
+
 a.nav__item:hover {
   background: rgb(255 255 255 / 0.06);
   color: var(--color-on-sidebar);
@@ -212,69 +218,34 @@ a.nav__item.is-active:hover {
 /* solo destaca en lima el contador de la sección abierta */
 .nav__count {
   margin-left: auto;
-  min-width: 22px;
-  padding: 0 6px;
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.08);
   color: var(--color-on-sidebar-muted);
   font-size: 12px;
   font-weight: 600;
   line-height: 20px;
-  text-align: right;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .nav__item.is-active .nav__count {
+  background: rgb(22 38 10 / 0.14);
   color: var(--color-on-accent);
 }
 
 .docs {
   margin-top: var(--space-3);
+}
+
+.docs .nav__item {
   font-size: var(--text-sm);
 }
 
 .nav__item .docs__out {
   margin-left: auto;
   font-size: 14px;
-}
-
-/* ---------- estado de la API ---------- */
-.status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 4px 10px;
-  color: var(--color-on-sidebar);
-  font-size: var(--text-xs);
-}
-
-.status__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-accent);
-}
-
-/* el sidebar es siempre oscuro: este rojo claro cumple contraste sobre él */
-.status__dot--offline {
-  background: var(--color-sidebar-danger);
-}
-
-.status__dot--checking {
-  background: var(--color-on-sidebar-muted);
-}
-
-.status__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.status__text span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--color-on-sidebar-muted);
 }
 
 @media (pointer: coarse) {

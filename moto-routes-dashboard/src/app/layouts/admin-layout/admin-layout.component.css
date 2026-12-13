@@ -26,6 +26,11 @@
   min-height: 100dvh;
 }
 
+/* el menú plegado: de aquí sale también el margen del contenido (--gutter) */
+.app.is-rail {
+  --layout-sidebar: 64px;
+}
+
 .app__side {
   position: sticky;
   top: 0;

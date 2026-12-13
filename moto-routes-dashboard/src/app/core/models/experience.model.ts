@@ -1,6 +1,7 @@
 import { BikeSummary } from './bike.model';
 import { BaseEntity } from './entity.model';
 import { HostSummary } from './host.model';
+import { ImageSummary } from './image.model';
 import { Rating } from './review.model';
 
 /** Salida guiada que un anfitrión organiza sobre una ruta. */
@@ -23,6 +24,8 @@ export interface Experience extends BaseEntity {
   guideBike?: BikeSummary | null;
   /** La nota de sus opiniones (la calcula la API) */
   rating?: Rating;
+  /** Su foto principal */
+  coverImage?: ImageSummary | null;
 }
 
 /** Lo que trae una experiencia de su ruta (`populate`). */

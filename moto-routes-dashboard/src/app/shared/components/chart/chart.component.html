@@ -1,0 +1,70 @@
+@if (data().length === 0) {
+  <p class="empty">{{ emptyText() }}</p>
+} @else {
+  <div class="plot" (pointerleave)="hide()">
+    <svg
+      role="img"
+      focusable="false"
+      [attr.aria-label]="summary()"
+      [attr.tabindex]="compact() ? null : 0"
+      [attr.viewBox]="'0 0 ' + box().width + ' ' + box().height"
+      [attr.height]="box().height"
+      (focus)="onFocus()"
+      (blur)="hide()"
+      (keydown)="onKey($event)"
+    >
+      @for (tick of ticks(); track tick.value) {
+        <line class="grid" [attr.x1]="box().left" [attr.x2]="box().right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+        <text class="tick num" text-anchor="end" dominant-baseline="middle" [attr.x]="box().left - 8" [attr.y]="tick.y">{{ tick.text }}</text>
+      }
+
+      @if (kind() === 'line') {
+        <path class="line" [attr.d]="line()" />
+        @if (last(); as end) {
+          <circle class="dot" r="4" [attr.cx]="end.x" [attr.cy]="end.y" />
+        }
+      }
+
+      @for (mark of marks(); track $index; let index = $index) {
+        @if (kind() === 'bar') {
+          <path class="bar" [class.is-active]="active() === index" [attr.d]="mark.path" />
+        }
+        @if (!compact()) {
+          <text class="tick" text-anchor="middle" [attr.x]="mark.x" [attr.y]="box().height - 6">{{ mark.label }}</text>
+          @if (mark.direct) {
+            <text class="value num" text-anchor="middle" [attr.x]="mark.x" [attr.y]="mark.y - 8">{{ mark.text }}</text>
+          }
+          <!-- El hueco entero responde al ratón, no solo la barra -->
+          <rect
+            class="hit"
+            [attr.x]="mark.slotX"
+            y="0"
+            [attr.width]="mark.slotWidth"
+            [attr.height]="box().height"
+            (pointerenter)="show(index)"
+            (pointerdown)="show(index)"
+          />
+        }
+      }
+    </svg>
+
+    @if (tip(); as point) {
+      <p class="tip" aria-hidden="true" [style.left.%]="(point.x / box().width) * 100" [style.top.px]="point.y">
+        <b class="num">{{ point.text }}</b>
+        <span>{{ point.fullLabel ?? point.label }}</span>
+      </p>
+    }
+  </div>
+
+  <table class="sr-only">
+    <caption>{{ label() }}</caption>
+    <thead>
+      <tr><th scope="col">{{ columnLabel() }}</th><th scope="col">{{ valueLabel() }}</th></tr>
+    </thead>
+    <tbody>
+      @for (point of marks(); track $index) {
+        <tr><th scope="row">{{ point.fullLabel ?? point.label }}</th><td>{{ point.text }}</td></tr>
+      }
+    </tbody>
+  </table>
+}

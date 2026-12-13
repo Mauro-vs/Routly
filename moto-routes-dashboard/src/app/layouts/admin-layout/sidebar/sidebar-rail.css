@@ -1,0 +1,58 @@
+/* El menú plegado: solo los iconos. Los nombres siguen en el enlace para el lector de pantalla y,
+   para quien mira, en el globo de al lado. */
+:host(.is-rail) {
+  padding-inline: 10px;
+}
+
+:host(.is-rail) .nav__text,
+:host(.is-rail) .status__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:host(.is-rail) .nav__count,
+:host(.is-rail) .nav__label,
+:host(.is-rail) .brand small,
+:host(.is-rail) .nav__item .docs__out {
+  display: none;
+}
+
+/* del logo queda la R */
+:host(.is-rail) .brand {
+  padding: 6px 4px;
+  overflow: hidden;
+}
+
+:host(.is-rail) .brand ui-brand-mark {
+  width: 35px;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 27px 100%, 0 100%);
+}
+
+:host(.is-rail) .nav__item,
+:host(.is-rail) .status {
+  position: relative;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* sin los nombres, los grupos se separan con una raya */
+:host(.is-rail) .nav__group {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+:host(.is-rail) .nav__indicator {
+  right: 6px;
+  left: 6px;
+}
+
+:host(.is-rail) .foot,
+:host(.is-rail) .status {
+  flex-direction: column;
+}

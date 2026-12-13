@@ -195,7 +195,7 @@ Las imágenes del seed son **fotos reales** de los sitios por donde pasa cada ru
 
 `photoUrl(id, ancho)` monta la URL. El seed guarda cada foto a 1600 px con el `alt` de `photos.js`, que describe lo que se ve. La primera de cada registro es la portada; las genéricas (que no enseñan el sitio de la ruta) **nunca** van de portada y su `alt` no nombra un sitio que no es. Los usuarios y anfitriones son ficticios: no se les pone la cara de nadie; el anfitrión lleva de portada una foto de su zona.
 
-La web tiene una copia de los créditos (`moto-routes-web/src/app/core/photos/photo-credits.ts`) para la página `/creditos` y para poner el crédito debajo de cada foto. **Si cambias `photos.js`, ejecuta `npm run photos:credits` en la raíz** para regenerarla.
+La web tiene una copia de los créditos (`moto-routes-web/src/app/core/photos/photo-credits.ts`) para la página `/creditos` y para poner el crédito debajo de cada foto; el panel, solo la de su inicio de sesión (`moto-routes-dashboard/src/app/core/photos/login-photo.ts`). **Si cambias `photos.js`, ejecuta `npm run photos:credits` en la raíz** para regenerarla.
 
 <details>
 <summary><b>Ver los créditos de las 43 fotos</b></summary>

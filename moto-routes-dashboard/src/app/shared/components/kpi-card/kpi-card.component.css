@@ -1,0 +1,17 @@
+:host {
+  display: grid;
+  min-width: 0;
+}
+
+.card {
+  padding: var(--space-4);
+}
+
+/* la línea, siempre abajo: las cuatro tarjetas se alinean aunque una nota ocupe dos renglones */
+.kpi {
+  grid-template-rows: auto auto 1fr auto;
+}
+
+ui-chart {
+  margin-top: var(--space-2);
+}

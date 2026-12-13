@@ -1,0 +1,18 @@
+<section class="card" aria-labelledby="occupancy">
+  <header>
+    <h2 id="occupancy">Ocupación</h2>
+    <a routerLink="/departures">Ver las salidas</a>
+    <p>Plazas pagadas de las próximas salidas.</p>
+  </header>
+  <ol>
+    @for (departure of departures(); track departure._id) {
+      <li>
+        <a class="link" [routerLink]="['/departures', departure.slug]">{{ departure.experience?.title ?? 'Salida' }}</a>
+        <time [attr.datetime]="departure.startAt">{{ date(departure.startAt) }}</time>
+        <app-seat-meter [booked]="departure.seatsBooked ?? 0" [capacity]="departure.capacity" />
+      </li>
+    } @empty {
+      <li class="note">No hay salidas programadas.</li>
+    }
+  </ol>
+</section>
