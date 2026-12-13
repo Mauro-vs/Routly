@@ -149,11 +149,11 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Dashboard con la cuenta atrás de la próxima salida, la agenda y el catálogo"></td>
+    <td width="50%"><img src="docs/screenshots/dashboard.jpg" alt="Dashboard con las cifras del mes, las ventas por mes y la ocupación de las próximas salidas"></td>
     <td width="50%"><img src="docs/screenshots/rutas-lista.png" alt="Listado de rutas en tema oscuro"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Dashboard</b>: la próxima salida, la agenda y el catálogo de un vistazo</sub></td>
+    <td align="center"><sub><b>Dashboard</b>: las ventas del mes, cómo se llenan las salidas y la próxima, de un vistazo</sub></td>
     <td align="center"><sub><b>Rutas en oscuro</b>: km primero, como en un roadbook; la inactiva se distingue sin depender del color</sub></td>
   </tr>
   <tr>
@@ -165,10 +165,10 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
     <td align="center"><sub><b>Nueva ruta</b>: validación en el momento, con los mismos límites que la API</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/login.png" alt="Pantalla de inicio de sesión con la carretera dibujada"></td>
+    <td colspan="2"><img src="docs/screenshots/login.jpg" alt="Pantalla de inicio de sesión con una foto de Sa Calobra y el logo grande"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Inicio de sesión</b>: la carretera se dibuja al entrar</sub></td>
+    <td colspan="2" align="center"><sub><b>Inicio de sesión</b>: la carretera de Sa Calobra, la foto de la marca</sub></td>
   </tr>
 </table>
 
