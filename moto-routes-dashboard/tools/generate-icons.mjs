@@ -61,6 +61,16 @@ const ICONS = [
   // ventas
   'receipt',
   'download-simple',
+  // rediseño (el casco es baseball-helmet: Phosphor no tiene uno de moto)
+  'map-trifold',
+  'mountains',
+  'baseball-helmet',
+  'thermometer-simple',
+  'gas-pump',
+  'funnel',
+  'table',
+  'chart-bar',
+  'camera',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
