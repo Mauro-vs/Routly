@@ -66,6 +66,7 @@ export function presentReservation(reservation) {
       experienceTitle: line.experienceTitle,
       experienceSlug: line.experienceSlug,
       coverImage: line.coverImage ? { url: line.coverImage.url, alt: line.coverImage.alt ?? "" } : null,
+      meetingPoint: line.meetingPoint ?? null,
       departureSku: line.departureSku,
       startAt: new Date(line.startAt).toISOString(),
       endAt: new Date(line.endAt).toISOString(),
@@ -80,7 +81,7 @@ export function presentReservation(reservation) {
   };
 }
 
-// El anfitrión (su usuario) y si pide documento, de cada experiencia de las líneas
+// El anfitrión (su usuario), si pide documento y el punto de encuentro, de cada experiencia de las líneas
 async function hostsAndRules(experienceIds, session) {
   const experiences = await experienceRepository.findHostsAndRules(experienceIds, { session });
   const hosts = await hostRepository.findUserIds(experiences.map((experience) => experience.hostId), { session });
@@ -88,7 +89,11 @@ async function hostsAndRules(experienceIds, session) {
   return new Map(
     experiences.map((experience) => [
       String(experience._id),
-      { hostUserId: userOfHost.get(String(experience.hostId)), requiresDocument: experience.requiresDocument !== false },
+      {
+        hostUserId: userOfHost.get(String(experience.hostId)),
+        requiresDocument: experience.requiresDocument !== false,
+        meetingPoint: experience.meetingPoint || null,
+      },
     ])
   );
 }
@@ -180,6 +185,7 @@ export const reservationService = {
               experienceTitle: line.experience.title,
               experienceSlug: line.experience.slug,
               coverImage: line.experience.coverImage ? { url: line.experience.coverImage.url, alt: line.experience.coverImage.alt ?? "" } : null,
+              meetingPoint: rules.get(String(line.experienceId))?.meetingPoint ?? null,
               departureSku: line.departure.sku,
               startAt: line.departure.startAt,
               endAt: line.departure.endAt,

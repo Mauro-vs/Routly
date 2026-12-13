@@ -196,7 +196,7 @@ export const experienceRepository = {
   // (reservation.service.js). requiresDocument no está en el esquema: sin él, sí (true)
   findHostsAndRules(ids, { session } = {}) {
     return Experience.find({ _id: { $in: ids } })
-      .select("hostId requiresDocument")
+      .select("hostId requiresDocument meetingPoint")
       .setOptions({ withDeleted: true })
       .session(session ?? null)
       .lean();

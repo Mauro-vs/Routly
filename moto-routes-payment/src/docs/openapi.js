@@ -345,7 +345,7 @@ export function buildOpenApi() {
           tags: ["Guía"],
           summary: "Mis salidas que no han terminado, con vendidas y entradas (el admin, todas)",
           security: [{ bearer: [] }],
-          responses: { 200: { description: "{ data: [{ departureId, experienceTitle, startAt, endAt, sold, checkedIn, pendingPayment }] }" }, 403: error("Ni host ni admin") },
+          responses: { 200: { description: "{ data: [{ departureId, experienceTitle, coverImage, startAt, endAt, sold, checkedIn, pendingPayment }] }" }, 403: error("Ni host ni admin") },
         },
       },
       "/payments/host/departures/{departureId}/attendees": {

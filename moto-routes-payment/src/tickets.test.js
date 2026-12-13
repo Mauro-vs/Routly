@@ -386,6 +386,10 @@ describe("el guía", () => {
       departures.body.data.map((d) => [d.departureId, d.sold, d.checkedIn, d.experienceTitle]),
       [[line.departureId, 2, 1, "Pirineo en moto"]]
     );
+    assert.equal(departures.body.data[0].coverImage.alt, "Curvas del Pirineo");
+    // La entrada dice dónde se queda, como estaba al comprarla
+    const mine = (await rider.get("/payments/tickets/mine")).body.data;
+    assert.ok(mine.length > 0 && mine.every((ticket) => ticket.experience.meetingPoint === "Estación de Jaca"));
     const list = await host.get(`/payments/host/departures/${line.departureId}/attendees`);
     assert.equal(list.status, 200);
     assert.equal(list.body.data.attendees.length, 2);

@@ -100,7 +100,13 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
       boughtByMe: Boolean(user) && sameId(ticket.userId, user.id),
       checkedInAt: ticket.checkedInAt ?? null,
       experience: item
-        ? { title: item.experienceTitle, slug: item.experienceSlug, coverImage: item.coverImage ?? null, departureSku: item.departureSku }
+        ? {
+            title: item.experienceTitle,
+            slug: item.experienceSlug,
+            coverImage: item.coverImage ?? null,
+            meetingPoint: item.meetingPoint ?? null,
+            departureSku: item.departureSku,
+          }
         : null,
       qrToken: withQr && ticket.state === "valid" ? await signQr(ticket) : null,
     };
@@ -189,6 +195,7 @@ export function createTicketService({ ticketKeys, stockClient, config }) {
           experienceId: row.experienceId,
           hostUserId: row.hostUserId,
           experienceTitle: item?.experienceTitle ?? null,
+          coverImage: item?.coverImage ?? null,
           departureSku: item?.departureSku ?? null,
           startAt: row.startAt,
           endAt: row.endAt,

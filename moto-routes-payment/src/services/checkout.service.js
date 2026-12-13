@@ -102,6 +102,7 @@ export function createCheckoutService({ stockClient, config }) {
               experienceTitle: line.experienceTitle,
               experienceSlug: line.experienceSlug,
               coverImage: line.coverImage,
+              meetingPoint: line.meetingPoint ?? null,
               departureSku: line.departureSku,
               startAt: line.startAt,
               endAt: line.endAt,

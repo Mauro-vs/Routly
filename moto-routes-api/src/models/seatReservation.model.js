@@ -35,6 +35,8 @@ const lineSchema = new mongoose.Schema(
     experienceTitle: { type: String, required: true },
     experienceSlug: { type: String, required: true },
     coverImage: { type: new mongoose.Schema({ url: String, alt: String }, { _id: false }), default: null },
+    // Dónde se queda (de la experiencia): va en la entrada. null si no lo tiene puesto
+    meetingPoint: { type: String, default: null },
     departureSku: { type: String, required: true },
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true },

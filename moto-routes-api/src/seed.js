@@ -538,6 +538,7 @@ async function seedPaidSeats(user, lines) {
       subtotalCents: unitPriceCents * seats,
       experienceTitle: experience.title,
       experienceSlug: experience.slug,
+      meetingPoint: experience.meetingPoint ?? null,
       departureSku: departure.sku,
       startAt: departure.startAt,
       endAt: departure.endAt,

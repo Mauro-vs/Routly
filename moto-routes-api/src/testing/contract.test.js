@@ -30,6 +30,7 @@ const lineSchema = z.strictObject({
   experienceTitle: z.string().min(1),
   experienceSlug: z.string().min(1),
   coverImage: z.strictObject({ url: z.string(), alt: z.string() }).nullable(),
+  meetingPoint: z.string().min(1).nullable(),
   departureSku: z.string().min(1),
   startAt: isoDate,
   endAt: isoDate,

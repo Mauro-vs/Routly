@@ -20,6 +20,8 @@ const orderItemSchema = new mongoose.Schema(
     experienceTitle: { type: String, required: true, immutable: true },
     experienceSlug: { type: String, required: true, immutable: true },
     coverImage: { type: new mongoose.Schema({ url: String, alt: String }, { _id: false }), default: null },
+    // Dónde se queda: lo enseña la entrada. null en los pedidos de antes de tenerlo
+    meetingPoint: { type: String, default: null, immutable: true },
     departureSku: { type: String, required: true, immutable: true },
     startAt: { type: Date, required: true, immutable: true },
     endAt: { type: Date, required: true, immutable: true },
