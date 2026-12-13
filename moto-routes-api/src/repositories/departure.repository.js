@@ -61,13 +61,21 @@ export const departureRepository = {
     return Departure.distinct("experienceId", filter);
   },
 
-  // De cada experiencia, su precio "desde" y su próxima fecha: el mínimo de sus salidas
-  // reservables. Una sola agregación para todas. Una agregación no pasa por el plugin de soft
+  // De cada experiencia, su precio "desde" (el mínimo de sus salidas reservables) y su próxima
+  // salida: la fecha y las plazas libres que le quedan. Una sola agregación para todas. Una agregación no pasa por el plugin de soft
   // delete: el $match filtra deletedAt a mano.
   summarizeReservable(experienceIds, now = new Date()) {
     return Departure.aggregate([
       { $match: { experienceId: { $in: experienceIds }, deletedAt: null, ...reservable(now) } },
-      { $group: { _id: "$experienceId", priceFrom: { $min: "$price" }, nextDepartureAt: { $min: "$startAt" } } },
+      { $sort: { startAt: 1 } },
+      {
+        $group: {
+          _id: "$experienceId",
+          priceFrom: { $min: "$price" },
+          nextDepartureAt: { $first: "$startAt" },
+          nextDepartureSeatsLeft: { $first: { $subtract: ["$capacity", SEATS_TAKEN] } },
+        },
+      },
     ]);
   },
 

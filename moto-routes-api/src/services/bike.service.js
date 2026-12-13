@@ -251,7 +251,9 @@ export const bikeService = {
 
   // Las motos de un usuario que se enseñan con su perfil de anfitrión (en PUBLIC, las públicas)
   async listByUser(userId, scope) {
-    const filter = { userId, ...(await scopeFilter("bike", scope)) };
+    // Con $and: el filtro público también mira userId (los usuarios inactivos) y, si se mezclaran,
+    // pisaría este
+    const filter = { $and: [{ userId }, await scopeFilter("bike", scope)] };
     return imageService.attachCovers("bike", await bikeRepository.findAll(filter));
   },
 

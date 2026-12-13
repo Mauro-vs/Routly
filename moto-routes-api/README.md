@@ -796,13 +796,14 @@ Cada elemento del Shop tiene todo lo que necesita su tarjeta, sin más peticione
   "coverImage": { "url": "https://images.unsplash.com/photo-1504360018049-b4a46e46e50e?w=1600&q=75&fm=jpg&fit=crop&auto=format", "alt": "Las curvas de la carretera de Sa Calobra desde el aire, al atardecer" },
   "guideBike": { "brand": "BMW", "model": "R 1250 GS", "license": "A" },
   "priceFrom": 89,
-  "nextDepartureAt": "2026-11-08T06:00:00.000Z"
+  "nextDepartureAt": "2026-11-08T06:00:00.000Z",
+  "nextDepartureSeatsLeft": 3
 }
 ```
 
 (Recortado: los `_id` de las relaciones y los campos comunes también vienen.)
 
-- `priceFrom` y `nextDepartureAt` salen de sus salidas reservables: el precio más bajo y la fecha más cercana. Si no tiene ninguna, `null` (la tarjeta enseña "Sin fechas").
+- `priceFrom`, `nextDepartureAt` y `nextDepartureSeatsLeft` salen de sus salidas reservables: el precio más bajo, la fecha más cercana y las plazas libres de esa salida (descontadas las pagadas y las apartadas). Si no tiene ninguna, `null` (la tarjeta enseña "Sin fechas").
 - `coverImage` es la foto principal, o `null`.
 - En el **detalle**, además, `host` viene entero (`biography`, `coverImage` y su usuario, sin el email) e `images` es su galería activa, por posición, para el carrusel.
 

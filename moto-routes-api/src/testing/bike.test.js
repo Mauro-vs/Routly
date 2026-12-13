@@ -245,6 +245,18 @@ test("la experiencia guía con una moto del anfitrión: sale en la ficha con su 
   assert.ok(ids({ body: (await api.anonymous.get(`/hosts/${data.host._id}`)).body.bikes }).includes(gs._id));
 });
 
+test("el perfil público de un anfitrión trae sus motos, no las públicas de los demás", async () => {
+  const foreign = (await marta.post("/bikes", MT07)).body;
+  assert.equal((await api.anonymous.get(`/bikes/${foreign._id}`)).status, 200, "la de Marta es pública");
+
+  for (const path of [`/hosts/${data.host._id}`, `/shop/hosts/${data.host.slug}`]) {
+    const { body } = await api.anonymous.get(path);
+    const { bikes } = body.data ?? body;
+    assert.ok(bikes.length > 0, path);
+    assert.deepEqual([...new Set(bikes.map((bike) => bike.userId))], [data.host.userId], path);
+  }
+});
+
 test("la moto del guía tiene que ser una moto activa y pública del anfitrión", async () => {
   const foreign = (await marta.post("/bikes", MT07)).body;
   const hidden = await anaBike({ isPublic: false });

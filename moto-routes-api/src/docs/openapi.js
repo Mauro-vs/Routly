@@ -289,7 +289,7 @@ const RESOURCES = [
     description:
       "Salida guiada que un anfitrión organiza sobre una ruta. guideBikeId (opcional) es la moto con la que guía: una moto activa y pública del usuario del anfitrión; sale como guideBike. " +
       "Cada experiencia trae lo que necesita su tarjeta: su ruta con distancia, duración, dificultad, categoría, origen y destino; su foto principal (coverImage); " +
-      "y, de sus salidas reservables (activas, programadas y futuras), el precio más bajo (priceFrom) y la fecha más cercana (nextDepartureAt), o null si no tiene ninguna. " +
+      "y, de sus salidas reservables (activas, programadas y futuras), el precio más bajo (priceFrom), la fecha más cercana (nextDepartureAt) y las plazas libres de esa salida (nextDepartureSeatsLeft), o null si no tiene ninguna. " +
       "Se puede ordenar por priceFrom y nextDepartureAt: las que no tienen salidas van siempre al final. " +
       "Por id o por slug (el detalle), host viene entero: su biografía, su foto y su usuario (sin el email, salvo para el admin).",
     example: {
@@ -335,6 +335,7 @@ const RESOURCES = [
       coverImage: { _id: "6710a1b2c3d4e5f6a7b8c996", url: "https://picsum.photos/seed/tramuntana/1200/800", alt: "Tramuntana al amanecer, foto 1" },
       priceFrom: 89,
       nextDepartureAt: "2026-11-08T06:00:00.000Z",
+      nextDepartureSeatsLeft: 3,
       // La nota de sus opiniones visibles (la calcula la API)
       rating: { average: 4.38, count: 8, distribution: { 1: 0, 2: 1, 3: 0, 4: 2, 5: 5 } },
       slug: "tramuntana-al-amanecer-b8c940",
@@ -999,7 +1000,7 @@ const SHOP_PATHS = {
       summary: "Experiencias del Shop",
       description:
         "Una página de experiencias visibles, con los filtros combinables. Cada una trae lo de su tarjeta: su ruta (distancia, duración, " +
-        "dificultad, categoría, origen y destino), el anfitrión, la foto principal, la moto del guía, priceFrom y nextDepartureAt. " +
+        "dificultad, categoría, origen y destino), el anfitrión, la foto principal, la moto del guía, priceFrom, nextDepartureAt y nextDepartureSeatsLeft. " +
         "El total va en el cuerpo, en pagination. Público: con o sin sesión se ve lo mismo.",
       tags: SHOP_TAGS,
       parameters: Object.entries(shopExperiencesQuery.shape).map(([name, schema]) => ({

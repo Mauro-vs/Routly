@@ -68,15 +68,20 @@ const referencesOf = (data) =>
 const withGuideBikes = (experiences, scope) =>
   bikeService.attachGuideBikes(experiences, (experience) => experience.guideBikeId, scope);
 
-// El precio "desde" y la próxima fecha de cada una (de sus salidas reservables), o null si no
-// tiene ninguna. Una sola agregación para todas.
+// El precio "desde", la próxima fecha y sus plazas libres (de sus salidas reservables), o null si
+// no tiene ninguna. Una sola agregación para todas.
 async function withDepartureSummary(experiences) {
   if (experiences.length === 0) return experiences;
   const summaries = await departureRepository.summarizeReservable(experiences.map((experience) => experience._id));
   const byId = new Map(summaries.map((summary) => [String(summary._id), summary]));
   return experiences.map((experience) => {
     const summary = byId.get(String(experience._id));
-    return { ...experience, priceFrom: summary?.priceFrom ?? null, nextDepartureAt: summary?.nextDepartureAt ?? null };
+    return {
+      ...experience,
+      priceFrom: summary?.priceFrom ?? null,
+      nextDepartureAt: summary?.nextDepartureAt ?? null,
+      nextDepartureSeatsLeft: summary?.nextDepartureSeatsLeft ?? null,
+    };
   });
 }
 

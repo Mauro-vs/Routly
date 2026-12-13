@@ -123,6 +123,11 @@ describe("el Shop", () => {
     assert.equal(costaCard.host.name, "Ana Rutas");
     assert.equal(costaCard.priceFrom, 80);
     assert.ok(costaCard.nextDepartureAt);
+    // Las plazas libres son las de esa próxima salida, las mismas que da su listado de salidas
+    for (const experience of response.body.data) {
+      const [next] = (await shop(`/experiences/${experience.slug}/departures`)).body.data.filter((departure) => !departure.isFull);
+      assert.equal(experience.nextDepartureSeatsLeft, next?.seatsLeft ?? null, experience.title);
+    }
     assert.equal(costaCard.coverImage.alt, "Segunda");
   });
 
