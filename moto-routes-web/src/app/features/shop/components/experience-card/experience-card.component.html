@@ -8,7 +8,7 @@
       alt=""
     />
     @if (route()?.category; as category) {
-      <span class="badge badge--lime">{{ category.name }}</span>
+      <span class="badge badge--lime plate">{{ category.name }}</span>
     }
     @if (route()) {
       <span class="km num"><span class="cap" aria-hidden="true"></span><strong>{{ km() }}</strong> km</span>
@@ -41,7 +41,10 @@
       @if (experience().nextDepartureAt; as next) {
         <p>
           <span class="label">Próxima salida</span>
-          <strong class="num">{{ date(next) }}</strong>
+          <span class="when">
+            <strong class="num">{{ date(next) }}</strong>
+            @if (seats(); as seats) {<span [class]="'badge num badge--' + seats.tone">{{ seats.text }}</span>}
+          </span>
         </p>
       } @else {
         <p class="none">Sin fechas por ahora</p>

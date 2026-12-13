@@ -70,7 +70,7 @@ ui-photo::after {
   }
 }
 
-.badge {
+.plate {
   position: absolute;
   top: var(--space-3);
   left: var(--space-3);
@@ -176,6 +176,17 @@ h3 {
 .bottom strong {
   font-size: 17px;
   font-weight: 800;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+}
+
+.when .badge {
+  font-size: var(--text-xs);
 }
 
 .none {

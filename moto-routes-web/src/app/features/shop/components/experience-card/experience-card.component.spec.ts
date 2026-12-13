@@ -19,21 +19,21 @@ describe('ExperienceCardComponent', () => {
   const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
   it('con todo: categoría, km, recorrido, nota, duración, dificultad, guía, fecha y precio', () => {
-    const element = render({ rating: { average: 4.6, count: 12, distribution: {} } });
+    const element = render({ rating: { average: 4.6, count: 12, distribution: {} }, nextDepartureSeatsLeft: 2 });
 
     expect(element.querySelector('a')?.getAttribute('href')).toBe('/experiencias/a');
-    expect(text(element.querySelector('.badge'))).toBe('Montaña');
+    expect(text(element.querySelector('.plate'))).toBe('Montaña');
     expect(text(element.querySelector('.km'))).toBe('180 km');
     expect(text(element.querySelector('.where'))).toBe('Jaca hasta Huesca');
     expect(text(element.querySelector('.rating'))).toContain('4,6(12 opiniones)');
     expect(text(element.querySelector('.meta'))).toBe('6 h Media con Pablo Ortega');
-    expect(text(element.querySelector('.bottom'))).toContain('Próxima salida20 nov');
+    expect(text(element.querySelector('.bottom'))).toContain('Próxima salida20 novQuedan 2');
     expect(text(element.querySelector('.price'))).toContain('89');
   });
 
   it('sin ruta: ni categoría, ni km, ni recorrido, ni dificultad; la duración se queda', () => {
     const element = render({ route: null });
-    for (const selector of ['.badge', '.km', '.where', 'ui-difficulty']) expect(element.querySelector(selector)).withContext(selector).toBeNull();
+    for (const selector of ['.plate', '.km', '.where', 'ui-difficulty']) expect(element.querySelector(selector)).withContext(selector).toBeNull();
     expect(text(element.querySelector('.meta'))).toBe('6 hcon Pablo Ortega');
   });
 
@@ -41,7 +41,7 @@ describe('ExperienceCardComponent', () => {
     const base = experience('a').route!;
     const element = render({ route: { ...base, category: null, endLocation: base.startLocation } });
     expect(text(element.querySelector('.where'))).toBe('Jaca');
-    expect(element.querySelector('.badge')).toBeNull();
+    expect(element.querySelector('.plate')).toBeNull();
   });
 
   it('sin opiniones (o con cero) no hay estrellas, y sin guía no se nombra a nadie', () => {

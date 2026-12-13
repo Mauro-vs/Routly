@@ -7,6 +7,7 @@ import { StarsComponent } from '../../../../shared/ui/stars/stars.component';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { sceneFor } from '../../../../shared/ui/photo/landscape';
 import { PhotoComponent } from '../../../../shared/ui/photo/photo.component';
+import { seatsLabel } from '../../../../shared/utils/seats-label';
 import { formatHours, formatKm, formatPrice, formatRating, formatShortDate } from '../../../../shared/utils/shop-format';
 
 /** De pie (la foto arriba) en una rejilla, o tumbada (la foto a la izquierda) en una lista */
@@ -15,7 +16,7 @@ export type CardLayout = 'grid' | 'row';
 /**
  * La tarjeta de una experiencia en el Shop: la foto con su tipo de carretera y su hito kilométrico,
  * el título, el recorrido, la nota, las horas, la dificultad y el anfitrión, y abajo la próxima
- * fecha y el precio desde. Lo que falta no deja hueco. Toda la tarjeta es un enlace al detalle.
+ * fecha con sus plazas y el precio desde. Lo que falta no deja hueco. Toda la tarjeta es un enlace al detalle.
  */
 @Component({
   selector: 'app-experience-card',
@@ -37,4 +38,5 @@ export class ExperienceCardComponent {
   protected readonly price = computed(() => formatPrice(this.experience().priceFrom ?? 0));
   protected readonly date = formatShortDate;
   protected readonly rating = formatRating;
+  protected readonly seats = computed(() => seatsLabel(this.experience().nextDepartureSeatsLeft));
 }

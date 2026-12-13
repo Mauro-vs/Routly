@@ -116,6 +116,8 @@ export interface ShopExperience {
   priceFrom: number | null;
   /** La fecha de su próxima salida reservable, o null */
   nextDepartureAt: string | null;
+  /** Las plazas libres de esa salida, o null */
+  nextDepartureSeatsLeft?: number | null;
   /** La nota de sus opiniones */
   rating?: Rating;
 }

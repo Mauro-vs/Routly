@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 
 import { toApiError } from '../../core/api/api-error';
 import { ApiService, SHOP_URL } from '../../core/api/api.service';
-import { ShopCategory, ShopDeparture, ShopExperience, ShopHost, ShopLocation, ShopPage } from '../../core/api/shop.models';
+import { ShopCategory, ShopExperience, ShopHost, ShopLocation, ShopPage } from '../../core/api/shop.models';
 import { Review, ReviewsPage } from '../reviews/reviews.models';
 
 export type HomeStatus = 'loading' | 'ready' | 'error';
@@ -37,8 +37,8 @@ const REVIEWS_PER_EXPERIENCE = 10;
 /**
  * El estado del Home: los tres carruseles (tipos de carretera, anfitriones y destinos), las
  * experiencias (de ellas salen las cifras y las destacadas) y las próximas salidas, pedidos a la vez.
- * Después, sin hacer esperar a la página, lo que la completa: las plazas que quedan en cada salida
- * del tablón y las mejores opiniones. Si eso falla, la página se queda sin ello y no avisa.
+ * Después, sin hacer esperar a la página, las mejores opiniones. Si eso falla, la página se queda
+ * sin ellas y no avisa.
  * Vive con la página (se provee en ella): al salir, lo que estuviera pidiendo se cancela.
  */
 @Injectable()
@@ -56,8 +56,6 @@ export class HomeStore {
   /** Las que salen antes, de la más próxima a la más lejana, para el tablón */
   readonly upcoming = signal<ShopExperience[]>([]);
   readonly experiences = signal<ShopExperience[]>([]);
-  /** Las plazas que quedan en la próxima salida de cada experiencia del tablón, por su slug */
-  readonly seatsLeft = signal<Record<string, number>>({});
   readonly reviews = signal<HomeReview[]>([]);
 
   readonly stats = computed<HomeStats>(() => {
@@ -127,7 +125,6 @@ export class HomeStore {
       this.total.set(experiences.pagination.total);
       this.upcoming.set(upcoming.data);
       this.status.set('ready');
-      void this.loadSeats(controller.signal);
       void this.loadReviews(controller.signal);
     } catch (error) {
       // Ya hay otra carga en camino
@@ -135,17 +132,6 @@ export class HomeStore {
       this.error.set(toApiError(error).message);
       this.status.set('error');
     }
-  }
-
-  private async loadSeats(signal: AbortSignal): Promise<void> {
-    const entries = await settled(
-      this.upcoming().map(async ({ slug, nextDepartureAt }) => {
-        const { data } = await this.api.get<{ data: ShopDeparture[] }>(`${SHOP_URL}/experiences/${slug}/departures`, {}, { signal });
-        const next = data.find((departure) => departure.startAt === nextDepartureAt);
-        return next ? ([slug, next.seatsLeft] as const) : null;
-      }),
-    );
-    if (!signal.aborted) this.seatsLeft.set(Object.fromEntries(entries));
   }
 
   /** La mejor opinión (si puede ser, con algo escrito) de cada una de las experiencias con más nota */

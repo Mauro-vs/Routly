@@ -98,7 +98,7 @@ describe('HomeStore', () => {
     expect(store.featured().length).toBe(1);
   });
 
-  it('después pide las plazas del tablón y las mejores opiniones; lo que falla se queda fuera', async () => {
+  it('después pide las mejores opiniones; lo que falla se queda fuera', async () => {
     const a = homeExperience('a', { rating: rating(5, 2) });
     const b = homeExperience('b', { rating: rating(4, 2) });
     const done = store.load();
@@ -106,15 +106,12 @@ describe('HomeStore', () => {
     await done;
     expect(store.status()).toBe('ready');
 
-    http.expectOne('/api/shop/experiences/experiencia-a/departures').flush({ data: [{ startAt: a.nextDepartureAt, seatsLeft: 2 }] });
-    http.expectOne('/api/shop/experiences/experiencia-b/departures').flush(null, { status: 500, statusText: 'Error' });
     http
       .expectOne((req) => req.url === '/api/shop/experiences/experiencia-a/reviews' && req.params.get('sort') === 'best')
       .flush({ data: [review('r0', { comment: null }), review('r1')] });
-    http.expectOne((req) => req.url === '/api/shop/experiences/experiencia-b/reviews').flush({ data: [] });
+    http.expectOne((req) => req.url === '/api/shop/experiences/experiencia-b/reviews').flush(null, { status: 500, statusText: 'Error' });
     await tick();
 
-    expect(store.seatsLeft()).toEqual({ 'experiencia-a': 2 });
     expect(store.reviews().map((item) => [item.review._id, item.experience._id])).toEqual([['r1', 'a']]);
     expect(store.status()).toBe('ready');
   });

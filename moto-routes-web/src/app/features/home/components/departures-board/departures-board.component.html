@@ -40,7 +40,7 @@
               }
             </span>
             <span class="sr-only">Sale el {{ weekday(next) }} {{ day(next) }} de {{ month(next) }}.</span>
-            @if (seats(experience.slug); as left) {
+            @if (seats(experience.nextDepartureSeatsLeft); as left) {
               <span [class]="'badge num badge--' + left.tone">{{ left.text }}</span>
             }
             @if (experience.priceFrom !== null) {

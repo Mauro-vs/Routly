@@ -23,7 +23,7 @@
 }
 @if (store.status() === 'ready' && store.upcoming().length > 0) {
   <div class="board-band on-band">
-    <app-departures-board class="wrap" [experiences]="store.upcoming()" [seatsLeft]="store.seatsLeft()" />
+    <app-departures-board class="wrap" [experiences]="store.upcoming()" />
   </div>
 }
 @if (store.status() !== 'error') {
