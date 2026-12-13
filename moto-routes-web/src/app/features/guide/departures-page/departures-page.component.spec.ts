@@ -38,6 +38,12 @@ describe('DeparturesPageComponent', () => {
     expect(card.getAttribute('href')).toBe('/guia/salidas/dep-1');
     expect(card.querySelector('.counts')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('vendidas 12 / entradas 3');
     expect(card.textContent).toContain('1 sin pagar');
+    // La ocupación llega después, de la API
+    expect(card.querySelector('.occupancy')).toBeNull();
+    http.expectOne((req) => req.url === '/api/departures').flush([{ _id: 'dep-1', capacity: 16 }]);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(card.querySelector('.occupancy')?.textContent).toContain('12 de 16 plazas');
     http.verify();
   });
 });

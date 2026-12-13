@@ -24,7 +24,10 @@
           @for (departure of store.departures(); track departure.departureId) {
             <li>
               <a class="card" [routerLink]="['/guia/salidas', departure.departureId]">
-                <ui-date-plate [date]="departure.startAt" />
+                <span class="media">
+                  <ui-photo [src]="departure.coverImage?.url ?? null" [seed]="departure.experienceId" [widths]="[480, 960]" sizes="(min-width: 1240px) 380px, 92vw" alt="" />
+                  <ui-date-plate [date]="departure.startAt" />
+                </span>
                 <span class="what">
                   <strong class="title">{{ departure.experienceTitle ?? 'Salida' }}</strong>
                   <span class="muted">{{ day(departure.startAt) }} · {{ time(departure.startAt) }}</span>
@@ -35,7 +38,12 @@
                     <span class="badge warn">{{ departure.pendingPayment }} sin pagar</span>
                   }
                 </span>
-                <span class="meter" aria-hidden="true"><span [style.width.%]="percent(departure)"></span></span>
+                @if (store.capacities()[departure.departureId]; as capacity) {
+                  <span class="occupancy num">
+                    <span>Ocupación</span><strong>{{ departure.sold }} de {{ capacity }} plazas</strong>
+                    <span class="meter" aria-hidden="true"><span [style.width.%]="(departure.sold / capacity) * 100"></span></span>
+                  </span>
+                }
                 <span class="num counts" [attr.aria-label]="departure.sold + ' vendidas, ' + departure.checkedIn + ' han entrado'">
                   vendidas <strong>{{ departure.sold }}</strong> / entradas <strong>{{ departure.checkedIn }}</strong>
                 </span>

@@ -1,3 +1,4 @@
+import { ShopImage } from '../api/shop.models';
 import { DocumentType, TicketState } from '../checkout/checkout.models';
 
 /*
@@ -12,6 +13,7 @@ export interface HostDeparture {
   experienceId: string;
   hostUserId: string;
   experienceTitle: string | null;
+  coverImage?: Pick<ShopImage, 'url' | 'alt'> | null;
   departureSku: string | null;
   startAt: string;
   endAt: string;

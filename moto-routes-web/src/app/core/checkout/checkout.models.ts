@@ -143,7 +143,14 @@ export interface Ticket {
   /** La compré yo (si no, solo está a mi nombre): solo quien compra cambia el titular */
   boughtByMe: boolean;
   checkedInAt: string | null;
-  experience: { title: string; slug: string; coverImage: Pick<ShopImage, 'url' | 'alt'> | null; departureSku: string } | null;
+  experience: {
+    title: string;
+    slug: string;
+    coverImage: Pick<ShopImage, 'url' | 'alt'> | null;
+    /** Dónde se queda, como estaba al comprarla; null en las de antes de guardarlo */
+    meetingPoint?: string | null;
+    departureSku: string;
+  } | null;
   /** El QR firmado (JWS): solo si la entrada es valid */
   qrToken: string | null;
 }

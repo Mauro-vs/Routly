@@ -12,10 +12,13 @@ export class HostDeparturesStore {
   private controller: AbortController | null = null;
 
   private readonly _departures = signal<HostDeparture[]>([]);
+  private readonly _capacities = signal<Record<string, number>>({});
   private readonly _status = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   private readonly _error = signal<string | null>(null);
 
   readonly departures = this._departures.asReadonly();
+  /** Las plazas de cada salida, por su id: llegan después y, si no llegan, la página sigue sin ellas */
+  readonly capacities = this._capacities.asReadonly();
   readonly status = this._status.asReadonly();
   readonly error = this._error.asReadonly();
   readonly isEmpty = computed(() => this._departures().length === 0);
@@ -35,10 +38,20 @@ export class HostDeparturesStore {
       if (controller.signal.aborted) return;
       this._departures.set(departures);
       this._status.set('ready');
+      if (departures.length > 0) void this.loadCapacities(controller.signal);
     } catch (error) {
       if (controller.signal.aborted || isAbortError(error)) return;
       this._error.set(ticketErrorMessage(error));
       this._status.set('error');
+    }
+  }
+
+  private async loadCapacities(signal: AbortSignal): Promise<void> {
+    try {
+      const capacities = await this.service.capacities(signal);
+      if (!signal.aborted) this._capacities.set(capacities);
+    } catch {
+      // Se enseñan las vendidas, sin la ocupación
     }
   }
 }

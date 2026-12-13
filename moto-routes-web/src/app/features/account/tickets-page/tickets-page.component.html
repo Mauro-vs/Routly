@@ -45,7 +45,8 @@
                 <p>
                   <strong>{{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</strong>
                   @if (ticket.experience; as experience) {
-                    <br /><a [routerLink]="['/experiencias', experience.slug]"><ui-icon name="map-pin" /> Punto de encuentro y ruta</a>
+                    @if (experience.meetingPoint) {<br /><span><ui-icon name="map-pin" /> {{ experience.meetingPoint }}</span>}
+                    <br /><a [routerLink]="['/experiencias', experience.slug]">{{ experience.meetingPoint ? 'Ver la ruta' : 'Punto de encuentro y ruta' }}</a>
                   }
                 </p>
               </div>
