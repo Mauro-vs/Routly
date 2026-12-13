@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 import { FilterGroupComponent } from '../../../../shared/ui/filter-group/filter-group.component';
@@ -8,19 +9,21 @@ import { FilterKey } from '../../shop.store';
 import { GantryPlate } from '../shop-gantry/shop-gantry.component';
 
 /**
- * Los filtros en el móvil: una hoja que sube desde abajo (un `dialog` modal: atrapa el foco,
+ * Los filtros del Shop, los mismos en dos sitios. En escritorio, una columna fija al bajar, con los
+ * que no están en el pórtico (`columnPlates`). En el móvil, todos (`plates`) en una hoja que sube desde abajo (un `dialog` modal: atrapa el foco,
  * se cierra con Escape y devuelve el foco al botón que la abrió). Cada cambio se aplica al momento,
  * y el botón de abajo dice cuántas experiencias hay con lo elegido.
  */
 @Component({
   selector: 'app-filter-sheet',
-  imports: [FilterGroupComponent, PriceRangeComponent, IconComponent],
+  imports: [NgTemplateOutlet, FilterGroupComponent, PriceRangeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './filter-sheet.component.html',
   styleUrl: './filter-sheet.component.css',
 })
 export class FilterSheetComponent {
   readonly plates = input.required<GantryPlate[]>();
+  readonly columnPlates = input<GantryPlate[]>([]);
   readonly withDates = input(false);
   readonly price = input<PriceRange>({ min: null, max: null });
   readonly resultsLabel = input('Ver experiencias');

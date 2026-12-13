@@ -48,6 +48,16 @@ export interface ShopPlace {
   city: string;
   region?: string | null;
   country: string;
+  /** Solo en el detalle de una experiencia */
+  latitude?: number;
+  longitude?: number;
+}
+
+/** Un punto de paso de una ruta, en orden */
+export interface RouteWaypoint {
+  name?: string | null;
+  latitude: number;
+  longitude: number;
 }
 
 export interface ShopRoute {
@@ -62,6 +72,7 @@ export interface ShopRoute {
   category: { _id: string; name: string; slug: string } | null;
   startLocation: ShopPlace | null;
   endLocation: ShopPlace | null;
+  waypoints?: RouteWaypoint[];
   /** La nota de las opiniones de sus experiencias (las rutas no se comentan) */
   rating?: Rating;
 }
@@ -73,6 +84,16 @@ export interface GuideBike {
   version?: string | null;
   type?: string | null;
   license?: string | null;
+  cc?: number | null;
+  hp?: number | null;
+  coverImage?: ShopImage | null;
+}
+
+/** La ficha de una moto (/api/bikes/:id): además, su apodo y lo que lleva montado */
+export interface BikeDetail extends GuideBike {
+  nickname?: string | null;
+  year?: number | null;
+  modifications?: { _id: string; type: string; title: string; description?: string | null }[];
 }
 
 /** Una experiencia del Shop: todo lo que necesita su tarjeta. */

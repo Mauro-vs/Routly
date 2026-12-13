@@ -1,0 +1,20 @@
+<section aria-labelledby="moto-titulo">
+  <ui-photo [src]="bike().coverImage?.url ?? null" [alt]="bike().coverImage?.alt || name()" [seed]="bike()._id" scene="pass" [credit]="credit()" sizes="(min-width: 900px) 340px, 92vw" />
+  <div class="body">
+    <p class="over">La moto del guía</p>
+    <h2 id="moto-titulo">{{ name() }}</h2>
+    @if (detail()?.nickname; as nickname) {<p class="nickname">«{{ nickname }}»</p>}
+    @if (facts().length > 0) {
+      <ul class="facts num">
+        @for (fact of facts(); track fact) {<li>{{ fact }}</li>}
+      </ul>
+    }
+    @if (modifications().length > 0) {
+      <ul class="mods" aria-label="Lo que lleva montado">
+        @for (item of modifications(); track item._id) {
+          <li class="chip" [attr.title]="item.description || null"><ui-icon name="wrench" /> {{ item.title }}</li>
+        }
+      </ul>
+    }
+  </div>
+</section>

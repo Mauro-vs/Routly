@@ -10,6 +10,8 @@ import { abortError } from './api-error';
 export const SHOP_URL = `${environment.apiUrl}/shop`;
 /** Escribir opiniones (con sesión): /api/reviews */
 export const REVIEWS_URL = `${environment.apiUrl}/reviews`;
+/** La ficha pública de una moto (la del guía): /api/bikes/:id */
+export const BIKES_URL = `${environment.apiUrl}/bikes`;
 /** El carrito de la sesión (siempre con login): /api/cart */
 export const CART_URL = `${environment.apiUrl}/cart`;
 /** El servicio de pagos: crear el pedido desde el carrito (/payments/checkout) */

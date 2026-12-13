@@ -65,8 +65,12 @@ details[open] summary {
   background: rgb(255 255 255 / 0.08);
 }
 
-/* El desplegable: una hoja clara bajo la placa */
+/* El desplegable: una hoja bajo la placa. Está dentro de la banda, que pone el texto en blanco: la hoja
+   vuelve a los colores de su tema */
 .panel {
+  --color-text: light-dark(#0f1a15, #eaf3ed);
+  --color-text-muted: light-dark(#4c5d53, #9db2a6);
+  --color-border: light-dark(#c5d0c8, #263a31);
   position: absolute;
   top: calc(100% + var(--space-2));
   left: 0;

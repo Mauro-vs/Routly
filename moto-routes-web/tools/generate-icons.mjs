@@ -90,6 +90,9 @@ const ICONS = [
   'funnel',
   'table',
   'chart-bar',
+  // el Shop en lista y lo del detalle
+  'rows',
+  'wrench',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

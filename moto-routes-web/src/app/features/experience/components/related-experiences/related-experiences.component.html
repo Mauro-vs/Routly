@@ -1,0 +1,13 @@
+@if (experiences().length > 0) {
+  <section class="wrap" aria-labelledby="parecidas-titulo">
+    <header class="section-head">
+      <p class="section-head__over">Sigue rodando</p>
+      <h2 id="parecidas-titulo">Experiencias parecidas</h2>
+    </header>
+    <ul>
+      @for (experience of experiences(); track experience._id) {
+        <li><app-experience-card [experience]="experience" /></li>
+      }
+    </ul>
+  </section>
+}

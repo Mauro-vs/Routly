@@ -9,7 +9,7 @@ import { Review, ReviewTargetType } from './reviews.models';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
-import { PhotoViewerComponent, ViewerPhoto } from './components/photo-viewer/photo-viewer.component';
+import { PhotoViewerComponent, ViewerPhoto } from '../../shared/ui/photo-viewer/photo-viewer.component';
 import { ReviewFormComponent } from './components/review-form/review-form.component';
 import { ReviewItemComponent } from './components/review-item/review-item.component';
 import { ReviewsAiSummaryComponent } from './components/reviews-ai-summary/reviews-ai-summary.component';

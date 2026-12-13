@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -29,8 +30,9 @@ describe('ExperiencePageComponent', () => {
   });
 
   afterEach(() => {
-    // Las opiniones y el bloque Routly IA tienen sus propios tests: aquí sus peticiones se tiran
-    http.match((request) => request.url.includes('/reviews') || request.url.startsWith('/ai'));
+    // Las opiniones, el bloque Routly IA, las parecidas y la ficha de la moto tienen sus propios tests:
+    // aquí sus peticiones se tiran
+    http.match(({ url }) => url.includes('/reviews') || url.startsWith('/ai') || url.startsWith('/api/bikes/') || url === '/api/shop/experiences');
     http.verify();
   });
 
@@ -163,6 +165,16 @@ describe('ExperiencePageComponent', () => {
     await new Promise((resolve) => setTimeout(resolve));
     harness.detectChanges();
     expect(text(element.querySelector('.form-error'))).toBe('Ya no quedan plazas en esa salida.');
+  });
+
+  it('en el móvil, elegir fecha baja a las salidas sin cambiar de página', async () => {
+    const element = await open(`/experiencias/${DETAIL.slug}`);
+    const scroll = spyOn(TestBed.inject(ViewportScroller), 'scrollToAnchor');
+    const bar = element.querySelector('app-booking-bar') as HTMLElement;
+
+    bar.querySelector('button')?.click();
+    expect(scroll).toHaveBeenCalledOnceWith('salidas-titulo');
+    expect(element.querySelector('#salidas-titulo')).not.toBeNull();
   });
 
   it('sin salidas, lo dice', async () => {

@@ -1,3 +1,31 @@
+<ng-template #fields let-plates>
+  @for (plate of plates; track plate.key) {
+    <ui-filter-group
+      [legend]="plate.label"
+      [allLabel]="plate.allLabel"
+      [options]="plate.options"
+      [value]="plate.value"
+      (valueChange)="filterChange.emit({ key: plate.key, value: $event })"
+    />
+  }
+  <ui-price-range
+    class="price"
+    [floor]="priceRange.floor"
+    [ceiling]="priceRange.ceiling"
+    [step]="priceRange.step"
+    [value]="price()"
+    (valueChange)="priceChange.emit($event)"
+  />
+  <label class="switch">
+    <input #dates type="checkbox" [checked]="withDates()" (change)="withDatesChange.emit(dates.checked)" />
+    Solo las que tienen fechas
+  </label>
+</ng-template>
+
+<section class="column" aria-label="Afinar la búsqueda">
+  <ng-container [ngTemplateOutlet]="fields" [ngTemplateOutletContext]="{ $implicit: columnPlates() }" />
+</section>
+
 <dialog #dialog aria-labelledby="filter-sheet-title" (click)="closeOnBackdrop($event)">
   <div class="sheet">
     <header>
@@ -5,27 +33,7 @@
       <button type="button" class="close" aria-label="Cerrar los filtros" (click)="close()"><ui-icon name="x" /></button>
     </header>
     <div class="groups">
-      @for (plate of plates(); track plate.key) {
-        <ui-filter-group
-          [legend]="plate.label"
-          [allLabel]="plate.allLabel"
-          [options]="plate.options"
-          [value]="plate.value"
-          (valueChange)="filterChange.emit({ key: plate.key, value: $event })"
-        />
-      }
-      <ui-price-range
-        class="price"
-        [floor]="priceRange.floor"
-        [ceiling]="priceRange.ceiling"
-        [step]="priceRange.step"
-        [value]="price()"
-        (valueChange)="priceChange.emit($event)"
-      />
-      <label class="switch">
-        <input #dates type="checkbox" [checked]="withDates()" (change)="withDatesChange.emit(dates.checked)" />
-        Solo las que tienen fechas
-      </label>
+      <ng-container [ngTemplateOutlet]="fields" [ngTemplateOutletContext]="{ $implicit: plates() }" />
     </div>
     <footer>
       <button type="button" class="btn-primary" (click)="close()">{{ resultsLabel() }}</button>

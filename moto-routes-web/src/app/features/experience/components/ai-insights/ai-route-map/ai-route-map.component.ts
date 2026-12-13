@@ -22,6 +22,10 @@ import { Piece } from '../ai-insights.store';
 /** Las teselas del mapa: las de OpenStreetMap, gratis para un uso moderado con su atribución. */
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+/** Los colores del recorrido: iguales en los dos temas, porque el mapa de debajo es siempre claro */
+const LIME = '#c6f04d';
+const ROAD = '#0c2419';
+
 const CATEGORIES: Record<string, string> = { restaurant: 'Restaurante', cafe: 'Cafetería' };
 
 /** Cómo se enseña cada tipo de sitio: en los filtros, en las tarjetas y en el mapa */
@@ -54,7 +58,6 @@ export class AiRouteMapComponent {
   readonly piece = input.required<Piece<AiRouteMap>>();
 
   private readonly mapElement = viewChild<ElementRef<HTMLElement>>('map');
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private map: Leaflet.Map | null = null;
   private mapOn: HTMLElement | null = null;
   private layers: Leaflet.LayerGroup | null = null;
@@ -167,30 +170,24 @@ export class AiRouteMapComponent {
     this.kindLayers.clear();
     this.markers.clear();
 
-    const styles = getComputedStyle(this.host.nativeElement);
-    const color = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
-    const primary = color('--color-primary', '#14663f');
-    const text = color('--color-text', '#0f1a15');
-    const surface = color('--color-surface', '#ffffff');
-
     const start: Leaflet.LatLngTuple = [data.start.latitude, data.start.longitude];
     if (data.line) {
-      // Un borde claro debajo para que la línea se lea sobre cualquier tesela
-      L.polyline(data.line, { color: surface, weight: 8, opacity: 0.9, interactive: false }).addTo(layers);
-      L.polyline(data.line, { color: primary, weight: 5, dashArray: data.routed ? undefined : '8 8' }).addTo(layers);
+      // Lima, como la línea del asfalto, con un borde oscuro para que se lea sobre cualquier tesela
+      L.polyline(data.line, { color: ROAD, weight: 10, opacity: 0.95, interactive: false }).addTo(layers);
+      L.polyline(data.line, { color: LIME, weight: 5, dashArray: data.routed ? undefined : '8 8' }).addTo(layers);
     }
 
     for (const point of data.waypoints) {
-      const marker = L.circleMarker([point.latitude, point.longitude], { radius: 6, color: primary, weight: 3, fillColor: surface, fillOpacity: 1 });
+      const marker = L.circleMarker([point.latitude, point.longitude], { radius: 7, color: ROAD, weight: 3, fillColor: LIME, fillOpacity: 1 });
       if (point.name) marker.bindTooltip(point.name, { direction: 'top', offset: [0, -6] });
       marker.addTo(layers);
     }
     if (data.end) {
-      L.circleMarker([data.end.latitude, data.end.longitude], { radius: 8, color: surface, weight: 3, fillColor: text, fillOpacity: 1 })
+      L.circleMarker([data.end.latitude, data.end.longitude], { radius: 10, color: '#ffffff', weight: 3, fillColor: ROAD, fillOpacity: 1 })
         .bindTooltip(`Llegada: ${data.end.city}`, { direction: 'top', offset: [0, -8] })
         .addTo(layers);
     }
-    L.circleMarker(start, { radius: 8, color: surface, weight: 3, fillColor: primary, fillOpacity: 1 })
+    L.circleMarker(start, { radius: 10, color: '#ffffff', weight: 3, fillColor: ROAD, fillOpacity: 1 })
       .bindTooltip(data.end ? `Salida: ${data.start.city}` : `Salida y llegada: ${data.start.city}`, { direction: 'top', offset: [0, -8] })
       .addTo(layers);
 

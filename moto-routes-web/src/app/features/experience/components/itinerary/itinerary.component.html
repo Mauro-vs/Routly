@@ -1,0 +1,18 @@
+@if (stops().length > 0) {
+  <section aria-labelledby="itinerario-titulo">
+    <h2 id="itinerario-titulo">Itinerario</h2>
+    <ol>
+      @for (stop of stops(); track $index) {
+        <li [class]="stop.kind">
+          <span class="name">{{ stop.name }}</span>
+          @if (stop.kind === 'start') {
+            <span class="km">Salida</span>
+          } @else if (stop.km !== null) {
+            <span class="km num">{{ stop.kind === 'end' ? 'Llegada · km' : 'km' }} {{ km(stop.km) }}</span>
+          }
+        </li>
+      }
+    </ol>
+    <p class="muted">Los kilómetros de cada parada son aproximados.</p>
+  </section>
+}

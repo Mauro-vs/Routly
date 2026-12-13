@@ -76,6 +76,20 @@ describe('ShopPageComponent', () => {
     expect(cards[1].textContent).toContain('Sin fechas por ahora');
   });
 
+  it('en lista, las tarjetas van tumbadas y se recuerda', async () => {
+    localStorage.removeItem('routly.shop-layout');
+    const element = await open('/experiencias');
+    experienceRequests(http)[0].flush(page(['a']));
+    await settle();
+    expect(element.querySelector('app-experience-card')?.classList).not.toContain('is-row');
+
+    element.querySelector<HTMLButtonElement>('[aria-label="En lista"]')?.click();
+    await settle();
+    expect(element.querySelector('app-experience-card')?.classList).toContain('is-row');
+    expect(localStorage.getItem('routly.shop-layout')).toBe('row');
+    localStorage.removeItem('routly.shop-layout');
+  });
+
   it('sin resultados, lo dice y deja quitar los filtros', async () => {
     const element = await open('/experiencias?buscar=nada');
     experienceRequests(http)[0].flush(page([]));

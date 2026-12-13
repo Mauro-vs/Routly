@@ -10,6 +10,8 @@
     }
   </header>
 
+  <app-reviews-ai-summary />
+
   @if (store.summary(); as summary) {
     @if (summary.count > 0) {
       <app-reviews-summary [rating]="summary" [activeStars]="store.query().stars" (toggleStars)="store.toggleStars($event)" />
@@ -19,8 +21,6 @@
   } @else if (store.status() === 'loading') {
     <ui-skeleton height="120px" />
   }
-
-  <app-reviews-ai-summary />
 
   @if (store.photos().length > 0) {
     <div class="strip">
@@ -98,5 +98,5 @@
   }
 </section>
 
-<app-photo-viewer #viewer [photos]="viewerPhotos()" />
+<ui-photo-viewer #viewer [photos]="viewerPhotos()" />
 <ui-confirm-dialog #confirm title="¿Borrar tu opinión?" message="Se quitará con sus fotos y dejará de contar en la nota." confirmLabel="Borrar" [danger]="true" />

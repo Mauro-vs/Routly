@@ -1,0 +1,37 @@
+:host {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  :host {
+    display: block;
+  }
+}
+
+.bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+p {
+  display: grid;
+  line-height: 1.2;
+}
+
+span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+strong {
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}

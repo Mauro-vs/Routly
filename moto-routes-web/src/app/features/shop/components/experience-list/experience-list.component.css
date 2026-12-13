@@ -1,8 +1,12 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: var(--space-7) var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr));
+  gap: var(--space-5) var(--space-4);
   transition: opacity var(--motion-base) var(--motion-ease);
+}
+
+.grid.is-rows {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .grid.is-stale {
@@ -36,13 +40,40 @@
   }
 }
 
+/* El hueco, con la forma de la tarjeta: la foto, las líneas y el pie */
 .ghost {
-  display: grid;
-  gap: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
 }
 
 .ghost .photo {
   height: auto;
   aspect-ratio: 4 / 3;
-  border-radius: var(--radius-lg);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-border);
+}
+
+@media (min-width: 620px) {
+  .is-rows .ghost {
+    display: grid;
+    grid-template-columns: min(38%, 300px) minmax(0, 1fr);
+  }
+
+  .is-rows .photo {
+    height: 100%;
+    aspect-ratio: auto;
+  }
 }

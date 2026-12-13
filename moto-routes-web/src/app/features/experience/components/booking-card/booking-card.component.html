@@ -1,0 +1,48 @@
+<aside class="booking" aria-labelledby="salidas-titulo">
+  <header>
+    <h2 id="salidas-titulo">Elige una salida</h2>
+    @if (priceFrom() !== null) {
+      <p class="from num">desde <strong>{{ price(priceFrom()!) }}</strong></p>
+    }
+  </header>
+  @if (departures().length > 0) {
+    <app-departure-picker
+      class="picker"
+      [departures]="departures()"
+      [selectedSlug]="selected()?.slug ?? null"
+      labelledBy="salidas-titulo"
+      (select)="select.emit($event)"
+    />
+    <div class="cta">
+      @if (selected(); as selected) {
+        <p class="summary num">{{ shortDate(selected.startAt) }} · {{ plural(selected.seatsLeft, 'plaza libre', 'plazas libres') }} · {{ price(selected.price) }} por persona</p>
+        @if (maxQuantity() > 0) {
+          <label class="field seats">
+            <span>Plazas</span>
+            <select #seats [value]="quantity()" (change)="quantity.set(+seats.value)">
+              @for (option of options(); track option) {
+                <option [value]="option">{{ option }}</option>
+              }
+            </select>
+            <span class="total num"><span class="muted">Total</span> <strong>{{ price(selected.price * quantity()) }}</strong></span>
+          </label>
+        }
+      } @else {
+        <p class="muted">Elige una fecha para añadirla al carrito.</p>
+      }
+      <button type="button" class="btn-primary reserve" [disabled]="!selected() || maxQuantity() === 0 || adding()" (click)="add.emit()">
+        <ui-icon name="shopping-cart" /> Añadir al carrito
+      </button>
+      @if (added() === false) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
+      <p class="reason" role="status">
+        @if (added() === true) {
+          Añadido a tu carrito. <a routerLink="/carrito">Ver carrito</a>
+        }
+      </p>
+    </div>
+  } @else {
+    <p class="reason">Aún no hay salidas programadas para esta experiencia. Vuelve pronto o mira otras salidas de {{ hostName() ?? 'su anfitrión' }}.</p>
+  }
+</aside>

@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  width: min(100%, 320px);
+}
+
+svg {
+  display: block;
+  width: 100%;
+}
+
+.hill {
+  fill: var(--color-primary-soft);
+}
+
+.asphalt {
+  fill: var(--color-band);
+}
+
+.line {
+  stroke: var(--color-accent);
+  stroke-dasharray: 10 9;
+  stroke-width: 3;
+}
+
+.leg {
+  stroke: var(--color-border-strong);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.board {
+  fill: var(--plate-paper);
+  stroke: var(--plate-ink);
+  stroke-width: 3;
+}
+
+.stripe {
+  fill: var(--sign);
+}
+
+.light {
+  fill: var(--color-accent);
+  stroke: var(--plate-ink);
+  stroke-width: 3;
+}

@@ -10,7 +10,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgb(5 12 9 / 0.88);
+  background: rgb(5 12 9 / 0.92);
 }
 
 figure {
@@ -31,7 +31,9 @@ img {
 
 figcaption {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
   color: rgb(255 255 255 / 0.8);
 }
@@ -50,7 +52,8 @@ button {
   cursor: pointer;
 }
 
-button:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

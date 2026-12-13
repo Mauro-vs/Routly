@@ -133,16 +133,17 @@ src/app/
 │                           el chat (ChatStore)
 ├── shared/                 Piezas reutilizables, sin lógica de negocio
 │   ├── ui/                 Carrusel, búsqueda, filtros, filtros puestos, paginación, foto,
-│   │                       dificultad, icono, marca, monograma y esqueleto
+│   │                       dificultad, icono, marca, monograma, esqueleto, visor de fotos y carretera cortada
 │   └── utils/              Formato de precios, fechas, horas, cifras y plurales
 ├── features/
 │   ├── home/               HomeStore, el panel de orientación y una pieza por sección (cifras, tablón,
 │   │                       destacadas, carriles, cómo funciona, opiniones, guías y banda final)
 │   ├── credits/            /creditos: las fotos con su autor, su página y su licencia
-│   ├── shop/               ShopStore, la URL (shop-query.ts), el pórtico de filtros, la hoja
-│   │                       de filtros del móvil y la lista de experiencias (lista + tarjeta)
-│   ├── experience/         ExperienceStore, la galería, el cartel de la ruta, la elección de salida
-│   │                       y el bloque Routly IA (AiInsightsStore)
+│   ├── shop/               ShopStore, la URL (shop-query.ts), el pórtico de filtros, los
+│   │                       filtros finos (columna u hoja del móvil) y la lista de experiencias (lista + tarjeta)
+│   ├── experience/         ExperienceStore, la galería, el cartel de la ruta, el itinerario, la taquilla,
+│   │                       el guía y su moto, las parecidas (ExperienceExtrasStore) y el bloque
+│   │                       Routly IA (AiInsightsStore)
 │   ├── reviews/            ReviewsStore (lista, la mía, escribir, fotos y resumen IA) y sus piezas
 │   ├── cart/               /carrito en tres pasos: la página y su UI (las líneas, los asistentes, el pago,
 │   │                       payment-form y order-summary)
@@ -170,8 +171,8 @@ Reglas:
 |---|---|
 | `/` | **Home.** Una carretera a sangre y, encima, el panel de orientación: una fila por tipo de carretera (con cuántas experiencias tiene) que lleva al Shop filtrado, y la búsqueda. Debajo, cuatro cifras, el tablón de próximas salidas (foto, fecha, recorrido, hora, plazas que quedan y precio), las destacadas en mosaico, los destinos, cómo funciona, los tipos de carretera, tres opiniones, los guías y una banda final. `/#destinos` y `/#guias` llevan a su sección |
 | `/creditos` | **Créditos de las fotos**: todas, con su autor, su página y su licencia |
-| `/experiencias` | **Shop.** El pórtico de filtros (carretera, destino, guía) y la búsqueda; el recuento y el orden; una franja con la dificultad, "Solo con fechas" y el slider de precio; los filtros puestos, las tarjetas (con la placa del tipo de carretera, la próxima salida y el precio) y la paginación. En el móvil, los filtros van en una hoja que sube desde abajo |
-| `/experiencias/:slug` | **Detalle.** La galería, el cartel de la ruta, lo práctico, el anfitrión y la taquilla: las salidas como billetes (matriz con la fecha, perforación, horario, plazas y precio), cuántas plazas y "Añadir al carrito" (sin sesión, lleva a entrar y vuelve). En el móvil, una barra fija abajo con la salida elegida |
+| `/experiencias` | **Shop.** El pórtico de filtros (carretera, destino, guía) y la búsqueda, sobre la foto del tipo de carretera elegido; una columna con la dificultad, el precio y "Solo las que tienen fechas"; el recuento, el orden, los filtros puestos, las tarjetas (categoría, km, recorrido, nota, duración, dificultad, próxima salida y precio) en rejilla o en lista (se recuerda en el navegador) y la paginación. En el móvil, los filtros van en una hoja que sube desde abajo |
+| `/experiencias/:slug` | **Detalle.** La galería en mosaico con su visor a pantalla completa, el cartel de la ruta, lo práctico, el itinerario (los km de cada parada son aproximados: se reparten según la distancia entre puntos), el mapa, el anfitrión, la moto del guía, las opiniones, tres experiencias parecidas y la taquilla, fija al bajar: las salidas como billetes (matriz con la fecha, perforación, horario, plazas y precio), cuántas plazas y "Añadir al carrito" (sin sesión, lleva a entrar y vuelve). En el móvil, una barra fija abajo: elegir fecha, añadir al carrito o verlo |
 | `/entrar` | **Entrar**, con correo y contraseña. Solo sin sesión (`guestGuard`). Con `?volver=` vuelve a donde iba |
 | `/registro` | **Crear cuenta** de rider: nombre, correo y contraseña (8 caracteres con letras y números). Abre la sesión al momento |
 | `/mi-cuenta` | **Mi cuenta** (`authGuard`), con su menú (pestañas en el móvil): **resumen** (el perfil completado, lo que falta y la próxima salida), **datos** personales, **documento** (enmascarado, con consentimiento), **compras**, **entradas**, **seguridad** (contraseña y cerrar sesión aquí o en todos) y **privacidad**. El admin no tiene documento, compras ni entradas (`buyerGuard`) |
@@ -185,8 +186,8 @@ Reglas:
 
 <table>
   <tr>
-    <td width="50%"><img src="../docs/screenshots/web-shop.png" alt="Shop filtrado por Costa, con el pórtico de filtros y las tarjetas con su hito kilométrico"></td>
-    <td width="50%"><img src="../docs/screenshots/web-detalle.png" alt="Detalle de una experiencia con el cartel de la ruta y las salidas como billetes"></td>
+    <td width="50%"><img src="../docs/screenshots/web-shop.jpg" alt="Shop filtrado por Costa, con el pórtico de filtros y las tarjetas con su hito kilométrico"></td>
+    <td width="50%"><img src="../docs/screenshots/web-detalle.jpg" alt="Detalle de una experiencia con la galería en mosaico, el cartel de la ruta y las salidas como billetes"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Shop</b>: los filtros, la búsqueda y la página van en la URL</sub></td>
@@ -412,7 +413,7 @@ En desarrollo, `proxy.conf.json` manda `/auth` a `http://localhost:3002`, así q
 
 ### Rendimiento
 
-- **Carga diferida por rutas.** Cada pantalla es un trozo que se pide al entrar en ella (el Home, unos 11 kB; el Shop, unos 10 kB; el detalle, unos 6 kB). Al entrar se descargan unos 111 kB.
+- **Carga diferida por rutas.** Cada pantalla es un trozo que se pide al entrar en ella (el Home, unos 11 kB; el Shop, unos 11 kB; el detalle, unos 18 kB). Al entrar se descargan unos 112 kB.
 - **Solo se pide lo que se ve.** Una página de 12 experiencias en el Shop. El Home pide las experiencias una vez (`limit=50`) y de ellas saca el total, las cifras y las destacadas; las plazas del tablón y las opiniones llegan después, sin hacer esperar a la página, y si fallan se queda sin ellas.
 - **Imágenes con su caja reservada** (`aspect-ratio`, `width` y `height`) y carga diferida; la primera de la página (la portada del Home, la primera foto de la galería), con `fetchpriority="high"`. `ui-photo` monta el `srcset` con las CDN que dan la foto a otro ancho (Unsplash y Wikimedia).
 - **Peticiones sin repetir ni pisarse:** ver [Peticiones sin carreras](#peticiones-sin-carreras).
@@ -622,7 +623,7 @@ Nada desborda, las tarjetas de una fila quedan alineadas y no aparece ningún `u
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-356 tests en 65 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
+383 tests en 69 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
 
 | Spec | Qué prueba |
 |---|---|

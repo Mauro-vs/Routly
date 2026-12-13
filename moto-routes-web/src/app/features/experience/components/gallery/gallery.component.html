@@ -1,13 +1,27 @@
-@if (images().length > 0) {
-  <ui-carousel [label]="'Fotos de ' + title()">
-    @for (image of images(); track image._id; let first = $first; let i = $index) {
-      <figure class="slide" tabindex="0" [attr.aria-label]="'Foto ' + (i + 1) + ' de ' + images().length">
-        <ui-photo [src]="image.url" [alt]="image.alt || title()" [seed]="seed() + i" [scene]="scene()" [priority]="first" />
-      </figure>
+@if (photos().length > 0) {
+  <ul #track class="mosaic" [attr.data-tiles]="tiles()" [attr.aria-label]="'Fotos de ' + title()" (scroll)="onScroll(track)">
+    @for (photo of photos(); track photo._id; let first = $first; let i = $index) {
+      <li [class.extra]="i >= tiles()">
+        <ui-photo
+          [src]="photo.url"
+          [alt]="photo.alt"
+          [seed]="seed() + i"
+          [scene]="scene()"
+          [priority]="first"
+          [credit]="first ? photo.credit : null"
+          [sizes]="first ? '(min-width: 1240px) 760px, (min-width: 760px) 62vw, 100vw' : '(min-width: 1240px) 380px, (min-width: 760px) 31vw, 100vw'"
+        />
+        <button type="button" [attr.aria-label]="'Ver en grande la foto ' + (i + 1) + ' de ' + photos().length" (click)="viewer.open(i)"></button>
+      </li>
     }
-  </ui-carousel>
+  </ul>
+  @if (photos().length > 1) {
+    <button type="button" class="all" (click)="viewer.open(0)"><ui-icon name="images" /> Ver las {{ photos().length }} fotos</button>
+    <p class="dots" aria-hidden="true">
+      @for (photo of photos(); track photo._id; let i = $index) {<i [class.on]="i === current()"></i>}
+    </p>
+  }
+  <ui-photo-viewer #viewer [photos]="photos()" [label]="'Fotos de ' + title()" />
 } @else {
-  <figure class="slide single">
-    <ui-photo [src]="null" [seed]="seed()" [scene]="scene()" [alt]="'Sin fotos de ' + title() + ' todavía'" />
-  </figure>
+  <ui-photo class="single" [src]="null" [seed]="seed()" [scene]="scene()" [alt]="'Sin fotos de ' + title() + ' todavía'" />
 }

@@ -20,14 +20,34 @@
   @default {
     <section class="on-band head" [attr.aria-busy]="store.status() === 'loading'">
       <div class="wrap">
-        <button type="button" class="back" (click)="back()"><ui-icon name="arrow-left" /> Volver a las experiencias</button>
+        <div class="path">
+          <button type="button" class="back" (click)="back()"><ui-icon name="arrow-left" /> Volver</button>
+          <nav aria-label="Migas de pan">
+            <a routerLink="/">Inicio</a>
+            <ui-icon name="caret-right" />
+            <a routerLink="/experiencias">Experiencias</a>
+            @if (experience()?.route?.category; as category) {
+              <ui-icon name="caret-right" />
+              <a routerLink="/experiencias" [queryParams]="{ categoria: category.slug }">{{ category.name }}</a>
+            }
+          </nav>
+        </div>
         @if (experience(); as experience) {
           <h1 [class.is-long]="experience.title.length > 60">{{ experience.title }}</h1>
-          <p class="sub">
-            @if (experience.route?.category; as category) {<span>{{ category.name }}</span>}
-            @if (experience.host; as host) {<span>con {{ host.name }}</span>}
-            @if (experience.priceFrom !== null) {<span class="num">desde {{ price(experience.priceFrom) }}</span>}
-          </p>
+          <div class="sub">
+            @if (experience.route?.category; as category) {<span class="badge badge--lime">{{ category.name }}</span>}
+            @if (experience.rating; as score) {
+              @if (score.count > 0) {
+                <button type="button" class="score num" (click)="goTo('opiniones')">
+                  <ui-stars [value]="score.average" /> {{ rating(score.average) }} <span>({{ plural(score.count, 'opinión', 'opiniones') }})</span>
+                </button>
+              }
+            }
+            @if (experience.route?.startLocation; as place) {
+              <span><ui-icon name="map-pin" /> {{ place.city }}@if (place.region) {, {{ place.region }}}</span>
+            }
+            @if (experience.host; as host) {<span><ui-monogram [name]="host.name" /> con {{ host.name }}</span>}
+          </div>
         } @else {
           <ui-skeleton class="title-skeleton" width="min(560px, 80%)" height="48px" />
         }
@@ -60,93 +80,54 @@
             <div><dt><ui-icon name="clock" /> Duración</dt><dd class="num">{{ hours(experience.duration) }}</dd></div>
             <div><dt><ui-icon name="translate" /> Idioma</dt><dd>{{ language(experience.language) }}</dd></div>
             <div><dt><ui-icon name="users" /> Participantes</dt><dd class="num">De {{ experience.minParticipants }} a {{ experience.maxParticipants }}</dd></div>
-            @if (experience.guideBike; as bike) {
-              <div><dt><ui-icon name="motorcycle" /> Moto del guía</dt><dd>{{ bike.brand }} {{ bike.model }}@if (bike.version) { {{ bike.version }}}</dd></div>
-            }
           </dl>
 
-          <!-- Routly IA: resumen, el tiempo de las salidas, paradas, qué llevar y preguntas -->
+          @if (experience.route; as route) {
+            <app-itinerary [route]="route" />
+          }
+
+          <!-- Routly IA: resumen, el mapa, el tiempo de las salidas, paradas, qué llevar y preguntas -->
           <app-ai-insights [slug]="experience.slug" />
 
           @if (experience.host; as host) {
-            <section class="host" aria-labelledby="anfitrion-titulo">
-              <ui-photo class="host-photo" [src]="host.coverImage?.url ?? null" [seed]="host.slug" alt="" />
-              <div>
-                <h2 id="anfitrion-titulo">Tu anfitrión: {{ host.name }}</h2>
-                <p>{{ host.biography || 'Aún no ha contado nada sobre sí mismo.' }}</p>
-                <p class="host-links">
-                  <a [routerLink]="['/guias', host.slug]">Ver la ficha de {{ host.name }}</a>
-                  <a [routerLink]="['/experiencias']" [queryParams]="{ anfitrion: host.slug }">Más salidas con {{ host.name }}</a>
-                </p>
-              </div>
-            </section>
+            <app-host-panel [host]="host" [language]="language(experience.language)" />
+          }
+          @if (experience.guideBike; as bike) {
+            <app-guide-bike [bike]="bike" [detail]="extras.bike()" />
           }
 
           <app-reviews-section type="experience" [slug]="experience.slug" [targetId]="experience._id" [name]="experience.title" />
         </div>
 
-        <aside class="booking" aria-labelledby="salidas-titulo">
-          <header class="booking-head">
-            <h2 id="salidas-titulo">Elige una salida</h2>
-            @if (experience.priceFrom !== null) {
-              <p class="booking-from num">desde <strong>{{ price(experience.priceFrom) }}</strong></p>
-            }
-          </header>
-          @if (store.departures().length > 0) {
-            <app-departure-picker
-              [departures]="store.departures()"
-              [selectedSlug]="store.selected()?.slug ?? null"
-              labelledBy="salidas-titulo"
-              (select)="store.select($event)"
-            />
-            <div class="cta">
-              @if (store.selected(); as selected) {
-                <p class="summary num">{{ shortDate(selected.startAt) }} · {{ plural(selected.seatsLeft, 'plaza libre', 'plazas libres') }} · {{ price(selected.price) }} por persona</p>
-                @if (maxQuantity() > 0) {
-                  <label class="field seats">
-                    <span>Plazas</span>
-                    <select #seats [value]="quantity()" (change)="quantity.set(+seats.value)">
-                      @for (option of quantityOptions(); track option) {
-                        <option [value]="option">{{ option }}</option>
-                      }
-                    </select>
-                    <strong class="num">{{ price(selected.price * quantity()) }}</strong>
-                  </label>
-                }
-              } @else {
-                <p class="summary muted">Elige una fecha para añadirla al carrito.</p>
-              }
-              <button type="button" class="btn-primary reserve" [disabled]="!store.selected() || maxQuantity() === 0 || cart.adding()" (click)="addToCart()">
-                <ui-icon name="shopping-cart" /> Añadir al carrito
-              </button>
-              @if (added() === false) {
-                <p class="form-error" role="alert">{{ cart.error() }}</p>
-              }
-              <p class="reason" role="status">
-                @if (added() === true) {
-                  Añadido a tu carrito. <a routerLink="/carrito">Ver carrito</a>
-                }
-              </p>
-            </div>
-          } @else {
-            <p class="no-dates">Aún no hay salidas programadas para esta experiencia. Vuelve pronto o mira otras salidas de {{ experience.host?.name ?? 'su anfitrión' }}.</p>
-          }
-        </aside>
-
-        <!-- En el móvil, la salida elegida y el botón siempre a la vista, abajo -->
-        @if (store.departures().length > 0) {
-          <div class="mobile-bar on-band" aria-hidden="true">
-            <p class="num">
-              @if (store.selected(); as selected) {
-                <strong>{{ shortDate(selected.startAt) }}</strong> · {{ price(selected.price) }}
-              } @else {
-                desde <strong>{{ price(experience.priceFrom ?? 0) }}</strong>
-              }
-            </p>
-            <a class="btn-primary" href="#salidas-titulo" tabindex="-1">{{ store.selected() ? 'Añadir al carrito' : 'Elegir fecha' }}</a>
-          </div>
-        }
+        <app-booking-card
+          class="booking"
+          [departures]="store.departures()"
+          [selected]="store.selected()"
+          [priceFrom]="experience.priceFrom"
+          [hostName]="experience.host?.name ?? null"
+          [maxQuantity]="maxQuantity()"
+          [(quantity)]="quantity"
+          [adding]="cart.adding()"
+          [added]="added()"
+          [error]="cart.error()"
+          (select)="store.select($event)"
+          (add)="addToCart()"
+        />
       </div>
+
+      <app-related-experiences [experiences]="extras.related()" />
+
+      @if (store.departures().length > 0) {
+        <app-booking-bar
+          [selected]="store.selected()"
+          [quantity]="quantity()"
+          [priceFrom]="experience.priceFrom"
+          [adding]="cart.adding()"
+          [added]="added()"
+          (choose)="goTo('salidas-titulo')"
+          (add)="addToCart()"
+        />
+      }
     }
   }
 }

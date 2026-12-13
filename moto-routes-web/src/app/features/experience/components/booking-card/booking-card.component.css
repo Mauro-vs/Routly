@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+
+/* La taquilla: un panel con su cabecera de señal verde */
+.booking {
+  --notch-bg: var(--color-surface-raised);
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-2);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-4) * -1);
+  padding: var(--space-4) var(--space-5);
+  background: var(--sign);
+  color: var(--on-sign);
+}
+
+h2 {
+  font-size: var(--text-xl);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.from {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.from strong {
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.cta {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+.summary {
+  font-weight: 700;
+}
+
+/* Cuántas plazas añadir y lo que cuestan (el select, de forms.css) */
+.seats {
+  display: flex;
+  align-items: center;
+}
+
+.total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.total strong {
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.reserve {
+  width: 100%;
+}
+
+.reserve:disabled {
+  opacity: 1;
+  color: var(--color-text-muted);
+}
+
+.reserve:disabled::before,
+.reserve:disabled:hover::before {
+  background: var(--color-surface-2);
+}
+
+.reason {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.reason:empty {
+  display: none;
+}
+
+/* Fija al bajar: si hay muchas salidas, se desplazan ellas y el botón sigue a la vista. El hueco de
+   arriba es para el sello de la elegida, que asoma */
+@media (min-width: 901px) {
+  .picker {
+    max-height: max(200px, calc(100vh - var(--sticky-top) - 330px));
+    margin-inline: calc(var(--space-2) * -1);
+    padding: 12px var(--space-2) 4px;
+    overflow-y: auto;
+  }
+}

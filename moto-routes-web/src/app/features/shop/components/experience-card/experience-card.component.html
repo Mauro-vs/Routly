@@ -1,9 +1,14 @@
 <a [routerLink]="['/experiencias', experience().slug]">
   <div class="media">
-    <ui-photo [src]="experience().coverImage?.url ?? null" [seed]="experience().slug" [scene]="scene()" alt="" />
+    <ui-photo
+      [src]="experience().coverImage?.url ?? null"
+      [seed]="experience().slug"
+      [scene]="scene()"
+      sizes="(min-width: 1240px) 290px, (min-width: 620px) 45vw, 92vw"
+      alt=""
+    />
     @if (route()?.category; as category) {
-      <!-- El tipo de carretera, como una placa de señal: verde con su filete blanco -->
-      <span class="plate">{{ category.name }}</span>
+      <span class="badge badge--lime">{{ category.name }}</span>
     }
     @if (route()) {
       <span class="km num"><span class="cap" aria-hidden="true"></span><strong>{{ km() }}</strong> km</span>
@@ -11,9 +16,6 @@
   </div>
   <div class="body">
     <h3>{{ experience().title }}</h3>
-    @if (experience().rating?.count; as count) {
-      <p class="rating"><ui-stars [value]="experience().rating!.average" /> <span class="num">{{ ratingText(count) }}</span></p>
-    }
     @if (route(); as route) {
       <p class="where">
         <span>{{ route.startLocation?.city }}</span>
@@ -21,22 +23,28 @@
           <ui-icon name="arrow-right" class="to" /><span class="sr-only"> hasta </span><span>{{ route.endLocation.city }}</span>
         }
       </p>
-      <p class="meta">
-        <span class="num">{{ hours() }} de ruta</span>
-        <ui-difficulty [value]="route.difficulty" />
-        @if (experience().host; as host) {
-          <span class="host">con {{ host.name }}</span>
-        }
-      </p>
     }
+    @if (experience().rating; as score) {
+      @if (score.count > 0) {
+        <p class="rating num">
+          <ui-stars [value]="score.average" /><strong aria-hidden="true">{{ rating(score.average) }}</strong>
+          <span class="muted">({{ score.count }}<span class="sr-only"> opiniones</span>)</span>
+        </p>
+      }
+    }
+    <p class="meta">
+      <span class="num"><ui-icon name="clock" /> {{ hours() }}</span>
+      @if (route(); as route) {<ui-difficulty [value]="route.difficulty" />}
+      @if (experience().host; as host) {<span class="host">con {{ host.name }}</span>}
+    </p>
     <div class="bottom">
       @if (experience().nextDepartureAt; as next) {
-        <p class="next">
+        <p>
           <span class="label">Próxima salida</span>
           <strong class="num">{{ date(next) }}</strong>
         </p>
       } @else {
-        <p class="next none"><span class="label">Sin fechas por ahora</span></p>
+        <p class="none">Sin fechas por ahora</p>
       }
       @if (experience().priceFrom !== null) {
         <p class="price"><span class="label">desde</span> <strong class="num">{{ price() }}</strong></p>

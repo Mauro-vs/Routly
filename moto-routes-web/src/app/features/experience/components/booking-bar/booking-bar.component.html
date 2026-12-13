@@ -1,0 +1,16 @@
+<div class="bar on-band" role="region" aria-label="Reservar">
+  <p class="num">
+    @if (selected(); as selected) {
+      <span>{{ shortDate(selected.startAt) }}</span> <strong>{{ price(selected.price * quantity()) }}</strong>
+    } @else if (priceFrom() !== null) {
+      <span>desde</span> <strong>{{ price(priceFrom()!) }}</strong>
+    }
+  </p>
+  @if (added() === true) {
+    <a class="btn-primary" routerLink="/carrito">Ver carrito</a>
+  } @else if (selected()) {
+    <button type="button" class="btn-primary" [disabled]="adding()" (click)="add.emit()">Añadir al carrito</button>
+  } @else {
+    <button type="button" class="btn-primary" (click)="choose.emit()">Elegir fecha</button>
+  }
+</div>

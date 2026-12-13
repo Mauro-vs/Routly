@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+h2 {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+ol {
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-band) var(--texture-topo);
+  color: var(--color-on-band);
+}
+
+/* La carretera baja por la izquierda: la línea discontinua entre parada y parada */
+li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 0 var(--space-5) 36px;
+}
+
+li:last-child {
+  padding-bottom: 0;
+}
+
+li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: -4px;
+  left: 8px;
+  width: 3px;
+  background: repeating-linear-gradient(var(--color-accent) 0 9px, transparent 9px 16px);
+}
+
+li::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 1px;
+  width: 17px;
+  height: 17px;
+  border: 4px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-band);
+}
+
+.start::after,
+.end::after {
+  background: var(--color-accent);
+}
+
+.name {
+  font-weight: 650;
+}
+
+.start .name,
+.end .name {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.km {
+  flex: none;
+  color: var(--color-on-band-muted);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+p {
+  font-size: var(--text-sm);
+}

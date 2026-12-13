@@ -13,7 +13,7 @@
   min-height: 84px;
   border: 2px dashed var(--color-border-strong);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
   cursor: pointer;
   transition:
     border-color var(--motion-fast) var(--motion-ease),
@@ -66,9 +66,21 @@
   outline-offset: 3px;
 }
 
+/* La completa: apagada, pero se lee */
 .ticket.is-full {
+  border-color: var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
   cursor: not-allowed;
-  opacity: 0.55;
+}
+
+.is-full .price {
+  font-weight: 650;
+  text-decoration: line-through;
+}
+
+.is-full .arrow {
+  color: inherit;
 }
 
 .stub {

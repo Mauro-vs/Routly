@@ -1,0 +1,13 @@
+<section class="host" aria-labelledby="anfitrion-titulo">
+  <ui-photo [src]="host().coverImage?.url ?? null" [seed]="host().slug" sizes="(min-width: 900px) 740px, 92vw" alt="" />
+  <div class="body">
+    <ui-monogram [name]="host().name" />
+    <h2 id="anfitrion-titulo">Tu anfitrión: {{ host().name }}</h2>
+    <p>{{ host().biography || 'Aún no ha contado nada sobre sí mismo.' }}</p>
+    <p class="language"><ui-icon name="translate" /> Esta salida se guía en {{ language().toLowerCase() }}</p>
+    <p class="links">
+      <a [routerLink]="['/guias', host().slug]">Ver la ficha de {{ host().name }}</a>
+      <a [routerLink]="['/experiencias']" [queryParams]="{ anfitrion: host().slug }">Más salidas con {{ host().name }}</a>
+    </p>
+  </div>
+</section>

@@ -2,7 +2,7 @@
   <h2 id="ia-recorrido">El recorrido</h2>
   @switch (piece().status) {
     @case ('loading') {
-      <ui-skeleton height="360px" aria-hidden="true" />
+      <ui-skeleton height="460px" aria-hidden="true" />
     }
     @case ('ready') {
       @if (piece().data; as data) {
@@ -29,7 +29,7 @@
             <li><span class="dot dot--waypoint"></span>Puntos de paso</li>
           }
           @if (data.end) {
-            <li><span class="dot dot--end"></span>Llegada</li>
+            <li><span class="dot"></span>Llegada</li>
           }
         </ul>
         @if (!data.routed && data.line) {
