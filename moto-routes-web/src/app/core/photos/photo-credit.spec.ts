@@ -1,4 +1,4 @@
-import { PhotoCredit, creditFor, creditLabel } from './photo-credit';
+import { PhotoCredit, creditFor, creditLabel, photoById } from './photo-credit';
 import { HOME_HERO_ID, PHOTO_CREDITS } from './photo-credits';
 
 describe('photo-credit', () => {
@@ -22,6 +22,7 @@ describe('photo-credit', () => {
   });
 
   it('la foto del hero del Home está entre los créditos', () => {
-    expect(PHOTO_CREDITS.some((credit) => credit.id === HOME_HERO_ID)).toBeTrue();
+    expect(photoById(HOME_HERO_ID, PHOTO_CREDITS).place).toBe('Sa Calobra, Mallorca');
+    expect(() => photoById('no-existe', PHOTO_CREDITS)).toThrowError(/Unknown photo/);
   });
 });

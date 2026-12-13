@@ -1,0 +1,51 @@
+@if (loading() || experiences().length > 0) {
+  <section aria-labelledby="destacadas-titulo" [attr.aria-busy]="loading()">
+    <header class="section-head">
+      <p class="section-head__over">Las mejor valoradas</p>
+      <h2 id="destacadas-titulo">Experiencias destacadas</h2>
+      <a class="section-head__link" routerLink="/experiencias">Ver todas</a>
+    </header>
+    @if (loading()) {
+      <div class="mosaic" data-size="5" aria-hidden="true">
+        @for (item of placeholders; track item) {
+          <ui-skeleton class="tile" height="100%" radius="var(--radius-xl)" />
+        }
+      </div>
+    } @else {
+      <ul class="mosaic" [attr.data-size]="experiences().length">
+        @for (experience of experiences(); track experience._id; let first = $first) {
+          <li class="tile">
+            <a class="card card--media" [routerLink]="['/experiencias', experience.slug]">
+              <ui-photo
+                class="card__photo"
+                [src]="experience.coverImage?.url ?? null"
+                [seed]="experience.slug"
+                [scene]="scene(experience.route?.category?.name)"
+                [sizes]="first ? '(min-width: 1000px) 600px, 92vw' : '(min-width: 1000px) 300px, (min-width: 620px) 46vw, 92vw'"
+                alt=""
+              />
+              <div class="card__body">
+                @if (experience.route?.category; as category) {
+                  <span class="badge badge--lime">{{ category.name }}</span>
+                }
+                <h3>{{ experience.title }}</h3>
+                @if (experience.rating && experience.rating.count > 0) {
+                  <p class="rating num">
+                    <ui-stars [value]="experience.rating.average" />
+                    <span aria-hidden="true">{{ rating(experience.rating.average) }}</span>
+                    <span class="muted">({{ experience.rating.count }}<span class="sr-only"> opiniones</span>)</span>
+                  </p>
+                }
+                <p class="facts num">
+                  <span>{{ hours(experience.duration) }}</span>
+                  @if (experience.nextDepartureAt; as next) {<span>{{ date(next) }}</span>}
+                  @if (experience.priceFrom !== null) {<span>desde <strong>{{ price(experience.priceFrom) }}</strong></span>}
+                </p>
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

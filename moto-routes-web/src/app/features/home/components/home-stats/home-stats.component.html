@@ -1,0 +1,16 @@
+@if (loading()) {
+  <div class="wrap figures" aria-hidden="true">
+    @for (item of placeholders; track item) {
+      <div class="kpi"><ui-skeleton width="60%" height="16px" /><ui-skeleton width="45%" height="38px" /></div>
+    }
+  </div>
+} @else if (stats().experiences > 0) {
+  <dl class="wrap figures">
+    @for (figure of figures(); track figure.label) {
+      <div class="kpi">
+        <dt class="kpi__label">{{ figure.label }}</dt>
+        <dd class="kpi__value">{{ figure.value }}@if (figure.unit) {<span class="kpi__unit">{{ figure.unit }}</span>}</dd>
+      </div>
+    }
+  </dl>
+}

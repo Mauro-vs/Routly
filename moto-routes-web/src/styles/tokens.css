@@ -177,6 +177,8 @@
   --layout-content-web: 1240px;
   --gutter: clamp(16px, 4vw, 48px);
   --layout-header: 64px;
+  /* dónde se para lo que se queda fijo al bajar: debajo de la cabecera */
+  --sticky-top: calc(var(--layout-header) + var(--space-5));
   /* el panel de orientación y sus placas */
   --sign: #14663f;
   --on-sign: #ffffff;

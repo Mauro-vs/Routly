@@ -1,83 +1,55 @@
 :host {
   display: block;
-  width: clamp(232px, 24vw, 290px);
+  /* en escritorio, cuatro por fila justas */
+  width: max(232px, calc((min(100vw, var(--layout-content-web)) - 2 * var(--gutter) - 3 * var(--space-4)) / 4));
 }
 
-ui-photo {
-  flex: none;
-}
-
-/* Toda la tarjeta alta como la más alta de la fila (el carrusel las estira), y la placa
-   ocupa lo que sobre: con un nombre largo en una, las placas de las demás crecen con ella */
-a {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  color: inherit;
+.card {
+  aspect-ratio: 4 / 5;
   text-decoration: none;
-  border-radius: var(--radius-lg);
 }
 
-ui-photo {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+/* Los tipos de carretera son más altos que los destinos */
+.kind-route {
+  aspect-ratio: 3 / 5;
 }
 
-ui-photo ::ng-deep img,
-ui-photo ::ng-deep svg {
-  transition: transform var(--motion-slow) var(--motion-ease);
-}
-
-a:hover ui-photo ::ng-deep img,
-a:hover ui-photo ::ng-deep svg {
-  transform: scale(1.03);
-}
-
-.plate {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 50px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+.card__body {
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
 }
 
 .name {
-  min-width: 0;
-  font-size: 18px;
+  font-size: var(--text-2xl);
   font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
-.count {
-  flex: none;
-  font-size: var(--text-sm);
-  font-weight: 650;
-}
-
-.plate--town {
+/* La placa de entrada a la población */
+.kind-town .name {
+  padding: 5px 14px 7px;
   border: 3px solid var(--plate-ink);
-  border-top: 0;
+  border-radius: var(--radius-lg);
+  outline: 2px solid var(--plate-paper);
   background: var(--plate-paper);
   color: var(--plate-ink);
+  font-size: var(--text-lg);
 }
 
-.plate--route {
-  background: var(--sign);
-  color: var(--on-sign);
-}
-
-.plate--guide {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.count {
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
 @media (max-width: 560px) {
   :host {
     width: 78vw;
+  }
+
+  .kind-route {
+    aspect-ratio: 4 / 5;
   }
 }

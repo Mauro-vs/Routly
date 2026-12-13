@@ -1,8 +1,9 @@
+import { ViewportScroller } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
 import { HomePageComponent } from './home-page.component';
 import { flushHome } from './testing/home.fixtures';
@@ -92,6 +93,17 @@ describe('HomePageComponent', () => {
     expect(hrefs('#destinos ui-carousel a')).toEqual(['/experiencias?ubicacion=jaca-1']);
     expect(hrefs('#carreteras ui-carousel a')).toEqual(['/experiencias?categoria=montana-1', '/experiencias?categoria=costa-2']);
     expect(hrefs('#guias ui-carousel a')).toEqual(['/guias/pablo-ortega-1']);
+  });
+
+  it('al llegar con /#destinos, va a la sección en cuanto está pintada', async () => {
+    const scroll = spyOn(TestBed.inject(ViewportScroller), 'scrollToAnchor');
+    TestBed.inject(ActivatedRoute).snapshot.fragment = 'destinos';
+    expect(scroll).not.toHaveBeenCalled();
+
+    flushHome(http);
+    await settle();
+
+    expect(scroll).toHaveBeenCalledOnceWith('destinos');
   });
 
   it('un carrusel sin elementos no se enseña', async () => {

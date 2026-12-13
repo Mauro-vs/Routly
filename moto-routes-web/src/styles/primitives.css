@@ -191,6 +191,8 @@
   color: #fff;
   --color-text: #fff;
   --color-text-muted: rgb(255 255 255 / 0.86);
+  --color-star: #f2c14e;
+  --color-star-off: rgb(255 255 255 / 0.35);
 }
 
 .card--media > .card__photo {

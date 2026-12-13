@@ -135,6 +135,11 @@ export const routes: Routes = [
     children: [],
   },
   {
+    path: 'creditos',
+    title: 'Créditos de las fotos',
+    loadComponent: () => import('./features/credits/credits-page.component').then((m) => m.CreditsPageComponent),
+  },
+  {
     path: '**',
     title: 'Página no encontrada',
     loadComponent: () => import('./features/not-found/not-found-page.component').then((m) => m.NotFoundPageComponent),

@@ -21,14 +21,15 @@ describe('SiteHeaderComponent', () => {
     return fixture;
   }
 
-  it('lleva al inicio desde el logo y tiene Inicio y Experiencias', () => {
+  it('lleva al inicio desde el logo y tiene Experiencias, Destinos y Guías (secciones del Home)', () => {
     const element: HTMLElement = render().nativeElement;
-    const links = [...element.querySelectorAll('a')].map((link) => [link.textContent?.trim(), link.getAttribute('href')]);
+    const links = [...element.querySelectorAll('a:not(dialog a)')].map((link) => [link.textContent?.trim(), link.getAttribute('href')]);
 
     expect(links).toEqual([
       ['', '/'],
-      ['Inicio', '/'],
       ['Experiencias', '/experiencias'],
+      ['Destinos', '/#destinos'],
+      ['Guías', '/#guias'],
       ['Entrar', '/entrar'],
     ]);
     expect(element.querySelector('a')?.getAttribute('aria-label')).toBe('Routly, ir al inicio');
@@ -93,5 +94,29 @@ describe('SiteHeaderComponent', () => {
 
   it('sobre la foto del Home va transparente', () => {
     expect(render(true).nativeElement.classList).toContain('is-overlay');
+  });
+
+  it('al bajar de los 24 px del centinela toma el fondo de la banda, y al volver arriba lo suelta', () => {
+    let notify: (visible: boolean) => void = () => undefined;
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(callback: IntersectionObserverCallback) {
+        notify = (visible) => callback([{ isIntersecting: visible } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+      }
+      observe(): void {}
+      disconnect(): void {}
+    } as unknown as typeof IntersectionObserver;
+    try {
+      const fixture = render(true);
+      const header: HTMLElement = fixture.nativeElement;
+      notify(false);
+      fixture.detectChanges();
+      expect(header.classList).toContain('is-scrolled');
+      notify(true);
+      fixture.detectChanges();
+      expect(header.classList).not.toContain('is-scrolled');
+    } finally {
+      window.IntersectionObserver = original;
+    }
   });
 });

@@ -1,5 +1,5 @@
 <section class="hero" [attr.aria-busy]="store.status() === 'loading'">
-  <ui-photo class="backdrop" [src]="store.cover()?.url ?? null" [seed]="store.cover()?.seed ?? 'routly'" scene="pass" alt="" [priority]="true" />
+  <ui-photo class="backdrop" [src]="hero.url" [credit]="heroCredit" seed="sa-calobra" scene="pass" alt="" [priority]="true" />
   <div class="wrap hero-body">
     <app-sign-panel
       [categories]="store.categories()"
@@ -18,21 +18,60 @@
   </div>
 </section>
 
-@if (store.status() === 'ready') {
-  @if (store.upcoming().length > 0) {
-    <div class="board-band on-band">
-      <app-departures-board class="wrap" [experiences]="store.upcoming()" />
-    </div>
-  }
-  <div class="wrap rails">
-    @if (locations().length > 0) {
-      <app-place-rail id="destinos" headingId="destinos-titulo" title="Destinos" allLabel="Todos los destinos" kind="town" [items]="locations()" />
-    }
-    @if (categories().length > 0) {
-      <app-place-rail id="carreteras" headingId="carreteras-titulo" title="Tipos de carretera" kind="route" [items]="categories()" />
-    }
-    @if (hosts().length > 0) {
-      <app-place-rail id="guias" headingId="guias-titulo" title="Con quién rodar" allLabel="Todos los guías" kind="guide" [items]="hosts()" />
+@if (store.status() !== 'error') {
+  <app-home-stats [stats]="store.stats()" [loading]="store.status() === 'loading'" />
+}
+@if (store.status() === 'ready' && store.upcoming().length > 0) {
+  <div class="board-band on-band">
+    <app-departures-board class="wrap" [experiences]="store.upcoming()" [seatsLeft]="store.seatsLeft()" />
+  </div>
+}
+@if (store.status() !== 'error') {
+  <div class="wrap block">
+    <app-featured-experiences [experiences]="store.featured()" [loading]="store.status() === 'loading'" />
+    @if (store.status() === 'ready' && locations().length > 0) {
+      <app-place-rail id="destinos" headingId="destinos-titulo" over="A dónde ir" title="Destinos" allLabel="Todos los destinos">
+        @for (item of locations(); track item.id) {
+          <app-place-card kind="town" [name]="item.name" [count]="item.count" [photo]="item.photo" [seed]="item.seed" [queryParams]="item.queryParams" />
+        }
+      </app-place-rail>
     }
   </div>
 }
+<app-how-it-works />
+@if (store.status() === 'ready') {
+  <div class="wrap block">
+    @if (categories().length > 0) {
+      <app-place-rail id="carreteras" headingId="carreteras-titulo" over="Cómo te gusta rodar" title="Tipos de carretera">
+        @for (item of categories(); track item.id) {
+          <app-place-card
+            kind="route"
+            [name]="item.name"
+            [text]="item.text ?? null"
+            [count]="item.count"
+            [photo]="item.photo"
+            [seed]="item.seed"
+            [scene]="item.scene ?? null"
+            [queryParams]="item.queryParams"
+          />
+        }
+      </app-place-rail>
+    }
+    <app-rider-reviews [reviews]="store.reviews()" />
+    @if (store.hosts().length > 0) {
+      <app-place-rail id="guias" headingId="guias-titulo" over="Guías" title="Con quién rodar" allLabel="Ver sus salidas">
+        @for (host of store.hosts(); track host._id) {
+          <app-host-card
+            [name]="host.name"
+            [count]="host.experienceCount"
+            [biography]="host.biography ?? null"
+            [photo]="host.coverImage?.url ?? null"
+            [seed]="host.slug"
+            [link]="['/guias', host.slug]"
+          />
+        }
+      </app-place-rail>
+    }
+  </div>
+}
+<app-closing-banner />

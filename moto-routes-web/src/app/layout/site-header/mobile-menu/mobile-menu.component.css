@@ -1,0 +1,107 @@
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-on-band);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+dialog {
+  width: min(88vw, 360px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+.inner {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-height: 100%;
+  padding: 10px var(--space-5) var(--space-6);
+  background-image: var(--texture-topo);
+}
+
+.close {
+  justify-self: end;
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  border-radius: var(--radius-md);
+  background: var(--plate-paper);
+  color: var(--plate-ink);
+}
+
+form:focus-within {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+input {
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  outline: none;
+  /* 16 px: con menos, el móvil hace zoom al enfocarlo */
+  font-size: 16px;
+}
+
+input::placeholder {
+  color: #4c5d53;
+}
+
+form button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+nav {
+  display: grid;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xl);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: sheet-in var(--motion-slow) var(--motion-ease);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}

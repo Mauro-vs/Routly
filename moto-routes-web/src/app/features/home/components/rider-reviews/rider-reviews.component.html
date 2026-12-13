@@ -1,0 +1,27 @@
+@if (reviews().length > 0) {
+  <section aria-labelledby="opiniones-titulo">
+    <header class="section-head">
+      <p class="section-head__over">Opiniones</p>
+      <h2 id="opiniones-titulo">Lo que dicen los riders</h2>
+    </header>
+    <ul>
+      @for (item of reviews(); track item.review._id) {
+        <li class="card">
+          <ui-stars [value]="item.review.rating" />
+          <blockquote>
+            @if (item.review.title) {<h3>{{ item.review.title }}</h3>}
+            @if (item.review.comment) {<p>{{ item.review.comment }}</p>}
+          </blockquote>
+          <footer>
+            <ui-monogram [name]="item.review.user?.name ?? 'Rider'" />
+            <span class="who">
+              <strong>{{ item.review.user?.name ?? 'Un rider' }}</strong>
+              <time class="muted" [attr.datetime]="item.review.createdAt" [title]="longDate(item.review.createdAt)">{{ when(item.review.createdAt) }}</time>
+            </span>
+            <a [routerLink]="['/experiencias', item.experience.slug]">{{ item.experience.title }}</a>
+          </footer>
+        </li>
+      }
+    </ul>
+  </section>
+}

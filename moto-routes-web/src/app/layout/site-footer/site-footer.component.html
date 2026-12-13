@@ -1,9 +1,30 @@
+<div class="divider-road" aria-hidden="true"></div>
 <div class="wrap foot">
-  <ui-brand-mark />
-  <p>Salidas guiadas en moto por carreteras elegidas una a una, con su anfitrión, su fecha y sus plazas.</p>
-  <nav aria-label="Pie de página">
-    <a routerLink="/">Inicio</a>
+  <div class="about">
+    <ui-brand-mark />
+    <p>Salidas guiadas en moto por carreteras elegidas una a una, con su anfitrión, su fecha y sus plazas.</p>
+  </div>
+  <nav aria-labelledby="pie-explorar">
+    <h2 id="pie-explorar">Explorar</h2>
     <a routerLink="/experiencias">Experiencias</a>
+    <a routerLink="/" fragment="destinos">Destinos</a>
+    <a routerLink="/" fragment="guias">Guías</a>
+  </nav>
+  <nav aria-labelledby="pie-cuenta">
+    <h2 id="pie-cuenta">Cuenta</h2>
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/mi-cuenta">Mi cuenta</a>
+      <a routerLink="/carrito">Carrito</a>
+    } @else {
+      <a routerLink="/entrar">Entrar</a>
+      <a routerLink="/registro">Crear cuenta</a>
+    }
+  </nav>
+  <nav aria-labelledby="pie-routly">
+    <h2 id="pie-routly">Routly</h2>
+    <a routerLink="/creditos">Créditos de las fotos</a>
+    <a href="/api/docs/">API</a>
+    <a href="https://github.com/Mauro-vs/Routly" target="_blank" rel="noopener">Contacto en GitHub</a>
   </nav>
   <p class="credit">Proyecto de DAW · Desarrollo Web en Entorno Servidor</p>
 </div>

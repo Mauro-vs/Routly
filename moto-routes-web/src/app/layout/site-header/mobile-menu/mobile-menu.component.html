@@ -1,0 +1,24 @@
+<button type="button" class="toggle" aria-label="Abrir el menú" aria-haspopup="dialog" (click)="open()">
+  <ui-icon name="list" />
+</button>
+
+<dialog #sheet aria-label="Menú" (click)="onBackdrop($event)">
+  <div class="inner on-band">
+    <button type="button" class="toggle close" aria-label="Cerrar el menú" (click)="close()"><ui-icon name="x" /></button>
+    <form role="search" (submit)="search($event, query.value)">
+      <label for="menu-search" class="sr-only">Buscar experiencias</label>
+      <input id="menu-search" #query type="search" enterkeyhint="search" autocomplete="off" placeholder="costa, pirineo, viñedos…" />
+      <button type="submit" aria-label="Buscar"><ui-icon name="magnifying-glass" /></button>
+    </form>
+    <nav aria-label="Menú">
+      <a routerLink="/" (click)="close()">Inicio</a>
+      <a routerLink="/experiencias" (click)="close()">Experiencias</a>
+      <a routerLink="/" fragment="destinos" (click)="close()">Destinos</a>
+      <a routerLink="/" fragment="guias" (click)="close()">Guías</a>
+      @if (auth.canGuide()) {
+        <a routerLink="/guia/salidas" (click)="close()">Mis salidas</a>
+      }
+      <a [routerLink]="auth.isLoggedIn() ? '/mi-cuenta' : '/entrar'" (click)="close()">{{ auth.isLoggedIn() ? 'Mi cuenta' : 'Entrar' }}</a>
+    </nav>
+  </div>
+</dialog>

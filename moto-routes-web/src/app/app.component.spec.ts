@@ -49,4 +49,15 @@ describe('AppComponent', () => {
     expect(skip.getAttribute('href')).toBe('#contenido');
     expect(fixture.nativeElement.querySelector('main#contenido')).not.toBeNull();
   });
+
+  it('saltar al contenido mueve el foco sin cambiar de página', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    document.body.append(fixture.nativeElement);
+    fixture.detectChanges();
+    const click = new MouseEvent('click', { cancelable: true, bubbles: true });
+    fixture.nativeElement.querySelector('a.skip').dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBeTrue();
+    expect(document.activeElement?.id).toBe('contenido');
+  });
 });

@@ -14,7 +14,7 @@ La cara pública de Routly, la plataforma de rutas en moto. Aquí un motero sin 
 
 Está hecha con Angular 20 y lee de **`/api/shop`**, la tienda pública de [`moto-routes-api`](../moto-routes-api/README.md), que no pide sesión. La cuenta del cliente va contra el servicio de auth ([`moto-routes-auth`](../moto-routes-auth/README.md), `/auth`), y su carrito, con la sesión, contra `/api/cart`. El panel de administración es otra aplicación, [`moto-routes-dashboard`](../moto-routes-dashboard/README.md). La visión general del proyecto está en el [README de la raíz](../README.md).
 
-<img src="../docs/screenshots/web-home.png" alt="Home de la web pública: el panel de orientación verde con los tipos de carretera, la búsqueda y el hito con el total de experiencias, sobre una carretera" width="100%">
+<img src="../docs/screenshots/web-home.jpg" alt="Home de la web pública: el panel de orientación verde con los tipos de carretera, la búsqueda y el hito con el total de experiencias, sobre las curvas de Sa Calobra" width="100%">
 
 ## Contenido
 
@@ -129,13 +129,16 @@ src/app/
 │   ├── guide/              El guía: GuideService, HostDeparturesStore y CheckInStore
 │   ├── interceptors/       El tiempo de espera de las peticiones
 │   └── services/           El tema y el título y la descripción de cada página (SEO)
-├── layout/                 La cabecera (transparente sobre la foto del Home), el pie y el chat (ChatStore)
+├── layout/                 La cabecera (fija; transparente sobre la foto del Home) con su menú del móvil, el pie y
+│                           el chat (ChatStore)
 ├── shared/                 Piezas reutilizables, sin lógica de negocio
 │   ├── ui/                 Carrusel, búsqueda, filtros, filtros puestos, paginación, foto,
-│   │                       dificultad, icono, marca y esqueleto
+│   │                       dificultad, icono, marca, monograma y esqueleto
 │   └── utils/              Formato de precios, fechas, horas, cifras y plurales
 ├── features/
-│   ├── home/               HomeStore, el panel de orientación y los carriles (lista + tarjeta)
+│   ├── home/               HomeStore, el panel de orientación y una pieza por sección (cifras, tablón,
+│   │                       destacadas, carriles, cómo funciona, opiniones, guías y banda final)
+│   ├── credits/            /creditos: las fotos con su autor, su página y su licencia
 │   ├── shop/               ShopStore, la URL (shop-query.ts), el pórtico de filtros, la hoja
 │   │                       de filtros del móvil y la lista de experiencias (lista + tarjeta)
 │   ├── experience/         ExperienceStore, la galería, el cartel de la ruta, la elección de salida
@@ -165,7 +168,8 @@ Reglas:
 
 | Ruta | Pantalla |
 |---|---|
-| `/` | **Home.** Una carretera a sangre y, encima, el panel de orientación: una fila por tipo de carretera (con cuántas experiencias tiene) que lleva al Shop filtrado, y la búsqueda. Debajo, el tablón de próximas salidas (fecha, recorrido, hora y precio) y tres carruseles: destinos, tipos de carretera y guías |
+| `/` | **Home.** Una carretera a sangre y, encima, el panel de orientación: una fila por tipo de carretera (con cuántas experiencias tiene) que lleva al Shop filtrado, y la búsqueda. Debajo, cuatro cifras, el tablón de próximas salidas (foto, fecha, recorrido, hora, plazas que quedan y precio), las destacadas en mosaico, los destinos, cómo funciona, los tipos de carretera, tres opiniones, los guías y una banda final. `/#destinos` y `/#guias` llevan a su sección |
+| `/creditos` | **Créditos de las fotos**: todas, con su autor, su página y su licencia |
 | `/experiencias` | **Shop.** El pórtico de filtros (carretera, destino, guía) y la búsqueda; el recuento y el orden; una franja con la dificultad, "Solo con fechas" y el slider de precio; los filtros puestos, las tarjetas (con la placa del tipo de carretera, la próxima salida y el precio) y la paginación. En el móvil, los filtros van en una hoja que sube desde abajo |
 | `/experiencias/:slug` | **Detalle.** La galería, el cartel de la ruta, lo práctico, el anfitrión y la taquilla: las salidas como billetes (matriz con la fecha, perforación, horario, plazas y precio), cuántas plazas y "Añadir al carrito" (sin sesión, lleva a entrar y vuelve). En el móvil, una barra fija abajo con la salida elegida |
 | `/entrar` | **Entrar**, con correo y contraseña. Solo sin sesión (`guestGuard`). Con `?volver=` vuelve a donde iba |
@@ -408,9 +412,9 @@ En desarrollo, `proxy.conf.json` manda `/auth` a `http://localhost:3002`, así q
 
 ### Rendimiento
 
-- **Carga diferida por rutas.** Cada pantalla es un trozo que se pide al entrar en ella (el Home, unos 8 kB; el Shop, unos 10 kB; el detalle, unos 6 kB). Al entrar se descargan unos 82 kB.
-- **Solo se pide lo que se ve.** Una página de 12 experiencias; el total del Home, con `limit=1`.
-- **Imágenes con su caja reservada** (`aspect-ratio`, `width` y `height`) y carga diferida; la primera de la página (la portada del Home, la primera foto de la galería), con `fetchpriority="high"`. La API no da variantes de tamaño, así que no hay `srcset`.
+- **Carga diferida por rutas.** Cada pantalla es un trozo que se pide al entrar en ella (el Home, unos 11 kB; el Shop, unos 10 kB; el detalle, unos 6 kB). Al entrar se descargan unos 111 kB.
+- **Solo se pide lo que se ve.** Una página de 12 experiencias en el Shop. El Home pide las experiencias una vez (`limit=50`) y de ellas saca el total, las cifras y las destacadas; las plazas del tablón y las opiniones llegan después, sin hacer esperar a la página, y si fallan se queda sin ellas.
+- **Imágenes con su caja reservada** (`aspect-ratio`, `width` y `height`) y carga diferida; la primera de la página (la portada del Home, la primera foto de la galería), con `fetchpriority="high"`. `ui-photo` monta el `srcset` con las CDN que dan la foto a otro ancho (Unsplash y Wikimedia).
 - **Peticiones sin repetir ni pisarse:** ver [Peticiones sin carreras](#peticiones-sin-carreras).
 
 ## Patrones de Angular
@@ -618,7 +622,7 @@ Nada desborda, las tarjetas de una fila quedan alineadas y no aparece ningún `u
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-321 tests en 60 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
+356 tests en 65 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
 
 | Spec | Qué prueba |
 |---|---|

@@ -1,26 +1,53 @@
+/* Sin caja propia: así la barra se queda pegada arriba en toda la página, no solo dentro de ella */
 :host {
-  display: block;
-  position: relative;
-  z-index: 10;
+  display: contents;
+}
+
+/* Los 24 px de scroll en los que la cabecera del Home sigue transparente */
+.sentinel {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 24px;
+  pointer-events: none;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   background: var(--color-band);
   color: var(--color-on-band);
 }
 
-:host(.is-overlay) {
-  position: absolute;
+:host(.is-overlay) header {
+  position: fixed;
   inset: 0 0 auto;
   background: transparent;
+  transition:
+    background-color var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease);
+}
+
+:host(.is-scrolled) header {
+  box-shadow: var(--shadow-2);
+}
+
+:host(.is-overlay.is-scrolled) header {
+  background: color-mix(in srgb, var(--color-band) 88%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   height: var(--layout-header);
 }
 
 .brand {
   display: block;
+  margin-right: var(--space-4);
   padding: 8px 0;
   --brand-height: 28px;
 }
@@ -38,16 +65,15 @@ nav a {
   align-items: center;
   white-space: nowrap;
   min-height: 44px;
-  color: var(--color-on-band-muted);
-  text-decoration: none;
-  transition: color var(--motion-fast);
-}
-
-nav a:hover,
-nav a.is-active {
   color: var(--color-on-band);
+  text-decoration: none;
 }
 
+nav a:hover {
+  box-shadow: inset 0 -2px rgb(255 255 255 / 0.5);
+}
+
+.is-active,
 nav a.is-active {
   box-shadow: inset 0 -2px var(--color-accent);
 }
@@ -57,7 +83,7 @@ nav a.is-active {
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  max-width: 16ch;
+  max-width: 18ch;
   color: var(--color-on-band);
   font-weight: 650;
   font-size: var(--text-sm);
@@ -68,14 +94,14 @@ nav a.is-active {
   font-size: 22px;
 }
 
+.account ui-monogram {
+  font-size: 12px;
+}
+
 .account span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.account.is-active {
-  box-shadow: inset 0 -2px var(--color-accent);
 }
 
 /* El carrito: el icono con sus plazas en una insignia lima */
@@ -87,10 +113,6 @@ nav a.is-active {
   height: 44px;
   color: var(--color-on-band);
   font-size: 22px;
-}
-
-.cart.is-active {
-  box-shadow: inset 0 -2px var(--color-accent);
 }
 
 .badge {
@@ -131,29 +153,38 @@ button:focus-visible {
   outline-color: var(--color-accent);
 }
 
-@media (max-width: 560px) {
-  .bar {
-    gap: var(--space-4);
-  }
-
-  nav {
-    gap: var(--space-4);
-  }
-
-  /* En el móvil, solo el icono (el enlace lleva aria-label) */
-  .account span {
-    display: none;
-  }
-
-  /* Con "Mis salidas" (el guía) no caben los tres: el logo ya lleva al inicio */
-  nav a.home {
-    display: none;
-  }
+.menu {
+  display: none;
 }
 
-@media (max-width: 420px) {
-  .bar,
+@media (max-width: 760px) {
+  .bar {
+    gap: var(--space-1);
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+
   nav {
-    gap: var(--space-2);
+    display: none;
+  }
+
+  .menu {
+    display: block;
+  }
+
+  .theme {
+    border-color: transparent;
+  }
+
+  /* Solo el icono (el enlace lleva aria-label) */
+  .account {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  .account span {
+    display: none;
   }
 }

@@ -10,6 +10,15 @@
       @if (experience.nextDepartureAt; as next) {
         <li class="enter" [style.--i]="i">
           <a class="row" [routerLink]="['/experiencias', experience.slug]">
+            <ui-photo
+              class="thumb"
+              [src]="experience.coverImage?.url ?? null"
+              [seed]="experience.slug"
+              [scene]="scene(experience.route?.category?.name)"
+              [widths]="[240, 480]"
+              sizes="120px"
+              alt=""
+            />
             <span class="date num" aria-hidden="true">
               <span class="weekday">{{ weekday(next) }}</span>
               <strong>{{ day(next) }}</strong>
@@ -31,6 +40,9 @@
               }
             </span>
             <span class="sr-only">Sale el {{ weekday(next) }} {{ day(next) }} de {{ month(next) }}.</span>
+            @if (seats(experience.slug); as left) {
+              <span [class]="'badge num badge--' + left.tone">{{ left.text }}</span>
+            }
             @if (experience.priceFrom !== null) {
               <span class="price num"><span class="from">desde</span> {{ price(experience.priceFrom) }}</span>
             }

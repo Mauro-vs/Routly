@@ -1,0 +1,25 @@
+<header class="on-band">
+  <div class="wrap">
+    <h1>Créditos de las fotos</h1>
+    <p class="muted">Las {{ photos.length }} fotos de Routly, quién las hizo y con qué licencia se usan. Se enseñan recortadas.</p>
+  </div>
+</header>
+<ul class="wrap">
+  @for (photo of photos; track photo.id) {
+    <li>
+      <ui-photo [src]="photo.url" [seed]="photo.id" [widths]="[240, 480, 960]" sizes="(max-width: 560px) 92vw, 290px" [alt]="photo.alt" />
+      <p class="author">
+        @if (photo.authorUrl) {
+          <a [href]="photo.authorUrl" target="_blank" rel="noopener">{{ photo.author }}</a>
+        } @else {
+          {{ photo.author }}
+        }
+      </p>
+      <p class="muted">{{ photo.alt }}</p>
+      <p>
+        <a [href]="photo.page" target="_blank" rel="noopener">{{ source[photo.source] }}<span class="sr-only">: {{ photo.alt }}</span></a>
+        · <a [href]="photo.licenseUrl" target="_blank" rel="noopener license">{{ photo.license }}</a>
+      </p>
+    </li>
+  }
+</ul>

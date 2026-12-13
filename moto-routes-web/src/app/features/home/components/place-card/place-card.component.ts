@@ -5,16 +5,14 @@ import { SceneKind } from '../../../../shared/ui/photo/landscape';
 import { PhotoComponent } from '../../../../shared/ui/photo/photo.component';
 
 /**
- * Las placas de la señalización vertical:
- * - `town`: entrada de población, blanca con borde de tinta (los destinos);
- * - `route`: panel verde de orientación (los tipos de carretera);
- * - `guide`: placa lima (los anfitriones).
+ * Qué se enseña: `town`, un destino, con la placa blanca de entrada a la población; `route`, un tipo
+ * de carretera, con una tarjeta más alta.
  */
-export type PlateKind = 'town' | 'route' | 'guide';
+export type PlaceKind = 'town' | 'route';
 
 /**
- * Una tarjeta del Home: la foto y debajo su placa con el nombre y cuántas experiencias tiene.
- * Toda la tarjeta es un enlace al Shop filtrado (o, la de un guía, a su ficha).
+ * Una tarjeta del Home: la foto del sitio y, encima, su nombre y cuántas experiencias tiene. Toda la
+ * tarjeta es un enlace al Shop filtrado.
  */
 @Component({
   selector: 'app-place-card',
@@ -26,14 +24,13 @@ export type PlateKind = 'town' | 'route' | 'guide';
 export class PlaceCardComponent {
   readonly name = input.required<string>();
   readonly count = input.required<number>();
+  readonly text = input<string | null>(null);
   readonly photo = input<string | null>(null);
   readonly seed = input.required<string>();
   readonly scene = input<SceneKind | null>(null);
-  readonly kind = input.required<PlateKind>();
+  readonly kind = input.required<PlaceKind>();
   /** El filtro del Shop al que lleva: { categoria: 'montana-1a2b' } */
   readonly queryParams = input.required<Params>();
-  /** Otra página en lugar del Shop filtrado (la ficha de un guía) */
-  readonly link = input<string[] | null>(null);
 
   protected readonly countLabel = computed(() => `${this.count()} ${this.count() === 1 ? 'experiencia' : 'experiencias'}`);
 }

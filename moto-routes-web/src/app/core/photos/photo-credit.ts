@@ -34,6 +34,13 @@ export function creditFor(url: string | null | undefined, credits: readonly Phot
   return credits.find((credit) => credit.match === base) ?? null;
 }
 
+/** La foto con ese id, para las que pone la propia web (el hero, la banda final). Si no está, es un error nuestro. */
+export function photoById(id: string, credits: readonly PhotoCredit[]): PhotoCredit {
+  const photo = credits.find((credit) => credit.id === id);
+  if (!photo) throw new Error(`Unknown photo: ${id}`);
+  return photo;
+}
+
 /** El texto del crédito: "Foto: Autor · Unsplash" (las de Wikimedia, con su licencia). */
 export function creditLabel(credit: PhotoCredit): PhotoCreditLabel {
   const license = credit.source === 'wikimedia' ? ` · ${credit.license}` : '';

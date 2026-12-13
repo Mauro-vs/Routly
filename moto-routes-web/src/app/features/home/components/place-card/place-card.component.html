@@ -1,7 +1,8 @@
-<a [routerLink]="link() ?? ['/experiencias']" [queryParams]="link() ? null : queryParams()">
-  <ui-photo [src]="photo()" [seed]="seed()" [scene]="scene()" alt="" />
-  <span class="plate" [class]="'plate plate--' + kind()">
+<a class="card card--media" [class]="'kind-' + kind()" [routerLink]="['/experiencias']" [queryParams]="queryParams()">
+  <ui-photo class="card__photo" [src]="photo()" [seed]="seed()" [scene]="scene()" sizes="(max-width: 560px) 78vw, 300px" alt="" />
+  <span class="card__body">
     <span class="name">{{ name() }}</span>
+    @if (text()) {<span class="text">{{ text() }}</span>}
     <span class="count num">{{ countLabel() }}</span>
   </span>
 </a>

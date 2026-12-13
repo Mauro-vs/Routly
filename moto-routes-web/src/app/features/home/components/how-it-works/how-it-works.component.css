@@ -1,0 +1,100 @@
+:host {
+  display: block;
+}
+
+section {
+  padding-block: calc(var(--space-7) * 1.25);
+  background-image: var(--texture-topo);
+}
+
+ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+/* La carretera: pasa por detrás de los tres iconos, de una parada a la siguiente */
+li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 26px;
+  left: 72px;
+  right: calc(var(--space-6) * -1 + 16px);
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--color-accent) 0 18px, transparent 18px 32px);
+}
+
+.stop {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 26px;
+}
+
+.number {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  color: rgb(255 255 255 / 0.1);
+  font-size: 120px;
+  font-weight: 850;
+  line-height: 1;
+  transform: skewX(var(--slant-text));
+}
+
+h3 {
+  margin-top: var(--space-3);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+p.muted {
+  max-width: 34ch;
+}
+
+@media (max-width: 760px) {
+  ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  li {
+    grid-template-columns: 56px minmax(0, 1fr);
+    column-gap: var(--space-4);
+  }
+
+  .stop {
+    grid-row: span 2;
+  }
+
+  h3 {
+    margin-top: 0;
+  }
+
+  .number {
+    top: -10px;
+    font-size: 96px;
+  }
+
+  /* En el móvil la carretera baja */
+  li:not(:last-child)::after {
+    top: 64px;
+    bottom: calc(var(--space-6) * -1 + 6px);
+    left: 27px;
+    right: auto;
+    width: 3px;
+    height: auto;
+    background: repeating-linear-gradient(var(--color-accent) 0 12px, transparent 12px 22px);
+  }
+}

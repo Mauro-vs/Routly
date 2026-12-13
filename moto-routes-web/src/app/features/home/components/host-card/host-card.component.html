@@ -1,0 +1,9 @@
+<a [routerLink]="link()">
+  <ui-photo [src]="photo()" [seed]="seed()" sizes="(max-width: 560px) 84vw, 380px" alt="" />
+  <ui-monogram [name]="name()" />
+  <span class="body">
+    <span class="name">{{ name() }}</span>
+    <span class="count num">{{ countLabel() }}</span>
+    @if (biography()) {<span class="bio">{{ biography() }}</span>}
+  </span>
+</a>

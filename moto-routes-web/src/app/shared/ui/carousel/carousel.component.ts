@@ -43,7 +43,7 @@ export class CarouselComponent {
   readonly label = input.required<string>();
 
   protected readonly trackId = `carousel-${nextId++}`;
-  protected readonly scrollable = signal(false);
+  readonly scrollable = signal(false);
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(false);
   protected readonly dragging = signal(false);

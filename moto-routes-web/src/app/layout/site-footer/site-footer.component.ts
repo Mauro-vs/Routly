@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuthStore } from '../../core/auth/auth.store';
 import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.component';
 
-/** El pie: la marca, qué es Routly, los mismos enlaces que la cabecera y de dónde sale el proyecto. */
+/** El pie: la marca y qué es Routly, y los enlaces en tres grupos (explorar, la cuenta y el proyecto). */
 @Component({
   selector: 'app-site-footer',
   imports: [RouterLink, BrandMarkComponent],
@@ -11,4 +12,6 @@ import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.compon
   templateUrl: './site-footer.component.html',
   styleUrl: './site-footer.component.css',
 })
-export class SiteFooterComponent {}
+export class SiteFooterComponent {
+  protected readonly auth = inject(AuthStore);
+}

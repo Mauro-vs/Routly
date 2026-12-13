@@ -1,29 +1,48 @@
 :host {
   display: block;
-  background: var(--color-band);
+  background: var(--color-band) var(--texture-topo);
   color: var(--color-on-band-muted);
   font-size: var(--text-sm);
 }
 
 .foot {
   display: grid;
-  grid-template-columns: auto minmax(0, 46ch) 1fr;
-  align-items: center;
-  gap: var(--space-4) var(--space-6);
-  padding-block: var(--space-7);
-  --brand-height: 26px;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: var(--space-6);
+  padding-block: var(--space-7) var(--space-5);
+  --brand-height: 30px;
+}
+
+.about {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.about p {
+  max-width: 38ch;
 }
 
 nav {
-  display: flex;
-  justify-content: end;
-  gap: var(--space-5);
+  display: grid;
+  align-content: start;
+}
+
+h2 {
+  margin-bottom: var(--space-2);
+  color: var(--color-on-band-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  justify-self: start;
+  min-height: 36px;
   color: var(--color-on-band);
   font-weight: 650;
   text-decoration: none;
@@ -44,12 +63,16 @@ a:focus-visible {
   font-size: var(--text-xs);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .foot {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 
-  nav {
-    justify-content: start;
+  .about {
+    grid-column: 1 / -1;
+  }
+
+  nav a {
+    min-height: 44px;
   }
 }

@@ -27,8 +27,9 @@ export const appConfig: ApplicationConfig = {
       routes,
       // Los parámetros de la URL (:slug) llegan a las páginas como input()
       withComponentInputBinding(),
-      // Arriba al cambiar de página; al volver atrás, a donde estaba (el Shop al volver del detalle)
-      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+      // Arriba al cambiar de página; al volver atrás, a donde estaba (el Shop al volver del detalle).
+      // Con /#destinos, a esa sección del Home
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     // withFetch: HttpClient usa fetch por debajo (ApiService).
     // authInterceptor primero: manda las cookies y, con un 401, renueva la sesión y repite la

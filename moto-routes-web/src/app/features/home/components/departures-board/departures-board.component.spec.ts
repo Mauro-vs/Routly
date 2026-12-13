@@ -16,10 +16,11 @@ const experience = (slug: string, next: string | null, priceFrom: number | null)
   }) as unknown as ShopExperience;
 
 describe('DeparturesBoardComponent', () => {
-  async function render(experiences: ShopExperience[]): Promise<HTMLElement> {
+  async function render(experiences: ShopExperience[], seatsLeft: Record<string, number> = {}): Promise<HTMLElement> {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideRouter([])] });
     const fixture = TestBed.createComponent(DeparturesBoardComponent);
     fixture.componentRef.setInput('experiences', experiences);
+    fixture.componentRef.setInput('seatsLeft', seatsLeft);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -37,6 +38,17 @@ describe('DeparturesBoardComponent', () => {
   it('las que no tienen fecha no salen en el tablón', async () => {
     const element = await render([experience('sin-fecha', null, null), experience('con-fecha', '2026-11-20T08:00:00.000Z', 80)]);
     expect(element.querySelectorAll('a.row').length).toBe(1);
+  });
+
+  it('las plazas que quedan, y sin dato, sin etiqueta', async () => {
+    const slugs = ['completa', 'una', 'tres', 'ocho', 'sin-dato'];
+    const element = await render(
+      slugs.map((slug) => experience(slug, '2026-11-14T08:00:00.000Z', 70)),
+      { completa: 0, una: 1, tres: 3, ocho: 8 },
+    );
+    const labels = [...element.querySelectorAll('a.row')].map((row) => row.querySelector('.badge')?.textContent ?? null);
+
+    expect(labels).toEqual(['Completa', 'Queda 1', 'Quedan 3', '8 plazas', null]);
   });
 
   it('"Ver todas" lleva al Shop con fechas y por la más próxima', async () => {

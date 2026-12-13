@@ -2,9 +2,10 @@
   display: block;
   padding: 6px;
   border-radius: var(--radius-lg);
-  background: var(--sign);
+  background: color-mix(in srgb, var(--sign) 92%, transparent);
+  backdrop-filter: blur(10px);
   color: var(--on-sign);
-  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.75);
+  box-shadow: var(--shadow-3);
 }
 
 .inner {
