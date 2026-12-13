@@ -110,7 +110,7 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/web-home.png" alt="Home de la web pública: el panel de orientación verde con los tipos de carretera sobre una carretera"></td>
+    <td width="50%"><img src="docs/screenshots/web-home.jpg" alt="Home de la web pública: el panel de orientación verde con los tipos de carretera sobre las curvas de Sa Calobra"></td>
     <td width="50%"><img src="docs/screenshots/web-shop.png" alt="Shop filtrado por Costa, con el pórtico de filtros y las tarjetas con su hito kilométrico"></td>
   </tr>
   <tr>
