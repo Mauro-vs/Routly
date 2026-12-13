@@ -1,0 +1,32 @@
+.scanner {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.frame {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #000000;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.target {
+  position: absolute;
+  inset: 18%;
+  border: 3px solid rgb(255 255 255 / 0.85);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.25);
+}
+
+[hidden] {
+  display: none;
+}

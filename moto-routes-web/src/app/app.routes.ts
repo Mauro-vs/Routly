@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, buyerGuard, guestGuard, reservaRedirect } from './core/auth/auth.guards';
+import { authGuard, buyerGuard, guestGuard, guideGuard, reservaRedirect } from './core/auth/auth.guards';
 
 /*
  * Las pantallas de la web pública, cada una en su trozo (carga diferida). Las URL y sus
@@ -9,7 +9,8 @@ import { authGuard, buyerGuard, guestGuard, reservaRedirect } from './core/auth/
  * La cuenta del cliente: /entrar y /registro solo sin sesión (guestGuard), /mi-cuenta y /carrito
  * solo con ella (authGuard). Las dos primeras aceptan ?volver= para volver a donde iba. El carrito
  * lleva su paso en la URL (?paso=carrito|asistentes|pago&pedido=). Una compra es
- * /mi-cuenta/compras/:orderId (y /reserva/:orderId, la de antes, lleva allí).
+ * /mi-cuenta/compras/:orderId (y /reserva/:orderId, la de antes, lleva allí). El guía (anfitrión o
+ * admin: guideGuard) hace el check-in en /guia/salidas y /guia/salidas/:departureId.
  */
 export const routes: Routes = [
   {
@@ -115,6 +116,18 @@ export const routes: Routes = [
     title: 'Tu carrito',
     canActivate: [authGuard],
     loadComponent: () => import('./features/cart/cart-page/cart-page.component').then((m) => m.CartPageComponent),
+  },
+  {
+    path: 'guia/salidas',
+    title: 'Mis salidas',
+    canActivate: [authGuard, guideGuard],
+    loadComponent: () => import('./features/guide/departures-page/departures-page.component').then((m) => m.DeparturesPageComponent),
+  },
+  {
+    path: 'guia/salidas/:departureId',
+    title: 'Check-in',
+    canActivate: [authGuard, guideGuard],
+    loadComponent: () => import('./features/guide/check-in-page/check-in-page.component').then((m) => m.CheckInPageComponent),
   },
   {
     path: 'reserva/:orderId',

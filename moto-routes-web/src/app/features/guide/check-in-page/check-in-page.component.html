@@ -1,0 +1,114 @@
+<section class="on-band head">
+  <div class="wrap">
+    <a class="back" routerLink="/guia/salidas"><ui-icon name="arrow-left" /> Mis salidas</a>
+    <h1>{{ store.list()?.experienceTitle ?? 'Check-in' }}</h1>
+    @if (store.list()?.startAt; as startAt) {
+      <p class="sub">{{ day(startAt) }} · {{ time(startAt) }}</p>
+    }
+  </div>
+</section>
+
+<div class="wrap body">
+  @if (store.status() === 'error') {
+    <div class="state" role="alert">
+      <p>{{ store.error() }}</p>
+      <button type="button" class="btn-primary" (click)="store.refresh()"><ui-icon name="arrows-clockwise" /> Reintentar</button>
+    </div>
+  } @else if (store.status() === 'loading') {
+    <ui-skeleton height="120px" radius="var(--radius-lg)" />
+    <ui-skeleton height="260px" radius="var(--radius-lg)" />
+  } @else {
+    <div class="top">
+      <section class="card counter" aria-labelledby="contador-titulo">
+        <h2 id="contador-titulo" class="sr-only">Contador</h2>
+        <p class="big num" aria-live="polite" aria-atomic="true">
+          <strong>{{ store.counters().checkedIn }}</strong> / {{ store.counters().sold }}
+          <span class="sr-only">han entrado</span>
+        </p>
+        <p class="muted">dentro · faltan {{ store.counters().valid }}</p>
+        @if (store.error(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="escanear-titulo">
+        <h2 id="escanear-titulo">Escanear</h2>
+        <app-qr-scanner (scanned)="store.scan($event)" />
+        <form class="manual" (submit)="submitCode($event)">
+          <label class="field">
+            O el código de la entrada
+            <input
+              type="text"
+              name="code"
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="characters"
+              placeholder="RTL-TKT-…"
+              [value]="code()"
+              (input)="onCode($event)"
+            />
+          </label>
+          <button type="submit" class="btn-ghost" [disabled]="store.busy() || !code().trim()">Comprobar</button>
+        </form>
+      </section>
+    </div>
+
+    <div aria-live="assertive" aria-atomic="true">
+      @if (store.card(); as card) {
+        <section class="result" [class]="card.tone" role="status">
+          <ui-icon [name]="card.tone === 'ok' ? 'check-circle' : card.tone === 'warn' ? 'warning-circle' : 'x-circle'" />
+          <div>
+            <p class="title">{{ card.title }}</p>
+            @if (card.detail) {
+              <p>{{ card.detail }}</p>
+            }
+          </div>
+          <div class="result-actions">
+            @if (card.ticketId; as ticketId) {
+              <button type="button" class="btn-ghost" [disabled]="store.busy()" (click)="store.undo(ticketId)">
+                <ui-icon name="arrow-counter-clockwise" /> Deshacer
+              </button>
+            }
+            <button type="button" class="btn-ghost" aria-label="Cerrar el aviso" (click)="store.dismiss()"><ui-icon name="x" /></button>
+          </div>
+        </section>
+      }
+    </div>
+
+    <section class="card" aria-labelledby="asistentes-titulo">
+      <div class="list-head">
+        <h2 id="asistentes-titulo">Asistentes</h2>
+        <label class="field search">
+          <span class="sr-only">Buscar asistente</span>
+          <input type="search" placeholder="Nombre, código o documento" [value]="store.query()" (input)="onSearch($event)" />
+        </label>
+      </div>
+      @if (store.attendees().length) {
+        <ul class="attendees">
+          @for (attendee of store.attendees(); track attendee.ticketId) {
+            <li [class.in]="attendee.state === 'checked_in'">
+              <span>
+                <strong>{{ attendee.fullName ?? 'Sin titular' }}</strong>
+                @if (attendee.documentType) {
+                  <span class="muted num"> · {{ mask(attendee.documentType, attendee.documentLast4) }}</span>
+                }
+                <br /><span class="muted num">{{ attendee.code }}</span>
+                @if (attendee.checkedInAt) {
+                  <span class="muted"> · entró a las {{ time(attendee.checkedInAt) }}</span>
+                }
+              </span>
+              <span class="row-actions">
+                <span class="badge" [class]="states[attendee.state].tone">{{ states[attendee.state].label }}</span>
+                @if (store.canUndo(attendee)) {
+                  <button type="button" class="btn-ghost small" [disabled]="store.busy()" (click)="store.undo(attendee.ticketId)">Deshacer</button>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">{{ store.query() ? 'Nadie coincide con la búsqueda.' : 'Aún no hay entradas vendidas.' }}</p>
+      }
+    </section>
+  }
+</div>

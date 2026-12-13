@@ -36,6 +36,7 @@ nav {
 nav a {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   min-height: 44px;
   color: var(--color-on-band-muted);
   text-decoration: none;
@@ -142,5 +143,17 @@ button:focus-visible {
   /* En el móvil, solo el icono (el enlace lleva aria-label) */
   .account span {
     display: none;
+  }
+
+  /* Con "Mis salidas" (el guía) no caben los tres: el logo ya lleva al inicio */
+  nav a.home {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .bar,
+  nav {
+    gap: var(--space-2);
   }
 }

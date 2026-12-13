@@ -1,0 +1,17 @@
+<div class="scanner">
+  <!-- Siempre en el DOM (oculto si no hay cámara): así se le puede dar el stream al momento -->
+  <div class="frame" [hidden]="!active()">
+    <video #video muted playsinline aria-label="Cámara: apunta al QR de la entrada"></video>
+    <span class="target" aria-hidden="true"></span>
+  </div>
+  @if (active()) {
+    <button type="button" class="btn-ghost" (click)="stop()"><ui-icon name="x" /> Cerrar la cámara</button>
+  } @else {
+    <button type="button" class="btn-primary" [disabled]="starting()" (click)="start()">
+      <ui-icon name="scan" /> {{ starting() ? 'Abriendo la cámara…' : 'Escanear QR' }}
+    </button>
+  }
+  @if (error(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+</div>

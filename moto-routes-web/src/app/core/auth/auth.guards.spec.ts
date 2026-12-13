@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
 
-import { authGuard, buyerGuard, guestGuard, reservaRedirect, safeReturnUrl } from './auth.guards';
+import { authGuard, buyerGuard, guestGuard, guideGuard, reservaRedirect, safeReturnUrl } from './auth.guards';
 import { AuthService } from './auth.service';
 import { AuthStore } from './auth.store';
 
@@ -56,7 +56,12 @@ describe('reservaRedirect y buyerGuard', () => {
   beforeEach(() => {
     admin = false;
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), provideRouter([]), { provide: AuthStore, useValue: { isAdmin: () => admin } }],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: AuthStore, useValue: { isAdmin: () => admin } },
+        { provide: AuthService, useValue: { restore: () => Promise.resolve() } },
+      ],
     });
   });
 
@@ -68,10 +73,42 @@ describe('reservaRedirect y buyerGuard', () => {
     expect(url(tree)).toBe('/mi-cuenta/compras/ord-1?payment_intent=pi_1&redirect_status=succeeded');
   });
 
-  it('Compras, Entradas y Documento: el admin vuelve a Mi cuenta', () => {
-    const run = () => TestBed.runInInjectionContext(() => buyerGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
-    expect(run()).toBeTrue();
+  it('Compras, Entradas y Documento: el admin vuelve a Mi cuenta', async () => {
+    const run = () => TestBed.runInInjectionContext(() => buyerGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Promise<boolean | UrlTree>;
+    expect(await run()).toBeTrue();
     admin = true;
-    expect(url(run())).toBe('/mi-cuenta');
+    expect(url(await run())).toBe('/mi-cuenta');
+  });
+
+  it('buyerGuard espera a la sesión guardada: al recargar como admin no pasa', async () => {
+    const restore = jasmine.createSpy('restore').and.callFake(async () => {
+      admin = true;
+    });
+    TestBed.overrideProvider(AuthService, { useValue: { restore } });
+    const tree = await (TestBed.runInInjectionContext(() => buyerGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Promise<boolean | UrlTree>);
+    expect(restore).toHaveBeenCalled();
+    expect(url(tree)).toBe('/mi-cuenta');
+  });
+});
+
+describe('guideGuard', () => {
+  it('espera a la sesión guardada; anfitrión o admin pasan, un rider va al inicio', async () => {
+    let canGuide = false;
+    const restore = jasmine.createSpy('restore').and.callFake(async () => {
+      canGuide = true;
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: AuthStore, useValue: { canGuide: () => canGuide } },
+        { provide: AuthService, useValue: { restore } },
+      ],
+    });
+    const run = () => TestBed.runInInjectionContext(() => guideGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Promise<boolean | UrlTree>;
+    expect(await run()).toBeTrue();
+    restore.and.resolveTo();
+    canGuide = false;
+    expect(TestBed.inject(Router).serializeUrl((await run()) as UrlTree)).toBe('/');
   });
 });

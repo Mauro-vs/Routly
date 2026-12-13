@@ -45,6 +45,18 @@ describe('SiteHeaderComponent', () => {
     expect(account.getAttribute('aria-label')).toBe('Mi cuenta');
   });
 
+  it('"Mis salidas" solo para el anfitrión y el admin', () => {
+    const fixture = render();
+    const guide = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a')].find((link) => link.textContent?.includes('Mis salidas'));
+    TestBed.inject(AuthStore).setUser({ id: 'u1', name: 'Lucía Pérez', email: 'l@routly.dev', role: 'rider' });
+    fixture.detectChanges();
+    expect(guide()).toBeUndefined();
+    TestBed.inject(AuthStore).setUser({ id: 'u2', name: 'Pablo Guía', email: 'p@routly.dev', role: 'host' });
+    fixture.detectChanges();
+    expect(guide()?.getAttribute('href')).toBe('/guia/salidas');
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
   it('con sesión, el carrito con sus plazas en la insignia; sin plazas, sin insignia', async () => {
     const fixture = render();
     TestBed.inject(AuthStore).setUser({ id: 'u1', name: 'Lucía Pérez', email: 'l@routly.dev', role: 'rider' });

@@ -1,0 +1,130 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  color: var(--color-on-band);
+  font-weight: 700;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.counter {
+  justify-items: center;
+  text-align: center;
+}
+
+.big {
+  font-size: clamp(48px, 10vw, 88px);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.manual .field {
+  flex: 1 1 220px;
+}
+
+/* La tarjeta del último intento: verde, ámbar o roja, con su icono (no solo el color) */
+.result {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  font-size: 18px;
+}
+
+.result > ui-icon {
+  font-size: 40px;
+}
+
+.result p {
+  margin: 0;
+}
+
+.result .title {
+  font-size: 24px;
+  font-weight: 850;
+}
+
+.result.ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.result.warn {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.result.bad {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.result-actions,
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.search {
+  flex: 0 1 320px;
+}
+
+.attendees {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attendees li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.attendees li.in strong {
+  color: var(--color-success);
+}
+
+.small {
+  min-height: 36px;
+  padding-inline: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .top,
+  .result {
+    grid-template-columns: 1fr;
+  }
+}

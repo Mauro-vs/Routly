@@ -57,6 +57,8 @@ export class AuthStore {
   /** Sesión confirmada: ya se sabe quién es. */
   readonly isLoggedIn = computed(() => this._user() !== null);
   readonly isAdmin = computed(() => this._user()?.role === 'admin');
+  /** Anfitrión o admin: hace check-in en sus salidas (/guia) */
+  readonly canGuide = computed(() => ['host', 'admin'].includes(this._user()?.role ?? ''));
   readonly firstName = computed(() => this._user()?.name.split(' ')[0] ?? '');
 
   constructor() {

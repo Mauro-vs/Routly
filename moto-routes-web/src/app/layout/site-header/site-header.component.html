@@ -1,8 +1,11 @@
 <div class="wrap bar">
   <a class="brand" routerLink="/" aria-label="Routly, ir al inicio"><ui-brand-mark /></a>
   <nav aria-label="Principal">
-    <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Inicio</a>
+    <a [class.home]="auth.canGuide()" routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Inicio</a>
     <a routerLink="/experiencias" routerLinkActive="is-active" ariaCurrentWhenActive="page">Experiencias</a>
+    @if (auth.canGuide()) {
+      <a routerLink="/guia/salidas" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis salidas</a>
+    }
   </nav>
   @if (auth.isLoggedIn()) {
     <a class="cart" routerLink="/carrito" routerLinkActive="is-active" ariaCurrentWhenActive="page" [attr.aria-label]="cartLabel()">

@@ -1,0 +1,46 @@
+<section class="on-band head">
+  <div class="wrap">
+    <h1>Mis salidas</h1>
+    <p class="sub">El check-in de cada salida: escanea los QR o escribe el código.</p>
+  </div>
+</section>
+
+<div class="wrap body" [attr.aria-busy]="store.status() === 'loading'">
+  @switch (store.status()) {
+    @case ('error') {
+      <div class="state" role="alert">
+        <p>{{ store.error() }}</p>
+        <button type="button" class="btn-primary" (click)="store.load()"><ui-icon name="arrows-clockwise" /> Reintentar</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (store.isEmpty()) {
+        <div class="state">
+          <ui-icon name="flag-checkered" />
+          <p>No tienes salidas próximas con entradas vendidas.</p>
+        </div>
+      } @else {
+        <ul>
+          @for (departure of store.departures(); track departure.departureId) {
+            <li>
+              <a class="card" [routerLink]="['/guia/salidas', departure.departureId]">
+                <strong>{{ departure.experienceTitle ?? 'Salida' }}</strong>
+                <span class="muted"><ui-icon name="calendar-blank" /> {{ day(departure.startAt) }} · {{ time(departure.startAt) }}</span>
+                <span class="num counts" [attr.aria-label]="departure.sold + ' vendidas, ' + departure.checkedIn + ' han entrado'">
+                  vendidas <strong>{{ departure.sold }}</strong> / entradas <strong>{{ departure.checkedIn }}</strong>
+                </span>
+                @if (departure.pendingPayment) {
+                  <span class="badge warn">{{ departure.pendingPayment }} sin pagar</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+    @default {
+      <ui-skeleton height="110px" radius="var(--radius-lg)" />
+      <ui-skeleton height="110px" radius="var(--radius-lg)" />
+    }
+  }
+</div>

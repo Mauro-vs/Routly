@@ -32,12 +32,31 @@ export function safeReturnUrl(value: string | null | undefined): string {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/mi-cuenta';
 }
 
-/** Solo quien compra (rider y anfitrión): el admin no compra, sin Compras, Entradas ni Documento. Va tras authGuard */
-export const buyerGuard: CanActivateFn = () => {
+/**
+ * Solo quien compra (rider y anfitrión): el admin no compra, sin Compras, Entradas ni Documento. Va
+ * con authGuard, pero los guards corren a la vez: espera también a la sesión guardada (al recargar
+ * /mi-cuenta/compras como admin aún no hay usuario y pasaría).
+ */
+export const buyerGuard: CanActivateFn = async () => {
   const store = inject(AuthStore);
-  return store.isAdmin() ? inject(Router).createUrlTree(['/mi-cuenta']) : true;
+  const router = inject(Router);
+
+  await inject(AuthService).restore();
+  return store.isAdmin() ? router.createUrlTree(['/mi-cuenta']) : true;
 };
 
 /** /reserva/:orderId (enlaces viejos y vueltas del banco) → /mi-cuenta/compras/:orderId, con su ?payment_intent= */
 export const reservaRedirect: CanActivateFn = (route) =>
   inject(Router).createUrlTree(['/mi-cuenta/compras', route.paramMap.get('orderId')], { queryParams: route.queryParams });
+
+/**
+ * Solo el guía: anfitrión o admin (lo demás, al inicio). Va con authGuard, pero los guards corren a
+ * la vez: espera también a la sesión guardada (al recargar /guia/... aún no hay usuario).
+ */
+export const guideGuard: CanActivateFn = async () => {
+  const store = inject(AuthStore);
+  const router = inject(Router);
+
+  await inject(AuthService).restore();
+  return store.canGuide() ? true : router.createUrlTree(['/']);
+};
