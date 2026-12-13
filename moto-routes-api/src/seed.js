@@ -28,6 +28,7 @@ import { userService } from "./services/user.service.js";
 import { SYSTEM_ACTOR } from "./utils/access.js";
 import { buildSku } from "./utils/sku.js";
 import { SeatReservation } from "./models/seatReservation.model.js";
+import { PHOTOS, photoUrl } from "./data/photos.js";
 
 // Contraseña de todos los usuarios del seed. Solo para desarrollo.
 const DEV_PASSWORD = "routly-dev-1234";
@@ -82,39 +83,42 @@ const USERS = [
 const HOSTS = [
   {
     user: "lucia",
+    photo: "valldemossa-valle",
     name: "Lucía Ferrer",
     biography: "Guía en Mallorca desde 2015. Conoce cada curva de la Serra de Tramuntana.",
   },
   {
     user: "pablo",
+    photo: "pirineo-cumbres",
     name: "Pablo Ortega",
     biography: "Instructor de conducción y viajero del Pirineo. Organiza salidas de varios días.",
   },
   {
     user: "nuria",
+    photo: "tossa-acantilado",
     name: "Núria Vidal",
     biography: "Barcelonesa y motera desde los 18. Guía la Costa Brava y las bodegas de La Rioja.",
   },
 ];
 
 const CATEGORIES = [
-  { name: "Costa", description: "Rutas junto al mar" },
-  { name: "Montaña", description: "Carreteras de sierra y alta montaña" },
-  { name: "Puertos", description: "Subidas a puertos de montaña" },
-  { name: "Viñedos", description: "Recorridos tranquilos entre bodegas y viñas" },
+  { name: "Costa", photo: "tossa-acantilado", description: "Rutas junto al mar" },
+  { name: "Montaña", photo: "pirineo-aneto", description: "Carreteras de sierra y alta montaña" },
+  { name: "Puertos", photo: "sa-calobra", description: "Subidas a puertos de montaña" },
+  { name: "Viñedos", photo: "rioja-vinedos-aire", description: "Recorridos tranquilos entre bodegas y viñas" },
 ];
 
 const LOCATIONS = [
-  { city: "Barcelona", region: "Cataluña", latitude: 41.3874, longitude: 2.1686 },
-  { city: "Huesca", region: "Aragón", latitude: 42.1401, longitude: -0.4089 },
-  { city: "Lleida", region: "Cataluña", latitude: 41.6176, longitude: 0.62 },
-  { city: "Logroño", region: "La Rioja", latitude: 42.4627, longitude: -2.445 },
-  { city: "Haro", region: "La Rioja", latitude: 42.5763, longitude: -2.8473 },
-  { city: "Granada", region: "Andalucía", latitude: 37.1773, longitude: -3.5986 },
-  { city: "Palma", region: "Islas Baleares", latitude: 39.5696, longitude: 2.6502 },
-  { city: "Sóller", region: "Islas Baleares", latitude: 39.7667, longitude: 2.715 },
-  { city: "Panes", region: "Asturias", latitude: 43.3222, longitude: -4.5786 },
-  { city: "Potes", region: "Cantabria", latitude: 43.1541, longitude: -4.6229 },
+  { city: "Barcelona", photo: "barcelona-mar-bella", region: "Cataluña", latitude: 41.3874, longitude: 2.1686 },
+  { city: "Huesca", photo: "huesca", region: "Aragón", latitude: 42.1401, longitude: -0.4089 },
+  { city: "Lleida", photo: "lleida-seu-vella", region: "Cataluña", latitude: 41.6176, longitude: 0.62 },
+  { city: "Logroño", photo: "logrono-puente", region: "La Rioja", latitude: 42.4627, longitude: -2.445 },
+  { city: "Haro", photo: "haro", region: "La Rioja", latitude: 42.5763, longitude: -2.8473 },
+  { city: "Granada", photo: "alhambra", region: "Andalucía", latitude: 37.1773, longitude: -3.5986 },
+  { city: "Palma", photo: "palma-catedral", region: "Islas Baleares", latitude: 39.5696, longitude: 2.6502 },
+  { city: "Sóller", photo: "port-soller", region: "Islas Baleares", latitude: 39.7667, longitude: 2.715 },
+  { city: "Panes", photo: "picos-europa", region: "Asturias", latitude: 43.3222, longitude: -4.5786 },
+  { city: "Potes", photo: "potes", region: "Cantabria", latitude: 43.1541, longitude: -4.6229 },
 ];
 
 // state: inactive o deleted, para que el panel tenga de todo desde el principio
@@ -136,7 +140,7 @@ const ROUTES = [
       { name: "Sant Feliu de Guíxols", latitude: 41.7807, longitude: 3.0283 },
       { name: "Llagostera", latitude: 41.827, longitude: 2.893 },
     ],
-    images: 2,
+    images: ["tossa-playa", "tossa-acantilado", "barcelona-atardecer"],
   },
   {
     title: "Pirineos Adventure",
@@ -155,7 +159,7 @@ const ROUTES = [
       { name: "Aínsa", latitude: 42.418, longitude: 0.139 },
       { name: "Benabarre", latitude: 42.108, longitude: 0.482 },
     ],
-    images: 2,
+    images: ["pirineo-cumbres", "carretera-guardarrail", "pirineo-aneto"],
   },
   {
     title: "Ruta del Vino",
@@ -172,7 +176,7 @@ const ROUTES = [
       { name: "Cenicero", latitude: 42.481, longitude: -2.643 },
       { name: "Briones", latitude: 42.5434, longitude: -2.7848 },
     ],
-    images: 1,
+    images: ["rioja-vinedos-aire", "uvas"],
     state: "inactive",
   },
   {
@@ -191,7 +195,7 @@ const ROUTES = [
       { name: "Dúrcal", latitude: 36.9881, longitude: -3.5655 },
       { name: "Lanjarón", latitude: 36.9187, longitude: -3.4813 },
     ],
-    images: 1,
+    images: ["sierra-nevada-prado", "veleta", "lanjaron"],
   },
   {
     title: "Caminos de Mallorca",
@@ -210,7 +214,7 @@ const ROUTES = [
       { name: "Valldemossa", latitude: 39.7105, longitude: 2.6224 },
       { name: "Deià", latitude: 39.748, longitude: 2.649 },
     ],
-    images: 2,
+    images: ["sa-calobra", "valldemossa-pueblo", "port-soller"],
   },
   {
     title: "Desfiladero de La Hermida y Potes",
@@ -225,7 +229,7 @@ const ROUTES = [
     waypoints: [
       { name: "La Hermida", latitude: 43.256, longitude: -4.614 },
     ],
-    images: 1,
+    images: ["picos-carretera", "potes"],
     state: "deleted",
   },
   {
@@ -244,7 +248,7 @@ const ROUTES = [
       { name: "San Asensio", latitude: 42.497, longitude: -2.748 },
       { name: "Briones", latitude: 42.5434, longitude: -2.7848 },
     ],
-    images: 2,
+    images: ["rioja-bodega", "logrono-calle"],
   },
 ];
 
@@ -272,7 +276,7 @@ const BIKES = [
       { type: "luggage", title: "Maletas de aluminio", description: "Dos laterales y top case, para las salidas de varios días." },
       { type: "lighting", title: "Faros auxiliares LED" },
     ],
-    photos: 2,
+    photos: ["gs-1250-casco", "gs-1250"],
   },
   {
     key: "africa",
@@ -293,7 +297,7 @@ const BIKES = [
       { type: "tyres", title: "Neumáticos mixtos", description: "Para los tramos de pista del Pirineo." },
       { type: "ergonomics", title: "Manillar elevado" },
     ],
-    photos: 2,
+    photos: ["africa-twin", "africa-twin-dct"],
   },
   {
     key: "cb500x",
@@ -306,7 +310,7 @@ const BIKES = [
     hp: 47,
     km: 31000,
     isPublic: false,
-    photos: 1,
+    photos: ["cb500x"],
   },
   {
     key: "mt07",
@@ -321,13 +325,14 @@ const BIKES = [
     weight: 184,
     km: 14200,
     modifications: [{ type: "ergonomics", title: "Cúpula alta" }],
-    photos: 1,
+    photos: ["mt-07"],
   },
 ];
 
 const EXPERIENCES = [
   {
     key: "tramuntana",
+    photos: ["sa-calobra", "valldemossa-valle", "mallorca-moto", "port-soller"],
     host: "lucia",
     guide: "gs",
     route: "Caminos de Mallorca",
@@ -340,6 +345,7 @@ const EXPERIENCES = [
   },
   {
     key: "pirineos",
+    photos: ["pirineo-aneto", "carretera-guardarrail", "nuria-valle", "pirineo-cumbres"],
     host: "pablo",
     guide: "africa",
     route: "Pirineos Adventure",
@@ -354,6 +360,7 @@ const EXPERIENCES = [
   // idiomas, precios y fechas, para ver los filtros, el orden y la paginación con datos
   {
     key: "costa-amanecer",
+    photos: ["tossa-playa", "tossa-acantilado", "barcelona-atardecer", "barcelona-mar-bella"],
     host: "nuria",
     route: "Costa Brava Loop",
     title: "Costa Brava al amanecer",
@@ -365,6 +372,7 @@ const EXPERIENCES = [
   },
   {
     key: "calas-costa-brava",
+    photos: ["tossa-acantilado", "tossa-playa", "barcelona-mar-bella", "barcelona-atardecer"],
     host: "nuria",
     route: "Costa Brava Loop",
     title: "Les cales de la Costa Brava",
@@ -377,6 +385,7 @@ const EXPERIENCES = [
   },
   {
     key: "costa-brava-english",
+    photos: ["barcelona-atardecer", "tossa-playa", "tossa-acantilado", "barcelona-mar-bella"],
     host: "nuria",
     route: "Costa Brava Loop",
     title: "Costa Brava coastal ride",
@@ -389,6 +398,7 @@ const EXPERIENCES = [
   },
   {
     key: "cumbres-sierra-nevada",
+    photos: ["veleta", "sierra-nevada-prado", "sierra-nevada-siluetas", "alhambra"],
     host: "pablo",
     route: "Sierra Nevada Express",
     title: "Cumbres de Sierra Nevada",
@@ -401,6 +411,7 @@ const EXPERIENCES = [
   {
     // Sin salidas programadas: para el filtro hasDepartures y el detalle sin fechas
     key: "sierra-nevada-atardecer",
+    photos: ["sierra-nevada-siluetas", "alhambra", "sierra-nevada-prado", "curvas-montana"],
     host: "pablo",
     route: "Sierra Nevada Express",
     title: "Sierra Nevada al atardecer",
@@ -412,6 +423,7 @@ const EXPERIENCES = [
   },
   {
     key: "pirineo-dos-dias",
+    photos: ["pirineo-cumbres", "moto-pareja", "nuria-nieve", "carretera-guardarrail"],
     host: "pablo",
     guide: "africa",
     route: "Pirineos Adventure",
@@ -424,6 +436,7 @@ const EXPERIENCES = [
   },
   {
     key: "cols-pyrenees",
+    photos: ["gavarnie", "pirineo-aneto", "moto-puerto-alpino", "nuria-valle"],
     host: "pablo",
     route: "Pirineos Adventure",
     title: "Les cols des Pyrénées",
@@ -436,6 +449,7 @@ const EXPERIENCES = [
   },
   {
     key: "calas-mallorca",
+    photos: ["port-soller", "sa-calobra", "valldemossa-calle", "palma-catedral-2"],
     host: "lucia",
     route: "Caminos de Mallorca",
     title: "Calas de Mallorca en moto",
@@ -447,6 +461,7 @@ const EXPERIENCES = [
   },
   {
     key: "tramuntana-sunset",
+    photos: ["valldemossa-pueblo", "sa-calobra", "mallorca-moto", "palma-catedral"],
     host: "lucia",
     guide: "gs",
     route: "Caminos de Mallorca",
@@ -460,6 +475,7 @@ const EXPERIENCES = [
   },
   {
     key: "bodegas-rioja",
+    photos: ["rioja-bodega", "rioja-vinedos-aire", "logrono-puente", "uvas"],
     host: "nuria",
     route: "Entre bodegas de La Rioja",
     title: "Bodegas y viñedos de La Rioja",
@@ -540,8 +556,13 @@ async function seedPaidSeats(user, lines) {
   });
 }
 
-const photo = (seed, size) => `https://picsum.photos/seed/${seed}/${size}`;
-const EXPERIENCE_PHOTOS = 4;
+// Las fotos de un registro, por id de data/photos.js y en orden: la primera es la portada. El alt
+// describe la foto (no "foto 1"): lo que se ve, en español
+async function addPhotos(ownerType, ownerId, ids) {
+  for (const id of ids) {
+    await imageService.create({ ownerType, ownerId: String(ownerId), url: photoUrl(id, 1600), alt: PHOTOS[id].alt }, SYSTEM_ACTOR);
+  }
+}
 
 try {
   await mongoose.connect(process.env.MONGODB_URI);
@@ -573,31 +594,23 @@ try {
   }
 
   const hosts = {};
-  for (const { user, ...host } of HOSTS) {
+  for (const { user, photo, ...host } of HOSTS) {
     hosts[user] = await hostService.create({ ...host, userId: String(users[user]._id) });
+    // Sin cara de nadie (los anfitriones son ficticios): de portada, una foto de su zona
+    await addPhotos("host", hosts[user]._id, [photo]);
   }
 
   // Una foto por categoría y por ubicación: las tarjetas de los carruseles de la web pública
   const categories = {};
-  for (const category of CATEGORIES) {
+  for (const { photo, ...category } of CATEGORIES) {
     categories[category.name] = await categoryService.create(category);
-    await imageService.create({
-      ownerType: "category",
-      ownerId: String(categories[category.name]._id),
-      url: photo(categories[category.name].slug, "1200/800"),
-      alt: `Rutas de ${category.name.toLowerCase()}`,
-    }, SYSTEM_ACTOR);
+    await addPhotos("category", categories[category.name]._id, [photo]);
   }
 
   const locations = {};
-  for (const location of LOCATIONS) {
+  for (const { photo, ...location } of LOCATIONS) {
     locations[location.city] = await locationService.create(location);
-    await imageService.create({
-      ownerType: "location",
-      ownerId: String(locations[location.city]._id),
-      url: photo(locations[location.city].slug, "1200/800"),
-      alt: location.city,
-    }, SYSTEM_ACTOR);
+    await addPhotos("location", locations[location.city]._id, [photo]);
   }
 
   const routes = {};
@@ -612,51 +625,24 @@ try {
 
     // Las imágenes se añaden antes de eliminar, así la ruta de la papelera
     // también tiene las suyas (eliminadas con ella, en cascada)
-    for (let index = 0; index < images; index++) {
-      await imageService.create({
-        ownerType: "route",
-        ownerId: String(created._id),
-        url: photo(index === 0 ? created.slug : `${created.slug}-${index + 1}`, "1200/800"),
-        alt: `${route.title}, foto ${index + 1}`,
-      }, SYSTEM_ACTOR);
-    }
+    await addPhotos("route", created._id, images);
 
     if (state === "inactive") await routeService.setActive(created._id, false);
     if (state === "deleted") await routeService.remove(created._id);
   }
 
-  for (const user of Object.values(users)) {
-    await imageService.create({
-      ownerType: "user",
-      ownerId: String(user._id),
-      url: photo(user.slug, "400/400"),
-      alt: `Foto de perfil de ${user.name}`,
-    }, SYSTEM_ACTOR);
-  }
-  for (const host of Object.values(hosts)) {
-    await imageService.create({
-      ownerType: "host",
-      ownerId: String(host._id),
-      url: photo(host.slug, "400/400"),
-      alt: `Foto de ${host.name}`,
-    }, SYSTEM_ACTOR);
-  }
+  // Los usuarios no llevan foto: son ficticios y no se les pone la cara de nadie (la web y el panel
+  // enseñan el monograma con sus iniciales)
 
   const bikes = {};
   for (const { key, user, photos, ...bike } of BIKES) {
     bikes[key] = await bikeService.create({ ...bike, userId: String(users[user]._id) }, SYSTEM_ACTOR);
-    for (let index = 0; index < photos; index++) {
-      await imageService.create({
-        ownerType: "bike",
-        ownerId: String(bikes[key]._id),
-        url: photo(index === 0 ? bikes[key].slug : `${bikes[key].slug}-${index + 1}`, "1200/800"),
-        alt: `${bike.brand} ${bike.model}, foto ${index + 1}`,
-      }, SYSTEM_ACTOR);
-    }
+    // El modelo exacto de cada moto (Wikimedia Commons)
+    await addPhotos("bike", bikes[key]._id, photos);
   }
 
   const experiences = {};
-  for (const { key, host, route, guide, ...experience } of EXPERIENCES) {
+  for (const { key, host, route, guide, photos, ...experience } of EXPERIENCES) {
     experiences[key] = await experienceService.create({
       ...experience,
       hostId: String(hosts[host]._id),
@@ -664,15 +650,8 @@ try {
       ...(guide && { guideBikeId: String(bikes[guide]._id) }),
     }, SYSTEM_ACTOR);
 
-    // Cuatro fotos: el carrusel del detalle de la experiencia en la web pública
-    for (let index = 0; index < EXPERIENCE_PHOTOS; index++) {
-      await imageService.create({
-        ownerType: "experience",
-        ownerId: String(experiences[key]._id),
-        url: photo(`${experiences[key].slug}-${index + 1}`, "1200/800"),
-        alt: `${experience.title}, foto ${index + 1}`,
-      }, SYSTEM_ACTOR);
-    }
+    // Cuatro fotos: la galería del detalle de la experiencia en la web pública
+    await addPhotos("experience", experiences[key]._id, photos);
   }
 
   const bookedLines = [];

@@ -17,7 +17,7 @@ Forma parte del monorepo de Routly. La visión general del proyecto está en el 
 ## Contenido
 
 - [Lenguaje y librerías](#lenguaje-y-librerías)
-- [Instalación](#instalación) · [Configuración](#configuración) · [Ejecución](#ejecución) · [Seed](#seed)
+- [Instalación](#instalación) · [Configuración](#configuración) · [Ejecución](#ejecución) · [Seed](#seed) · [Fotos del seed](#fotos-del-seed)
 - [Arquitectura](#arquitectura) · [Estructura del proyecto](#estructura-del-proyecto)
 - [Colecciones y relaciones](#colecciones-y-relaciones) · [Endpoints](#endpoints) · [Consultas: filtros, búsqueda, orden y páginas](#consultas-filtros-búsqueda-orden-y-páginas) · [Índices](#índices) · [La parte pública](#la-parte-pública) · [El carrito](#el-carrito) · [Las plazas de los pedidos](#las-plazas-de-los-pedidos-internal)
 - [Activo / inactivo frente a eliminado](#activo--inactivo-frente-a-eliminado) · [Soft delete y papelera](#soft-delete-y-papelera) · [Integridad referencial](#integridad-referencial)
@@ -173,7 +173,7 @@ Con el servidor en marcha, la documentación interactiva está en `http://localh
 | `routes` | Siete rutas. "Ruta del Vino" queda inactiva y "Desfiladero de La Hermida y Potes" en la papelera |
 | `experiences` | Doce, repartidas entre los tres anfitriones, las cuatro categorías y cuatro idiomas (`es`, `ca`, `en`, `fr`), para probar los filtros, los órdenes y las páginas del Shop. Entre ellas "Tramuntana al amanecer" (Lucía) y "Travesía de los Pirineos" (Pablo). "Sierra Nevada al atardecer" no tiene salidas |
 | `departures` | Diecisiete salidas futuras, de 5 a 60 días desde el día en que se ejecuta y de 60 a 320 €. Dos están canceladas |
-| `images` | Fotos de las rutas, de las experiencias (cuatro cada una), de las categorías, de las ubicaciones, de los usuarios, de los anfitriones y de las motos. Las de la ruta de la papelera están eliminadas con ella |
+| `images` | Fotos reales (ver [Fotos del seed](#fotos-del-seed)) de las rutas, de las experiencias (cuatro cada una), de las categorías, de las ubicaciones, de los anfitriones (una de su zona: no se les pone cara) y de las motos (el modelo exacto). Los usuarios no tienen foto: la web y el panel enseñan su monograma. Las de la ruta de la papelera están eliminadas con ella |
 | `seat_reservations` | Las plazas de un pedido pagado de Marta (`confirmed`): 5 en "Tramuntana al amanecer" y 6 en la salida de las calas de Mallorca, que queda completa, sumadas a `seatsBooked` como las deja un pago de verdad |
 
 > [!WARNING]
@@ -185,6 +185,75 @@ Los datos se crean a través de los services, así que pasan por las mismas regl
 Para probar los permisos: el admin puede con todo; Lucía, Pablo y Núria, cada uno con sus experiencias, y Marta, rider, solo con su perfil.
 
 Los pedidos, pagos y entradas de ese pedido (y unos cuantos más: un reembolso parcial, uno entero, uno caducado y uno cancelado) son del servicio de pagos. Los carga `npm run seed` **en la raíz**, después de este, con `scripts/seed-payments.mjs`; este seed solo deja las plazas. El reembolso parcial devuelve una plaza de las calas, así que con los dos seeds esa salida tiene una libre.
+
+## Fotos del seed
+
+Las imágenes del seed son **fotos reales** de los sitios por donde pasa cada ruta y del modelo exacto de cada moto. No se suben al repositorio: se enlazan a la CDN de su fuente, que da la foto al ancho que se pida (la web monta el `srcset` con eso). Todas están en [`src/data/photos.js`](src/data/photos.js) con su autor, su página y su licencia:
+
+- **Unsplash** ([licencia Unsplash](https://unsplash.com/license): uso libre, también comercial, sin atribución obligatoria; se da igual). URL: `https://images.unsplash.com/photo-…?w=<ancho>&q=75&fm=jpg&fit=crop&auto=format`. Nada de Unsplash+ (de pago).
+- **Wikimedia Commons** (CC BY, CC BY-SA o dominio público: **atribución obligatoria**). URL: `https://commons.wikimedia.org/wiki/Special:FilePath/<archivo>?width=<ancho>`. Commons redondea el ancho a sus miniaturas y por encima de 1920 px sirve el original, así que no se piden más de 1920.
+
+`photoUrl(id, ancho)` monta la URL. El seed guarda cada foto a 1600 px con el `alt` de `photos.js`, que describe lo que se ve. La primera de cada registro es la portada; las genéricas (que no enseñan el sitio de la ruta) **nunca** van de portada y su `alt` no nombra un sitio que no es. Los usuarios y anfitriones son ficticios: no se les pone la cara de nadie; el anfitrión lleva de portada una foto de su zona.
+
+La web tiene una copia de los créditos (`moto-routes-web/src/app/core/photos/photo-credits.ts`) para la página `/creditos` y para poner el crédito debajo de cada foto. **Si cambias `photos.js`, ejecuta `npm run photos:credits` en la raíz** para regenerarla.
+
+<details>
+<summary><b>Ver los créditos de las 43 fotos</b></summary>
+
+| Id | Qué enseña | Autor | Fuente | Licencia |
+|---|---|---|---|---|
+| `tossa-playa` | Tossa de Mar desde el aire: la playa, las barcas y la muralla de la Vila Vella | Boris Hadjur | [Unsplash](https://unsplash.com/photos/q68b1iDY3RQ) | [Licencia Unsplash](https://unsplash.com/license) |
+| `tossa-acantilado` | Calas y acantilados de Tossa de Mar | Ashwin Vaswani | [Unsplash](https://unsplash.com/photos/ZuvvZgsJDp8) | [Licencia Unsplash](https://unsplash.com/license) |
+| `barcelona-mar-bella` | La playa de Nova Mar Bella, en Barcelona | Arol Viñolas | [Unsplash](https://unsplash.com/photos/KA0WMov_L1c) | [Licencia Unsplash](https://unsplash.com/license) |
+| `barcelona-atardecer` | La costa de Barcelona al atardecer | Korney Violin | [Unsplash](https://unsplash.com/photos/luWGGh91TLE) | [Licencia Unsplash](https://unsplash.com/license) |
+| `sa-calobra` | Las curvas de la carretera de Sa Calobra desde el aire, al atardecer | Leonard von Bibra | [Unsplash](https://unsplash.com/photos/XW9z9x3aoM8) | [Licencia Unsplash](https://unsplash.com/license) |
+| `valldemossa-pueblo` | Valldemossa entre las montañas de la Tramuntana | Nick Andreas | [Unsplash](https://unsplash.com/photos/c5daUuAQOPY) | [Licencia Unsplash](https://unsplash.com/license) |
+| `valldemossa-valle` | Valldemossa en su valle verde | Mirko Hirsch | [Unsplash](https://unsplash.com/photos/lT21A2lB7AQ) | [Licencia Unsplash](https://unsplash.com/license) |
+| `valldemossa-calle` | Una calle empedrada de Valldemossa | Raymond Petrik | [Unsplash](https://unsplash.com/photos/p_j5aOGpWLU) | [Licencia Unsplash](https://unsplash.com/license) |
+| `port-soller` | El Port de Sóller desde el aire | Dennis van den Worm | [Unsplash](https://unsplash.com/photos/4x9BFmS13p0) | [Licencia Unsplash](https://unsplash.com/license) |
+| `mallorca-moto` | Un motorista en una carretera de Mallorca | Eugene Zhyvchik | [Unsplash](https://unsplash.com/photos/ZTbz71D9mR4) | [Licencia Unsplash](https://unsplash.com/license) |
+| `palma-catedral` | La catedral de Palma, La Seu | Florian Elbers | [Unsplash](https://unsplash.com/photos/tnoqVXpppv4) | [Licencia Unsplash](https://unsplash.com/license) |
+| `palma-catedral-2` | Otra vista de la catedral de Palma | Yves Alarie | [Unsplash](https://unsplash.com/photos/O0xdBP5yCqo) | [Licencia Unsplash](https://unsplash.com/license) |
+| `pirineo-cumbres` | Cumbres nevadas del Pirineo entre nubes | Carles Rabada | [Unsplash](https://unsplash.com/photos/a6Yxov2QgSw) | [Licencia Unsplash](https://unsplash.com/license) |
+| `pirineo-aneto` | Un cordal del Pirineo con el Aneto al fondo | Carles Rabada | [Unsplash](https://unsplash.com/photos/ofWglnUdJOc) | [Licencia Unsplash](https://unsplash.com/license) |
+| `gavarnie` | El circo de Gavarnie, en el Pirineo francés | Sam Bark | [Unsplash](https://unsplash.com/photos/MO9Q2A3OE3s) | [Licencia Unsplash](https://unsplash.com/license) |
+| `nuria-valle` | La Vall de Núria con niebla | Dominyka Guceviciute | [Unsplash](https://unsplash.com/photos/QVVKyJQOMIk) | [Licencia Unsplash](https://unsplash.com/license) |
+| `nuria-nieve` | La Vall de Núria nevada | Lennie Ampaguey | [Unsplash](https://unsplash.com/photos/_SxFsaLAJmA) | [Licencia Unsplash](https://unsplash.com/license) |
+| `carretera-guardarrail` | Una carretera de montaña con curvas y guardarraíl | Alex Caza | [Unsplash](https://unsplash.com/photos/aMdY_qeOrm4) | [Licencia Unsplash](https://unsplash.com/license) |
+| `sierra-nevada-prado` | Prados de Sierra Nevada | Ashim D'Silva | [Unsplash](https://unsplash.com/photos/K9E7MKGAqFI) | [Licencia Unsplash](https://unsplash.com/license) |
+| `sierra-nevada-siluetas` | Las siluetas de Sierra Nevada al atardecer | Bence Biczó | [Unsplash](https://unsplash.com/photos/dz13bWlcnfM) | [Licencia Unsplash](https://unsplash.com/license) |
+| `alhambra` | La Alhambra de Granada con Sierra Nevada detrás | David Vives | [Unsplash](https://unsplash.com/photos/6hZmAOWuo88) | [Licencia Unsplash](https://unsplash.com/license) |
+| `veleta` | La Virgen de las Nieves junto a la carretera, con el pico Veleta | [Jebulon](https://commons.wikimedia.org/wiki/User:Jebulon) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Virgen_de_la_Nieves_y_Veleta.JPG) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `rioja-bodega` | Una bodega en lo alto de un cerro entre viñedos | Mario La Pergola | [Unsplash](https://unsplash.com/photos/sVWA1zvMD3E) | [Licencia Unsplash](https://unsplash.com/license) |
+| `rioja-vinedos-aire` | Viñedos de La Rioja desde el aire | Unai Cruz | [Unsplash](https://unsplash.com/photos/9AZfuuVVZhk) | [Licencia Unsplash](https://unsplash.com/license) |
+| `logrono-puente` | Las torres de la concatedral de Logroño detrás del puente | Alba Calbetó | [Unsplash](https://unsplash.com/photos/ayQ2qCnTmN0) | [Licencia Unsplash](https://unsplash.com/license) |
+| `logrono-calle` | Una calle de Logroño con los montes al fondo | Nick Reijrink | [Unsplash](https://unsplash.com/photos/IYjq-4ECd2U) | [Licencia Unsplash](https://unsplash.com/license) |
+| `uvas` | Racimos de uva en la vendimia (genérica) | Nacho Domínguez Argenta | [Unsplash](https://unsplash.com/photos/iXrfu3i4eOM) | [Licencia Unsplash](https://unsplash.com/license) |
+| `picos-europa` | Los Picos de Europa | Pau Casals | [Unsplash](https://unsplash.com/photos/CgFTVP6FQys) | [Licencia Unsplash](https://unsplash.com/license) |
+| `moto-puerto-alpino` | Un motorista en un puerto de montaña (genérica) | Patrick Robert Doyle | [Unsplash](https://unsplash.com/photos/ePJFqZJN6dA) | [Licencia Unsplash](https://unsplash.com/license) |
+| `moto-pareja` | Una pareja en moto por una carretera de montaña (genérica) | Yury Kirillov | [Unsplash](https://unsplash.com/photos/3L1tHL-7sS8) | [Licencia Unsplash](https://unsplash.com/license) |
+| `curvas-montana` | Una carretera de curvas entre montañas (genérica) | Tobias Pfeifer | [Unsplash](https://unsplash.com/photos/P6XWhXZVcEU) | [Licencia Unsplash](https://unsplash.com/license) |
+| `lleida-seu-vella` | La Seu Vella de Lleida | [Dora (500px)](https://500px.com/dora-) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Seu_Vella_Lleida_Catalunya_(110756149).jpeg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `huesca` | Huesca con la sierra del Gratal detrás | [McBodes](https://web.archive.org/web/20161026164913/http://www.panoramio.com/user/6118176?with_photo_id=71132831) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vista_de_Huesca_y_el_Gratal_desde_la_ermita_de_Nuestra_se%C3%B1ora_de_Salas._-_panoramio.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `haro` | Haro desde La Atalaya | [Zarateman](https://commons.wikimedia.org/wiki/User:Zarateman) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Haro_-_Vista_desde_La_Atalaya_1.jpg) | [CC0 (dominio público)](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `potes` | El casco histórico de Potes junto al río | Dbascones | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:PotesCentroHistoricoyRio.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `lanjaron` | Lanjarón, en la falda de Sierra Nevada | [Neil Thompson](https://www.flickr.com/people/39052554@N00) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lanjar%C3%B3n_(26654465772).jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `picos-carretera` | Una carretera entre los Picos de Europa | [karstensfotos](https://www.flickr.com/people/53804656@N02) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Spain_(20415829759).jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `gs-1250` | Una BMW R 1250 GS en carretera | [Cjp24](https://commons.wikimedia.org/wiki/User:Cjp24) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BMW_R_1250_GS_(1).jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `gs-1250-casco` | Una BMW R 1250 GS con top case y un casco | [Cjp24](https://commons.wikimedia.org/wiki/User:Cjp24) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BMW_R_1250_GS_and_helmet.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `africa-twin` | Una Honda CRF1100L Africa Twin tricolor | [Mr.choppers](https://commons.wikimedia.org/wiki/User:Mr.choppers) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2022_Honda_CRF1100L_Africa_Twin_in_Pearl_Glare_White_Tricolor%2C_front_right.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `africa-twin-dct` | Una Honda CRF1100L Africa Twin DCT | [Chanokchon](https://commons.wikimedia.org/wiki/User:Chanokchon) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2025_Honda_CRF1100L_Africa_Twin_DCT.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `cb500x` | Una Honda CB500X | [Wikisympathisant](https://commons.wikimedia.org/wiki/User:Wikisympathisant) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Honda_CB500X_2024-05-23.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `mt-07` | Una Yamaha MT-07 negra | [PackMecEng](https://commons.wikimedia.org/wiki/User:PackMecEng) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2021_Black_Yamaha_MT-07.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+</details>
+
+### Cambiar una foto
+
+1. Busca otra **del mismo sitio** en Unsplash (licencia Unsplash, no Unsplash+) o en Wikimedia Commons (CC BY, CC BY-SA o dominio público). Nada de Google Imágenes, webs de turismo ni bancos de pago.
+2. Unsplash: la `base` es la cabecera `Location` de `https://unsplash.com/photos/<id>/download` (sin seguir la redirección) hasta antes del `?`. Si no redirige a `images.unsplash.com`, es Unsplash+: descártala. Wikimedia: el nombre del archivo, tal cual (`file`).
+3. Cambia la entrada en `photos.js` (autor, página, licencia, sitio y un `alt` que describa la foto) o añade una nueva y ponla en el registro del seed (`images` de la ruta, `photos` de la experiencia o de la moto, `photo` de la categoría, la ubicación o el anfitrión).
+4. `npm test` (el test de `photos.js` comprueba que todas tienen autor, página, licencia y alt), `npm run photos:credits` en la raíz y `npm run seed`.
 
 ## Arquitectura
 
@@ -361,6 +430,8 @@ src/
 ├── testing/
 │   ├── app.js                     startApi(): createApp() sobre una base de datos temporal, para los tests
 │   └── *.test.js                  Tests de integración
+├── data/
+│   └── photos.js                  Las fotos del seed: URL de la CDN, autor, licencia y alt (photoUrl)
 ├── seed.js                        Datos de ejemplo
 ├── check-integrity.js             Comprueba (y repara) la integridad referencial
 ├── app.js                         createApp(): middlewares, routers y errorHandler
@@ -722,7 +793,7 @@ Cada elemento del Shop tiene todo lo que necesita su tarjeta, sin más peticione
     "startLocation": { "city": "Palma", "region": "Islas Baleares", "country": "España" },
     "endLocation": { "city": "Sóller", "region": "Islas Baleares", "country": "España" }
   },
-  "coverImage": { "url": "https://picsum.photos/seed/tramuntana/1200/800", "alt": "Tramuntana al amanecer, foto 1" },
+  "coverImage": { "url": "https://images.unsplash.com/photo-1504360018049-b4a46e46e50e?w=1600&q=75&fm=jpg&fit=crop&auto=format", "alt": "Las curvas de la carretera de Sa Calobra desde el aire, al atardecer" },
   "guideBike": { "brand": "BMW", "model": "R 1250 GS", "license": "A" },
   "priceFrom": 89,
   "nextDepartureAt": "2026-11-08T06:00:00.000Z"
