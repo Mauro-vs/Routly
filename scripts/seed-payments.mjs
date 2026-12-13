@@ -69,6 +69,15 @@ try {
   title("Datos de ejemplo de pagos");
   console.log(dim(`  ${uri.replace(/\/\/[^@]*@/, "//***@")}`));
 
+  // La foto principal de una experiencia, como la copia el pedido al comprar
+  const coverOf = async (experienceId) => {
+    const image = await c("images").findOne(
+      { ownerType: "experience", ownerId: experienceId, isActive: true, deletedAt: null },
+      { sort: { isCover: -1, position: 1 }, projection: { _id: 0, url: 1, alt: 1 } },
+    );
+    return image ?? null;
+  };
+
   for (const name of PAYMENT_COLLECTIONS) await c(name).deleteMany({});
   // Lo que dejó un seed de pagos anterior, para poder repetirlo: las reservas released de los pedidos
   // cerrados se borran, y el reembolso parcial de ejemplo se deshace (la plaza vuelve a estar vendida)
@@ -122,7 +131,7 @@ try {
       createdAt,
       updatedAt: createdAt,
     };
-    const items = lines.map((line) => ({
+    const items = await Promise.all(lines.map(async (line) => ({
       _id: new ObjectId(),
       orderId,
       departureId: line.departureId,
@@ -133,14 +142,14 @@ try {
       subtotalCents: line.subtotalCents,
       experienceTitle: line.experienceTitle,
       experienceSlug: line.experienceSlug,
-      coverImage: line.coverImage ?? null,
+      coverImage: line.coverImage ?? (await coverOf(line.experienceId)),
       departureSku: line.departureSku,
       startAt: line.startAt,
       endAt: line.endAt,
       requiresDocument: line.requiresDocument ?? true,
       createdAt,
       updatedAt: createdAt,
-    }));
+    })));
     const paymentState = { pending: "processing", paid: "paid", refunded: "paid", expired: "cancelled", cancelled: "cancelled" }[state];
     const payment = {
       _id: new ObjectId(),
@@ -278,7 +287,7 @@ try {
       subtotalCents: unitPriceCents * plan.seats,
       experienceTitle: experience.title,
       experienceSlug: experience.slug,
-      coverImage: null,
+      coverImage: await coverOf(experience._id),
       departureSku: departure.sku,
       startAt: departure.startAt,
       endAt: departure.endAt,
