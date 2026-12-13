@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthStore } from '../../../core/auth/auth.store';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { MonogramComponent } from '../../../shared/ui/monogram/monogram.component';
 import { IconName } from '../../../shared/ui/icon/icons.generated';
 
 interface AccountLink {
@@ -29,7 +30,7 @@ const LINKS: readonly AccountLink[] = [
  */
 @Component({
   selector: 'app-account-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, IconComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, IconComponent, MonogramComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-shell.component.html',
   styleUrl: './account-shell.component.css',
@@ -37,4 +38,9 @@ const LINKS: readonly AccountLink[] = [
 export class AccountShellComponent {
   protected readonly store = inject(AuthStore);
   protected readonly links = computed(() => LINKS.filter((link) => !link.buyer || !this.store.isAdmin()));
+
+  /** En el móvil las pestañas no caben: la de la sección abierta, a la vista */
+  protected reveal(tabs: HTMLElement, tab: HTMLElement): void {
+    tabs.scrollLeft = tab.offsetLeft - tabs.offsetLeft - 24;
+  }
 }

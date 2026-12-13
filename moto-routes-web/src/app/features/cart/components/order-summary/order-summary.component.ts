@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { Order } from '../../../../core/checkout/checkout.models';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
+import { PhotoComponent } from '../../../../shared/ui/photo/photo.component';
 import { formatCents, formatTime, formatWeekdayDate, plural } from '../../../../shared/utils/shop-format';
 
 /**
@@ -10,7 +11,7 @@ import { formatCents, formatTime, formatWeekdayDate, plural } from '../../../../
  */
 @Component({
   selector: 'app-order-summary',
-  imports: [IconComponent],
+  imports: [IconComponent, PhotoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-summary.component.html',
   styleUrl: './order-summary.component.css',

@@ -3,6 +3,10 @@
 
 .field {
   display: grid;
+  /* Con varios en fila, el que lleva ayuda debajo no estira a los demás */
+  align-content: start;
+  /* Un select con opciones largas no se sale de su columna */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   font-weight: 650;
   font-size: var(--text-sm);

@@ -24,14 +24,22 @@
           @for (departure of store.departures(); track departure.departureId) {
             <li>
               <a class="card" [routerLink]="['/guia/salidas', departure.departureId]">
-                <strong>{{ departure.experienceTitle ?? 'Salida' }}</strong>
-                <span class="muted"><ui-icon name="calendar-blank" /> {{ day(departure.startAt) }} · {{ time(departure.startAt) }}</span>
+                <ui-date-plate [date]="departure.startAt" />
+                <span class="what">
+                  <strong class="title">{{ departure.experienceTitle ?? 'Salida' }}</strong>
+                  <span class="muted">{{ day(departure.startAt) }} · {{ time(departure.startAt) }}</span>
+                </span>
+                <span class="state-row">
+                  <span class="badge" [class]="isSoon(departure.startAt) ? 'badge--lime' : 'badge--ok'">{{ countdown(departure.startAt) }}</span>
+                  @if (departure.pendingPayment) {
+                    <span class="badge warn">{{ departure.pendingPayment }} sin pagar</span>
+                  }
+                </span>
+                <span class="meter" aria-hidden="true"><span [style.width.%]="percent(departure)"></span></span>
                 <span class="num counts" [attr.aria-label]="departure.sold + ' vendidas, ' + departure.checkedIn + ' han entrado'">
                   vendidas <strong>{{ departure.sold }}</strong> / entradas <strong>{{ departure.checkedIn }}</strong>
                 </span>
-                @if (departure.pendingPayment) {
-                  <span class="badge warn">{{ departure.pendingPayment }} sin pagar</span>
-                }
+                <span class="go">Check-in <ui-icon name="arrow-right" /></span>
               </a>
             </li>
           }

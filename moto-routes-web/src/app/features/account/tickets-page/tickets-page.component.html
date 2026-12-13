@@ -28,18 +28,33 @@
       } @else {
         <ul>
           @for (ticket of store.tickets(); track ticket._id) {
-            <li class="card">
+            <li class="card ticket" [class.is-past]="store.when() === 'past'">
               <div class="top">
-                <h3>{{ ticket.experience?.title ?? 'Salida' }}</h3>
+                <ui-photo
+                  [src]="ticket.experience?.coverImage?.url ?? null"
+                  [seed]="ticket.experience?.slug ?? 'routly'"
+                  [widths]="[480, 960]"
+                  sizes="(min-width: 1240px) 440px, 92vw"
+                  alt=""
+                />
                 <span class="badge" [class]="states[ticket.state].tone">{{ states[ticket.state].label }}</span>
+                <h3>{{ ticket.experience?.title ?? 'Salida' }}</h3>
               </div>
-              <p class="muted"><ui-icon name="calendar-blank" /> {{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</p>
+              <div class="when">
+                <ui-date-plate [date]="ticket.startAt" />
+                <p>
+                  <strong>{{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</strong>
+                  @if (ticket.experience; as experience) {
+                    <br /><a [routerLink]="['/experiencias', experience.slug]"><ui-icon name="map-pin" /> Punto de encuentro y ruta</a>
+                  }
+                </p>
+              </div>
               <p>
                 <strong>{{ ticket.holder?.fullName ?? 'Sin titular' }}</strong>
                 @if (ticket.holder?.documentType) {
                   <span class="muted num"> · {{ mask(ticket.holder?.documentType, ticket.holder?.documentLast4) }}</span>
                 }
-                <br /><span class="muted num">{{ ticket.code }}</span>
+                <br /><span class="code num">{{ ticket.code }}</span>
               </p>
               @if (store.when() === 'upcoming') {
                 <div class="actions">
@@ -66,8 +81,10 @@
       }
     }
     @default {
-      <ui-skeleton height="160px" radius="var(--radius-lg)" />
-      <ui-skeleton height="160px" radius="var(--radius-lg)" />
+      <div class="loading">
+        <ui-skeleton height="380px" radius="var(--radius-xl)" />
+        <ui-skeleton height="380px" radius="var(--radius-xl)" />
+      </div>
     }
   }
 </div>

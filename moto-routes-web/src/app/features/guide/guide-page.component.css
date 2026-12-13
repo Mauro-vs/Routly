@@ -1,4 +1,26 @@
+/* La foto de su zona, con el velo debajo del texto */
+.head {
+  position: relative;
+  --color-star: #f2c14e;
+  --color-star-off: rgb(255 255 255 / 0.35);
+}
+
+.head ui-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(7 16 11 / 0.88), rgb(7 16 11 / 0.35));
+}
+
 .head .wrap {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -6,10 +28,8 @@
   padding-block: var(--space-7);
 }
 
-.portrait {
-  width: 160px;
-  aspect-ratio: 1;
-  border-radius: var(--radius-lg);
+ui-monogram {
+  font-size: clamp(34px, 5vw, 52px);
 }
 
 .intro {
@@ -26,10 +46,10 @@
 }
 
 h1 {
-  font-size: clamp(34px, 5vw, 56px);
+  font-size: var(--text-4xl);
   font-weight: 850;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
 .scores {
@@ -45,7 +65,7 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-on-band-muted);
+  color: var(--color-on-band);
 }
 
 .scores strong {
@@ -95,4 +115,11 @@ h2 {
 
 .lost p {
   color: var(--color-on-band-muted);
+}
+
+/* En el móvil el texto llega a la derecha: el velo también */
+@media (max-width: 760px) {
+  .head::before {
+    background: rgb(7 16 11 / 0.7);
+  }
 }

@@ -1,28 +1,46 @@
 ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  max-width: 620px;
 }
 
+/* Cada paso es una parada; la carretera va de una a la siguiente, y el tramo hecho va en lima */
 li {
-  display: flex;
-  align-items: center;
+  position: relative;
+  display: grid;
+  justify-items: start;
   gap: var(--space-2);
   color: var(--color-on-band-muted);
   font-weight: 700;
 }
 
+li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 46px;
+  right: 10px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, currentColor 0 12px, transparent 12px 21px);
+  opacity: 0.45;
+}
+
+.done::before {
+  color: var(--color-accent);
+}
+
+li.done:not(:last-child)::before {
+  opacity: 1;
+}
+
 .dot {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border: 2px solid currentColor;
   border-radius: 50%;
-  font-size: var(--text-sm);
 }
 
 .current,
@@ -30,12 +48,13 @@ li {
   color: var(--color-on-band);
 }
 
-.current .dot {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+.done .dot {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
-a {
-  color: inherit;
+.current .dot {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }

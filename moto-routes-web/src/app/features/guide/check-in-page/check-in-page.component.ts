@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CheckInStore } from '../../../core/guide/check-in.store';
@@ -34,6 +34,12 @@ export class CheckInPageComponent {
   protected readonly mask = maskDocument;
   protected readonly day = formatWeekdayDate;
   protected readonly time = formatTime;
+
+  /** Cuántos de los vendidos están dentro */
+  protected readonly percent = computed(() => {
+    const { sold, checkedIn } = this.store.counters();
+    return sold > 0 ? (checkedIn / sold) * 100 : 0;
+  });
 
   constructor() {
     effect(() => {

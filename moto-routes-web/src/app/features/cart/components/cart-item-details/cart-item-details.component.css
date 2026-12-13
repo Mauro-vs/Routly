@@ -4,36 +4,46 @@
 
 .line {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
 }
 
 /* Una salida que ya no se puede reservar: se ve, atenuada, hasta que la quiten */
-.line.is-off .photo,
+.line.is-off .media,
 .line.is-off .info > :not(.note) {
   opacity: 0.55;
 }
 
-.photo {
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-md);
-  overflow: hidden;
+/* La foto a sangre y, encima, la fecha como una hoja de calendario */
+.media {
+  position: relative;
+  min-height: 168px;
+}
+
+ui-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.date {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  width: 64px;
 }
 
 .info {
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  font-size: var(--text-sm);
+  padding: var(--space-4);
 }
 
 h3 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -75,8 +85,9 @@ h3 a:hover {
 .actions {
   display: grid;
   justify-items: end;
-  align-content: start;
+  align-content: space-between;
   gap: var(--space-2);
+  padding: var(--space-4);
 }
 
 .stepper {
@@ -109,8 +120,9 @@ h3 a:hover {
 }
 
 .subtotal {
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 850;
+  letter-spacing: -0.02em;
 }
 
 .remove {
@@ -131,17 +143,25 @@ h3 a:hover {
 
 @media (max-width: 640px) {
   .line {
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .info {
+    padding-bottom: 0;
   }
 
   .actions {
     grid-column: 1 / -1;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr;
     align-items: center;
     justify-items: start;
   }
 
   .subtotal {
     justify-self: end;
+  }
+
+  .remove {
+    padding: 0;
   }
 }

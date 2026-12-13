@@ -133,8 +133,9 @@ src/app/
 │                           el chat (ChatStore)
 ├── shared/                 Piezas reutilizables, sin lógica de negocio
 │   ├── ui/                 Carrusel, búsqueda, filtros, filtros puestos, paginación, foto,
-│   │                       dificultad, icono, marca, monograma, esqueleto, visor de fotos y carretera cortada
-│   └── utils/              Formato de precios, fechas, horas, cifras y plurales
+│   │                       dificultad, icono, marca, monograma, hoja de calendario, esqueleto, visor de fotos y carretera cortada
+│   └── utils/              Formato de precios, fechas, horas, cifras y plurales, las plazas que quedan y cuánto
+│   │                       falta para una salida
 ├── features/
 │   ├── home/               HomeStore, el panel de orientación y una pieza por sección (cifras, tablón,
 │   │                       destacadas, carriles, cómo funciona, opiniones, guías y banda final)
@@ -278,8 +279,8 @@ Con la sesión abierta, el cliente guarda en el carrito las salidas que quiere r
 
 <table>
   <tr>
-    <td width="66%"><img src="../docs/screenshots/web-carrito.png" alt="La página Tu carrito: dos salidas con su foto, fecha, anfitrión, plazas con menos y más, subtotal y Quitar, y a la derecha el resumen con el total y Finalizar reserva desactivado"></td>
-    <td width="34%"><img src="../docs/screenshots/web-carrito-anadir.png" alt="La taquilla del detalle: la salida elegida, el selector de plazas con su precio y el botón Añadir al carrito, con el aviso Añadido a tu carrito"></td>
+    <td width="66%"><img src="../docs/screenshots/web-carrito.jpg" alt="La página Tu carrito: dos salidas con su foto, fecha, anfitrión, plazas con menos y más, subtotal y Quitar, y a la derecha el resumen con el total y Finalizar reserva desactivado"></td>
+    <td width="34%"><img src="../docs/screenshots/web-carrito-anadir.jpg" alt="La taquilla del detalle: la salida elegida, el selector de plazas con su precio y el botón Añadir al carrito, con el aviso Añadido a tu carrito"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>/carrito</b>: el contador de la cabecera, las líneas y el resumen</sub></td>
@@ -332,12 +333,12 @@ Del carrito a unas **entradas a nombre de cada asistente**, pagadas con **Stripe
 
 <table>
   <tr>
-    <td width="50%"><img src="../docs/screenshots/web-carrito-pasos.png" alt="El carrito en el paso de asistentes: un formulario por plaza, agrupado por salida, con Soy yo en la primera"></td>
-    <td width="50%"><img src="../docs/screenshots/web-mis-entradas.png" alt="Mis entradas: próximas con el titular enmascarado, ver el QR y cambiar el titular"></td>
+    <td width="50%"><img src="../docs/screenshots/web-carrito-pasos.jpg" alt="El carrito en el paso de asistentes: un formulario por plaza, agrupado por salida, con Soy yo en la primera"></td>
+    <td width="50%"><img src="../docs/screenshots/web-mis-entradas.jpg" alt="Mis entradas: próximas con el titular enmascarado, ver el QR y cambiar el titular"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="../docs/screenshots/web-mis-compras.png" alt="Mis compras en Mi cuenta: cada pedido con su estado, total y fecha"></td>
-    <td width="50%"><img src="../docs/screenshots/web-guia-check-in.png" alt="El check-in del guía: el contador, escanear QR o teclear el código y la lista de asistentes"></td>
+    <td width="50%"><img src="../docs/screenshots/web-mis-compras.jpg" alt="Mis compras en Mi cuenta: cada pedido con su estado, total y fecha"></td>
+    <td width="50%"><img src="../docs/screenshots/web-guia-check-in.jpg" alt="El check-in del guía: el contador, escanear QR o teclear el código y la lista de asistentes"></td>
   </tr>
 </table>
 
@@ -371,13 +372,13 @@ Detalles:
 
 <table>
   <tr>
-    <td width="33%"><img src="../docs/screenshots/web-cuenta-resumen.png" alt="El resumen de Mi cuenta: el perfil completado, lo que falta y la próxima salida"></td>
-    <td width="33%"><img src="../docs/screenshots/web-cuenta-datos.png" alt="Datos personales: nombre legal, nacionalidad, carné y contacto de emergencia"></td>
-    <td width="33%"><img src="../docs/screenshots/web-cuenta-documento.png" alt="El documento enmascarado, con cambiarlo y el consentimiento"></td>
+    <td width="33%"><img src="../docs/screenshots/web-cuenta-resumen.jpg" alt="El resumen de Mi cuenta: el perfil completado, lo que falta y la próxima salida"></td>
+    <td width="33%"><img src="../docs/screenshots/web-cuenta-datos.jpg" alt="Datos personales: nombre legal, nacionalidad, carné y contacto de emergencia"></td>
+    <td width="33%"><img src="../docs/screenshots/web-cuenta-documento.jpg" alt="El documento enmascarado, con cambiarlo y el consentimiento"></td>
   </tr>
   <tr>
-    <td width="33%"><img src="../docs/screenshots/web-guia-salidas.png" alt="Mis salidas del guía: vendidas, dentro y sin pagar"></td>
-    <td width="33%" align="center"><img src="../docs/screenshots/web-guia-check-in-movil.png" alt="El check-in en el móvil: el contador, escanear QR o teclear el código" width="220"></td>
+    <td width="33%"><img src="../docs/screenshots/web-guia-salidas.jpg" alt="Mis salidas del guía: vendidas, dentro y sin pagar"></td>
+    <td width="33%" align="center"><img src="../docs/screenshots/web-guia-check-in-movil.jpg" alt="El check-in en el móvil: el contador, escanear QR o teclear el código" width="220"></td>
     <td width="33%"></td>
   </tr>
 </table>
@@ -623,7 +624,7 @@ Nada desborda, las tarjetas de una fila quedan alineadas y no aparece ningún `u
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-383 tests en 69 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
+388 tests en 72 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
 
 | Spec | Qué prueba |
 |---|---|

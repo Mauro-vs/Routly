@@ -9,8 +9,8 @@
   gap: var(--space-4);
   padding: var(--space-5);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
   box-shadow: var(--shadow-2);
 }
 
@@ -24,6 +24,10 @@ h2 {
 .muted {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.timer strong {
+  font-size: var(--text-xl);
 }
 
 .timer {
@@ -50,6 +54,17 @@ h2 {
 
 .items li {
   display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+ui-photo {
+  height: 72px;
+  border-radius: var(--radius-lg);
+}
+
+.what {
+  display: grid;
   gap: var(--space-1);
 }
 
@@ -61,6 +76,13 @@ h2 {
 
 .total {
   padding-top: var(--space-3);
+  align-items: baseline;
   border-top: 1px dashed var(--color-border-strong);
-  font-size: 20px;
+}
+
+.total strong {
+  font-size: var(--text-3xl);
+  font-weight: 850;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
 }

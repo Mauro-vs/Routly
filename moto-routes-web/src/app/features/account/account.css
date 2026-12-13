@@ -1,46 +1,42 @@
-/* La tarjeta centrada sobre la banda que comparten Entrar, Crear cuenta y Mi cuenta */
+/* El formulario de Entrar y Crear cuenta, dentro de app-auth-layout */
 
-.account-page {
-  display: grid;
-  place-items: start center;
-  /* La banda de fondo, pero sin .on-band: la tarjeta es clara y conserva los colores normales */
-  background: var(--color-band);
-  padding: var(--space-7) var(--gutter) calc(var(--space-7) * 2);
+:host {
+  display: block;
 }
 
 .account-card {
   display: grid;
   gap: var(--space-5);
-  width: min(100%, 440px);
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
+  width: min(100%, 420px);
 }
 
-.account-card h1 {
-  margin: 0;
-  font-size: clamp(28px, 4vw, 40px);
+h1 {
+  font-size: var(--text-4xl);
   font-weight: 850;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
-.account-card p {
-  margin: 0;
+p:not([class]) {
   color: var(--color-text-muted);
 }
 
-.account-card form {
+form {
   display: grid;
   gap: var(--space-4);
 }
 
-.account-card .btn-primary {
-  justify-self: start;
+.btn-primary {
+  width: 100%;
+  margin-top: var(--space-2);
 }
 
 .account-switch {
-  font-size: var(--text-sm);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.account-switch a {
+  color: var(--color-primary);
+  font-weight: 700;
 }

@@ -1,18 +1,75 @@
-.lost {
+section {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: min(82vh, 760px);
+  background: var(--color-band);
+}
+
+ui-photo {
+  position: absolute;
+  inset: 0;
+}
+
+/* La caja llega hasta el crédito de la foto: que no le quite el clic */
+.wrap {
+  position: relative;
+  z-index: 1;
+  padding-block: var(--space-7);
+  pointer-events: none;
+}
+
+/* El panel de orientación, como el del Home */
+.sign {
+  max-width: 620px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--sign);
+  box-shadow: var(--shadow-3);
+  color: var(--on-sign);
+  pointer-events: auto;
+}
+
+.inner {
   display: grid;
   justify-items: start;
   gap: var(--space-4);
-  padding-block: var(--space-7) calc(var(--space-7) * 2);
+  padding: var(--space-5);
+  border: 3px solid var(--on-sign);
+  border-radius: var(--radius-md);
+}
+
+.plate {
+  padding: 4px 14px 6px;
+  border: 3px solid var(--plate-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-lg);
+  font-weight: 850;
 }
 
 h1 {
-  max-width: 18ch;
-  font-size: clamp(32px, 5vw, 64px);
+  font-size: var(--text-4xl);
   font-weight: 850;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
-p {
-  color: var(--color-on-band-muted);
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+a:focus-visible {
+  outline-color: var(--color-accent);
 }

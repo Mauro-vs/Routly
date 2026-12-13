@@ -19,11 +19,7 @@
               sizes="120px"
               alt=""
             />
-            <span class="date num" aria-hidden="true">
-              <span class="weekday">{{ weekday(next) }}</span>
-              <strong>{{ day(next) }}</strong>
-              <span class="month">{{ month(next) }}</span>
-            </span>
+            <ui-date-plate class="date" [date]="next" />
             <span class="what">
               <span class="title">{{ experience.title }}</span>
               @if (experience.route; as route) {
@@ -39,7 +35,7 @@
                 </span>
               }
             </span>
-            <span class="sr-only">Sale el {{ weekday(next) }} {{ day(next) }} de {{ month(next) }}.</span>
+            <span class="sr-only">Sale el {{ date(next) }}.</span>
             @if (seats(experience.nextDepartureSeatsLeft); as left) {
               <span [class]="'badge num badge--' + left.tone">{{ left.text }}</span>
             }

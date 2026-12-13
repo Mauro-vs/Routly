@@ -1,54 +1,86 @@
 <h2>Resumen</h2>
 
-<section class="card" aria-labelledby="perfil-titulo">
-  <h3 id="perfil-titulo">Tu perfil</h3>
-  @if (profile.completeness(); as completeness) {
-    <div class="progress">
-      <span class="num"><strong>{{ completeness.percent }} %</strong> completado</span>
-      <div class="bar" role="progressbar" aria-label="Perfil completado" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="completeness.percent">
-        <span [style.width.%]="completeness.percent"></span>
-      </div>
-    </div>
-    @if (missing().length) {
-      <p class="muted">Te falta: {{ missing().join(', ') }}.</p>
-    }
-    @if (!auth.isAdmin() && !completeness.canBuy) {
-      <p class="form-warning">Para comprar entradas a tu nombre («Soy yo») completa tu nombre legal y tu documento.</p>
-    }
-    <div class="actions">
-      <a class="btn-ghost" routerLink="/mi-cuenta/datos">Completar mis datos</a>
-      @if (!auth.isAdmin()) {
-        <a class="btn-ghost" routerLink="/mi-cuenta/documento">Mi documento</a>
-      }
-    </div>
-  } @else if (profile.status() === 'error') {
-    <p class="form-error" role="alert">{{ profile.error() }}</p>
-  } @else {
-    <ui-skeleton height="60px" />
-  }
-</section>
-
 @if (!auth.isAdmin()) {
-  <section class="card" aria-labelledby="salida-titulo">
-    <h3 id="salida-titulo">Tu próxima salida</h3>
+  <section aria-labelledby="salida-titulo">
+    <h3 id="salida-titulo" [class.sr-only]="next()">Tu próxima salida</h3>
     @if (tickets.status() === 'ready') {
       @if (next(); as ticket) {
-        <p>
-          <strong>{{ ticket.experience?.title }}</strong><br />
-          <span class="muted"><ui-icon name="calendar-blank" /> {{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</span>
-        </p>
-        <div class="actions">
-          <a class="btn-primary" [routerLink]="['/mi-cuenta/entradas', ticket._id, 'qr']"><ui-icon name="qr-code" /> Ver QR</a>
-          <a class="btn-ghost" routerLink="/mi-cuenta/entradas">Mis entradas</a>
+        <div class="card card--media next">
+          <ui-photo
+            class="card__photo"
+            [src]="ticket.experience?.coverImage?.url ?? null"
+            [seed]="ticket.experience?.slug ?? 'routly'"
+            sizes="(min-width: 1240px) 900px, 92vw"
+            alt=""
+          />
+          <div class="card__body">
+            <p class="over">Tu próxima salida</p>
+            <p class="countdown num">{{ countdown(ticket.startAt) }}</p>
+            <p class="title">{{ ticket.experience?.title }}</p>
+            <p><ui-icon name="calendar-blank" /> {{ day(ticket.startAt) }} · {{ time(ticket.startAt) }}</p>
+            <div class="actions">
+              <a class="btn-primary" [routerLink]="['/mi-cuenta/entradas', ticket._id, 'qr']"><ui-icon name="qr-code" /> Ver QR</a>
+              <a class="btn-ghost" routerLink="/mi-cuenta/entradas">Mis entradas</a>
+            </div>
+          </div>
         </div>
       } @else {
-        <p class="muted">No tienes ninguna salida próxima.</p>
-        <a class="btn-ghost" routerLink="/experiencias">Ver las experiencias</a>
+        <div class="card empty">
+          <p class="muted">No tienes ninguna salida próxima.</p>
+          <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+        </div>
       }
     } @else if (tickets.status() === 'error') {
       <p class="form-error" role="alert">{{ tickets.error() }}</p>
     } @else {
-      <ui-skeleton height="60px" />
+      <ui-skeleton height="300px" radius="var(--radius-xl)" />
     }
   </section>
 }
+
+<div class="tiles">
+  <section class="card profile" aria-labelledby="perfil-titulo">
+    <h3 id="perfil-titulo">Tu perfil</h3>
+    @if (profile.completeness(); as completeness) {
+      <div class="progress">
+        <p class="kpi__value">{{ completeness.percent }}<span class="kpi__unit">% completado</span></p>
+        <div class="bar" role="progressbar" aria-label="Perfil completado" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="completeness.percent">
+          <span [style.width.%]="completeness.percent"></span>
+        </div>
+      </div>
+      @if (missing().length) {
+        <p class="muted">Te falta: {{ missing().join(', ') }}.</p>
+      }
+      @if (!auth.isAdmin() && !completeness.canBuy) {
+        <p class="form-warning">Para comprar entradas a tu nombre («Soy yo») completa tu nombre legal y tu documento.</p>
+      }
+      <div class="actions">
+        <a class="btn-ghost" routerLink="/mi-cuenta/datos">Completar mis datos</a>
+        @if (!auth.isAdmin()) {
+          <a class="btn-ghost" routerLink="/mi-cuenta/documento">Mi documento</a>
+        }
+      </div>
+    } @else if (profile.status() === 'error') {
+      <p class="form-error" role="alert">{{ profile.error() }}</p>
+    } @else {
+      <ui-skeleton height="60px" />
+    }
+  </section>
+
+  @if (!auth.isAdmin()) {
+    <a class="card tile" routerLink="/mi-cuenta/entradas">
+      <ui-icon name="ticket" />
+      <span class="kpi__label">Entradas activas</span>
+      @if (tickets.status() === 'ready') {
+        <span class="kpi__value">{{ active() }}</span>
+      } @else {
+        <span class="kpi__value" aria-hidden="true">–</span>
+      }
+    </a>
+    <a class="card tile" routerLink="/mi-cuenta/compras">
+      <ui-icon name="receipt" />
+      <span class="kpi__label">Mis compras</span>
+      <span class="go">Pedidos y recibos <ui-icon name="arrow-right" /></span>
+    </a>
+  }
+</div>

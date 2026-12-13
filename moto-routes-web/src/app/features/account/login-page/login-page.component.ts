@@ -5,11 +5,12 @@ import { Router, RouterLink } from '@angular/router';
 import { safeReturnUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authErrorMessage } from '../auth-errors';
+import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
 
 /** Entrar como cliente (o admin). Al terminar, vuelve a donde iba (`?volver=`) o a Mi cuenta. */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.component.html',
   styleUrl: '../account.css',

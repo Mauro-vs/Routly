@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { safeReturnUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authErrorMessage } from '../auth-errors';
+import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
 
 /** Las reglas de la contraseña en auth (passwordSchema): 8 a 128, con alguna letra y algún número. */
 const PASSWORD_PATTERN = /^(?=.*\p{L})(?=.*\d).{8,128}$/u;
@@ -12,7 +13,7 @@ const PASSWORD_PATTERN = /^(?=.*\p{L})(?=.*\d).{8,128}$/u;
 /** Crear una cuenta de cliente. auth la da de alta siempre como rider y abre la sesión. */
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register-page.component.html',
   styleUrl: '../account.css',

@@ -12,12 +12,15 @@
   <ul class="items">
     @for (item of order().items; track item._id) {
       <li>
-        <strong>{{ item.experienceTitle }}</strong>
-        <span class="muted"><ui-icon name="calendar-blank" /> {{ day(item.startAt) }} · {{ time(item.startAt) }}</span>
-        <span class="row num">
-          <span>{{ seats(item.seats) }} × {{ price(item.unitPriceCents) }}</span>
-          <span>{{ price(item.subtotalCents) }}</span>
-        </span>
+        <ui-photo [src]="item.coverImage?.url ?? null" [seed]="item.experienceSlug" [widths]="[160, 320]" sizes="72px" alt="" />
+        <div class="what">
+          <strong>{{ item.experienceTitle }}</strong>
+          <span class="muted"><ui-icon name="calendar-blank" /> {{ day(item.startAt) }} · {{ time(item.startAt) }}</span>
+          <span class="row num">
+            <span>{{ seats(item.seats) }} × {{ price(item.unitPriceCents) }}</span>
+            <span>{{ price(item.subtotalCents) }}</span>
+          </span>
+        </div>
       </li>
     }
   </ul>

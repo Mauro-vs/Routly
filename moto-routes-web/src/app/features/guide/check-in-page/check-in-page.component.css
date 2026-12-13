@@ -11,19 +11,31 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
 }
 
 .counter {
-  justify-items: center;
+  align-content: center;
+  min-height: 100%;
   text-align: center;
 }
 
+.expected {
+  font-size: var(--text-lg);
+}
+
 .big {
-  font-size: clamp(48px, 10vw, 88px);
-  font-weight: 850;
+  color: var(--color-text-muted);
+  font-size: clamp(44px, 6vw, 64px);
+  font-weight: 750;
   line-height: 1;
   letter-spacing: -0.04em;
+}
+
+.big strong {
+  color: var(--color-text);
+  font-size: clamp(80px, 14vw, 136px);
+  font-weight: 850;
 }
 
 .manual {

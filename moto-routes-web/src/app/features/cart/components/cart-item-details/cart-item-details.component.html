@@ -1,6 +1,11 @@
 @let line = item();
 <article class="line" [class.is-off]="unavailable()" [attr.aria-busy]="pending()">
-  <ui-photo class="photo" [src]="line.experience?.coverImage?.url ?? null" [seed]="line.experience?.slug ?? 'routly'" />
+  <div class="media">
+    <ui-photo [src]="line.experience?.coverImage?.url ?? null" [seed]="line.experience?.slug ?? 'routly'" [widths]="[320, 640]" sizes="(max-width: 640px) 100vw, 200px" />
+    @if (line.departure; as departure) {
+      <ui-date-plate class="date" [date]="departure.startAt" />
+    }
+  </div>
 
   <div class="info">
     <h3>

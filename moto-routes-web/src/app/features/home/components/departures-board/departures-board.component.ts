@@ -2,15 +2,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ShopExperience } from '../../../../core/api/shop.models';
+import { DatePlateComponent } from '../../../../shared/ui/date-plate/date-plate.component';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { sceneFor } from '../../../../shared/ui/photo/landscape';
 import { PhotoComponent } from '../../../../shared/ui/photo/photo.component';
 import { seatsLabel } from '../../../../shared/utils/seats-label';
-import { formatKm, formatPrice, formatTime } from '../../../../shared/utils/shop-format';
-
-const DAY = new Intl.DateTimeFormat('es-ES', { day: 'numeric' });
-const MONTH = new Intl.DateTimeFormat('es-ES', { month: 'short' });
-const WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
+import { formatKm, formatPrice, formatTime, formatWeekdayDate } from '../../../../shared/utils/shop-format';
 
 /**
  * Las próximas salidas, como el tablón de salidas de una estación: una fila por experiencia, de la
@@ -19,7 +16,7 @@ const WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
  */
 @Component({
   selector: 'app-departures-board',
-  imports: [RouterLink, IconComponent, PhotoComponent],
+  imports: [RouterLink, DatePlateComponent, IconComponent, PhotoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './departures-board.component.html',
   styleUrl: './departures-board.component.css',
@@ -30,9 +27,7 @@ export class DeparturesBoardComponent {
   protected readonly scene = sceneFor;
   protected readonly seats = seatsLabel;
 
-  protected readonly day = (iso: string) => DAY.format(new Date(iso));
-  protected readonly month = (iso: string) => MONTH.format(new Date(iso)).replace('.', '');
-  protected readonly weekday = (iso: string) => WEEKDAY.format(new Date(iso)).replace('.', '');
+  protected readonly date = formatWeekdayDate;
   protected readonly time = formatTime;
   protected readonly km = formatKm;
   protected readonly price = formatPrice;

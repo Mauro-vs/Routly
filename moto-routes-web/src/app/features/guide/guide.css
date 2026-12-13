@@ -3,6 +3,10 @@
   display: block;
 }
 
+.head {
+  background-image: var(--texture-topo);
+}
+
 .head .wrap {
   display: grid;
   gap: var(--space-2);
@@ -10,10 +14,10 @@
 }
 
 h1 {
-  font-size: clamp(30px, 4.6vw, 52px);
+  font-size: var(--text-4xl);
   font-weight: 850;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
 .sub {
@@ -24,7 +28,27 @@ h1 {
 .body {
   display: grid;
   gap: var(--space-5);
-  padding-block: var(--space-5) var(--space-7);
+  padding-block: var(--space-6) var(--space-7);
+}
+
+.card {
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
+}
+
+/* Cuántos han entrado de los que se esperan */
+.meter {
+  overflow: hidden;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-meter-track);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-meter);
 }
 
 h2 {

@@ -1,11 +1,11 @@
-/* A pantalla completa y siempre en blanco y negro, también con el tema oscuro */
+/* A pantalla completa, igual en los dos temas: el verde de la marca y, encima, la tarjeta blanca del QR */
 :host {
   position: fixed;
   inset: 0;
   z-index: 100;
   overflow-y: auto;
-  background: #ffffff;
-  color: #0b1a12;
+  background: #0c2419 var(--texture-topo);
+  color: #fff;
 }
 
 .qr {
@@ -16,33 +16,55 @@
   min-height: 100%;
   padding: var(--space-6) var(--space-4);
   text-align: center;
+  --brand-height: 30px;
 }
 
 h1 {
+  margin-top: var(--space-3);
   font-size: clamp(22px, 5vw, 32px);
   font-weight: 850;
+  line-height: var(--leading-tight);
+}
+
+.when {
+  font-weight: 650;
+}
+
+.pass {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  border-radius: var(--radius-2xl);
+  background: #fff;
+  box-shadow: var(--shadow-3);
+  color: #0b1a12;
 }
 
 img {
-  width: min(86vw, 360px);
+  width: min(74vw, 340px);
   height: auto;
   image-rendering: pixelated;
 }
 
 .code {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .hint {
   max-width: 36ch;
-  color: #4a5a51;
+  color: #b4c9bc;
   font-size: var(--text-sm);
 }
 
 .warn {
   font-weight: 700;
+}
+
+.pass .warn {
   color: #8a1c1c;
 }
 
@@ -55,10 +77,13 @@ img {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  color: inherit;
   font-size: 24px;
 }
 
 a {
-  color: #0b1a12;
+  color: inherit;
+}
+
+a:focus-visible {
+  outline-color: #c6f04d;
 }

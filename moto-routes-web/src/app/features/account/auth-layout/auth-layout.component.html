@@ -1,0 +1,8 @@
+<div class="photo">
+  <ui-photo [src]="photo().url" [credit]="credit()" [seed]="photoId()" scene="pass" sizes="(min-width: 860px) 55vw, 100vw" alt="" [priority]="true" />
+  <div class="words">
+    <ui-brand-mark />
+    <p>{{ phrase() }}</p>
+  </div>
+</div>
+<div class="side"><ng-content /></div>

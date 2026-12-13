@@ -1,7 +1,16 @@
-<section class="on-band">
-  <div class="wrap lost">
-    <h1>Esta carretera no lleva a ninguna parte</h1>
-    <p>La página que buscas no existe o ha cambiado de dirección.</p>
-    <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+<section>
+  <ui-photo [src]="photo.url" [credit]="credit" seed="404" scene="pass" alt="" [priority]="true" />
+  <div class="wrap">
+    <div class="sign">
+      <div class="inner">
+        <p class="plate">Carretera cortada</p>
+        <h1>Esta carretera no lleva a ninguna parte</h1>
+        <p>La página que buscas no existe o ha cambiado de dirección.</p>
+        <div class="ways">
+          <a class="btn-primary" routerLink="/experiencias">Ver las experiencias</a>
+          <a class="home" routerLink="/">Volver al inicio</a>
+        </div>
+      </div>
+    </div>
   </div>
 </section>

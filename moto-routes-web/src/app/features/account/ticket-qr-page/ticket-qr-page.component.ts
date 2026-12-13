@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { maskDocument } from '../../../core/identity/identity';
 import { TicketQrStore } from '../../../core/tickets/ticket-qr.store';
+import { BrandMarkComponent } from '../../../shared/ui/brand-mark/brand-mark.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { formatTime, formatWeekdayDate } from '../../../shared/utils/shop-format';
 
@@ -16,13 +17,14 @@ export const QR_RENDERER = new InjectionToken<(text: string) => Promise<string>>
 
 /**
  * /mi-cuenta/entradas/:ticketId/qr: el QR de una entrada a pantalla completa, para enseñárselo al
- * guía. Fondo blanco (también en el tema oscuro: los lectores lo prefieren), el código debajo por si
+ * guía. El QR va en una tarjeta blanca (también en el tema oscuro: los lectores lo prefieren) sobre
+ * el verde de la marca, con el código debajo por si
  * no se puede escanear, y la pantalla encendida mientras está abierta (Wake Lock, si el navegador
  * lo tiene; al volver a la pestaña se pide otra vez).
  */
 @Component({
   selector: 'app-ticket-qr-page',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, BrandMarkComponent, IconComponent],
   providers: [TicketQrStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ticket-qr-page.component.html',

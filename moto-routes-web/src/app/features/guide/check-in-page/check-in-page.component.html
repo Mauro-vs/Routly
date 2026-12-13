@@ -25,7 +25,8 @@
           <strong>{{ store.counters().checkedIn }}</strong> / {{ store.counters().sold }}
           <span class="sr-only">han entrado</span>
         </p>
-        <p class="muted">dentro · faltan {{ store.counters().valid }}</p>
+        <div class="meter" aria-hidden="true"><span [style.width.%]="percent()"></span></div>
+        <p class="expected">dentro · faltan <strong class="num">{{ store.counters().valid }}</strong></p>
         @if (store.error(); as message) {
           <p class="form-error" role="alert">{{ message }}</p>
         }

@@ -6,7 +6,9 @@ import { maskDocument } from '../../../core/identity/identity';
 import { ProfileStore } from '../../../core/profile/profile.store';
 import { MyTicketsStore, canChangeHolder } from '../../../core/tickets/my-tickets.store';
 import { TicketsWhen } from '../../../core/tickets/ticket.service';
+import { DatePlateComponent } from '../../../shared/ui/date-plate/date-plate.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { PhotoComponent } from '../../../shared/ui/photo/photo.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { formatTime, formatWeekdayDate } from '../../../shared/utils/shop-format';
 import { ChangeHolderDialogComponent } from '../change-holder-dialog/change-holder-dialog.component';
@@ -19,7 +21,7 @@ import { TICKET_STATE } from '../order-labels';
  */
 @Component({
   selector: 'app-tickets-page',
-  imports: [RouterLink, ChangeHolderDialogComponent, IconComponent, SkeletonComponent],
+  imports: [RouterLink, ChangeHolderDialogComponent, DatePlateComponent, IconComponent, PhotoComponent, SkeletonComponent],
   providers: [MyTicketsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tickets-page.component.html',

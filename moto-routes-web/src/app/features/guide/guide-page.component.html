@@ -19,9 +19,12 @@
   }
   @default {
     <section class="on-band head" [attr.aria-busy]="store.status() === 'loading'">
+      @if (guide(); as guide) {
+        <ui-photo [src]="guide.coverImage?.url ?? null" [seed]="guide.slug" alt="" [priority]="true" />
+      }
       <div class="wrap">
         @if (guide(); as guide) {
-          <ui-photo class="portrait" [src]="guide.coverImage?.url ?? null" [seed]="guide.slug" alt="" />
+          <ui-monogram [name]="guide.name" />
           <div class="intro">
             <p class="kicker">Guía de Routly</p>
             <h1>{{ guide.name }}</h1>

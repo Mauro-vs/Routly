@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { PageMetaStrategy } from '../../core/services/page-meta.strategy';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { MonogramComponent } from '../../shared/ui/monogram/monogram.component';
 import { PhotoComponent } from '../../shared/ui/photo/photo.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
 import { StarsComponent } from '../../shared/ui/stars/stars.component';
@@ -18,7 +19,7 @@ import { GuideStore } from './guide.store';
  */
 @Component({
   selector: 'app-guide-page',
-  imports: [RouterLink, PhotoComponent, SkeletonComponent, IconComponent, StarsComponent, ExperienceCardComponent, ReviewsSectionComponent],
+  imports: [RouterLink, MonogramComponent, PhotoComponent, SkeletonComponent, IconComponent, StarsComponent, ExperienceCardComponent, ReviewsSectionComponent],
   providers: [GuideStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guide-page.component.html',

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 
 import { CART_LIMITS, CartItem } from '../../../../core/cart/cart.models';
+import { DatePlateComponent } from '../../../../shared/ui/date-plate/date-plate.component';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { PhotoComponent } from '../../../../shared/ui/photo/photo.component';
 import { formatPrice, formatTime, formatWeekdayDate, plural } from '../../../../shared/utils/shop-format';
@@ -16,7 +17,7 @@ import { DEPARTURE_PARAM } from '../../../experience/experience.store';
  */
 @Component({
   selector: 'app-cart-item-details',
-  imports: [RouterLink, IconComponent, PhotoComponent],
+  imports: [RouterLink, DatePlateComponent, IconComponent, PhotoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cart-item-details.component.html',
   styleUrl: './cart-item-details.component.css',
