@@ -126,16 +126,16 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
     <td align="center"><sub><b>En el móvil</b>: los filtros, en una hoja que sube desde abajo</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/web-carrito.png" alt="La página Tu carrito con dos salidas, sus plazas y el resumen con el total"></td>
-    <td align="center"><img src="docs/screenshots/web-carrito-anadir.png" alt="La taquilla del detalle con el selector de plazas y Añadir al carrito" width="260"></td>
+    <td><img src="docs/screenshots/web-carrito.jpg" alt="La página Tu carrito con dos salidas, sus plazas y el resumen con el total"></td>
+    <td align="center"><img src="docs/screenshots/web-carrito-anadir.jpg" alt="La taquilla del detalle con el selector de plazas y Añadir al carrito" width="260"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Carrito</b>: solo con sesión; la API recalcula el precio y las plazas libres cada vez que se lee</sub></td>
     <td align="center"><sub><b>Añadir al carrito</b>: la salida elegida y cuántas plazas</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/web-carrito-pasos.png" alt="El carrito en el paso de asistentes: un titular por plaza, con Soy yo en la primera de cada salida"></td>
-    <td><img src="docs/screenshots/web-mis-entradas.png" alt="Mis entradas en Mi cuenta: próximas con el titular enmascarado, ver el QR y cambiar el titular"></td>
+    <td><img src="docs/screenshots/web-carrito-pasos.jpg" alt="El carrito en el paso de asistentes: un titular por plaza, con Soy yo en la primera de cada salida"></td>
+    <td><img src="docs/screenshots/web-mis-entradas.jpg" alt="Mis entradas en Mi cuenta: próximas con el titular enmascarado, ver el QR y cambiar el titular"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Asistentes</b>: un titular por plaza; el pago con Stripe lo confirma el servicio de pagos, nunca la web</sub></td>
