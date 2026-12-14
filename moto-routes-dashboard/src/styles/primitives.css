@@ -283,6 +283,8 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   min-width: 140px;
+  /* 24 px de alto: lo mínimo para acertar con el dedo */
+  padding-block: 1px;
   font-weight: 650;
 }
 

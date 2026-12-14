@@ -538,6 +538,8 @@ La dirección visual ("D Mixta") y sus reglas están en [`DESIGN.md`](DESIGN.md)
 
 **Vacíos y errores.** Una carretera hacia el horizonte con una señal, y en ella el icono de lo que falta, sobre las curvas de nivel de la marca (`ui-empty-state`).
 
+**Accesibilidad.** Cada página se ha pasado por axe en los dos temas, a 1280 y a 390 px. Solo queda un aviso, que es falso: el nombre de la sección activa va sobre el bloque lima que se desliza detrás, y axe compara con el fondo del menú.
+
 **Estado inactivo.** No depende solo del color: combina fondo gris, borde discontinuo, texto atenuado y una etiqueta con icono.
 
 **Responsive.** El sidebar se puede plegar a solo los iconos, con su nombre en un globo (se recuerda en `routly.nav.rail`). Por debajo de 900 px pasa a ser un cajón que se abre desde la barra superior y las tablas se convierten en bloques. Mínimo: 375 px sin scroll horizontal.

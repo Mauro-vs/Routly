@@ -58,15 +58,18 @@
     }
   </div>
 
-  <table class="sr-only">
-    <caption>{{ label() }}</caption>
-    <thead>
-      <tr><th scope="col">{{ columnLabel() }}</th><th scope="col">{{ valueLabel() }}</th></tr>
-    </thead>
-    <tbody>
-      @for (point of marks(); track $index) {
-        <tr><th scope="row">{{ point.fullLabel ?? point.label }}</th><td>{{ point.text }}</td></tr>
-      }
-    </tbody>
-  </table>
+  <!-- la caja oculta es el div: una tabla no encoge por debajo de su contenido y ensancharía la página -->
+  <div class="sr-only">
+    <table>
+      <caption>{{ label() }}</caption>
+      <thead>
+        <tr><th scope="col">{{ columnLabel() }}</th><th scope="col">{{ valueLabel() }}</th></tr>
+      </thead>
+      <tbody>
+        @for (point of marks(); track $index) {
+          <tr><th scope="row">{{ point.fullLabel ?? point.label }}</th><td>{{ point.text }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
 }

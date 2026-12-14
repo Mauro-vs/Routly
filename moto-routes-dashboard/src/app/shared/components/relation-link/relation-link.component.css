@@ -2,6 +2,11 @@
   min-width: 0;
 }
 
+/* más sitio para el dedo, sin separar las líneas */
+a {
+  padding-block: 4px;
+}
+
 .gone {
   display: inline-flex;
   align-items: center;

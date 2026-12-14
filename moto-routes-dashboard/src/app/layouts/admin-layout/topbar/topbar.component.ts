@@ -35,7 +35,7 @@ interface CurrentPage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
-  host: { class: 'on-band' },
+  host: { class: 'on-band', role: 'banner' },
 })
 export class TopbarComponent {
   /** En pantallas estrechas se muestra el botón que abre el sidebar. */

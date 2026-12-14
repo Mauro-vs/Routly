@@ -66,6 +66,8 @@ h1 {
 .layout__main,
 .layout__aside {
   display: grid;
+  /* minmax(0, ...): una dirección larga se parte en vez de ensanchar la página */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
 }

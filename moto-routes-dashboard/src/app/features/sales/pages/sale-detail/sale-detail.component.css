@@ -133,8 +133,10 @@ h1.code {
   gap: 4px;
 }
 
+/* apagada con el color y no con opacidad: tiene que seguir leyéndose */
 .tickets li.is-off .ticket {
-  opacity: 0.6;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
 }
 
 .refund .btn {

@@ -64,7 +64,7 @@ const STATUS_LABELS: Record<ApiStatus, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css', './sidebar-status.css', './sidebar-rail.css'],
-  host: { '[class.is-rail]': 'rail()' },
+  host: { role: 'complementary', 'aria-label': 'Menú del panel', '[class.is-rail]': 'rail()' },
 })
 export class SidebarComponent {
   /** En pantallas estrechas el sidebar es un cajón y muestra el botón de cerrar. */

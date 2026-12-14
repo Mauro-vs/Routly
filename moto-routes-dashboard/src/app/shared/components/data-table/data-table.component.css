@@ -69,13 +69,13 @@ tbody tr:focus-within {
 /* Las acciones se encienden al pasar por la fila o llegar con el teclado. No se esconden del todo:
    así se sabe que están, y sin ratón se ven siempre */
 @media (hover: hover) and (min-width: 901px) {
-  tbody td.is-end:last-child {
-    opacity: 0.45;
+  tbody td:has(ui-row-actions) {
+    opacity: 0.7;
     transition: opacity var(--motion-fast) var(--motion-ease);
   }
 
-  tbody tr:hover td.is-end:last-child,
-  tbody tr:focus-within td.is-end:last-child {
+  tbody tr:hover td:has(ui-row-actions),
+  tbody tr:focus-within td:has(ui-row-actions) {
     opacity: 1;
   }
 }
