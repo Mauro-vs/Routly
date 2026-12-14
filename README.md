@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Express-5-1b7a4e?style=flat-square&logo=express&logoColor=c6f04d&labelColor=0c2419" alt="Express 5">
   <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-1b7a4e?style=flat-square&logo=mongodb&logoColor=c6f04d&labelColor=0c2419" alt="MongoDB con Mongoose 9">
   <img src="https://img.shields.io/badge/JWT-RS256_+_JWKS-1b7a4e?style=flat-square&logo=jsonwebtokens&logoColor=c6f04d&labelColor=0c2419" alt="JWT RS256 con JWKS">
-  <img src="https://img.shields.io/badge/tests-1024-1b7a4e?style=flat-square&labelColor=0c2419" alt="1024 tests">
+  <img src="https://img.shields.io/badge/tests-1764-1b7a4e?style=flat-square&labelColor=0c2419" alt="1764 tests">
   <img src="https://img.shields.io/badge/licencia-MIT-1b7a4e?style=flat-square&labelColor=0c2419" alt="Licencia MIT">
 </p>
 
@@ -143,7 +143,7 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
   </tr>
 </table>
 
-<sub>Las fotos del seed son fotos reales de cada sitio (Unsplash y Wikimedia Commons, con sus créditos en el [README de la API](moto-routes-api/README.md#fotos-del-seed)); estas capturas son de antes del cambio y se renuevan con el rediseño.</sub>
+<sub>Las fotos del seed son fotos reales de cada sitio (Unsplash y Wikimedia Commons, con sus créditos en el [README de la API](moto-routes-api/README.md#fotos-del-seed)).</sub>
 
 ### El panel
 
@@ -187,6 +187,17 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
   <img src="docs/screenshots/movil.png" alt="Listado de rutas en el móvil" width="320">
 </p>
 </details>
+
+## Diseño
+
+La web es la señalización de la carretera y el panel, la instrumentación de la moto. Comparten la marca:
+
+- **Verde y lima.** El verde muy oscuro de las bandas y el lima del logo, siempre con tinta oscura encima. Los dos temas, claro y oscuro, cumplen contraste WCAG AA, también sobre las fotos.
+- **El ángulo.** La inclinación de la R del logo se repite en los botones, las insignias y las miniaturas del panel.
+- **Fotos reales.** Cada ruta, experiencia, destino y moto enseña una foto del sitio o del modelo que nombra, de Unsplash y Wikimedia Commons. Todas llevan su autor y su licencia en la página de créditos de la web (`/creditos`). Nadie lleva la cara de otra persona: los usuarios tienen un monograma.
+- **Movimiento con sentido.** Al abrir una experiencia, la foto de su tarjeta crece hasta su sitio en el detalle. Con el movimiento reducido en el sistema, no se mueve nada.
+
+Sin librerías de interfaz: las gráficas, los visores de fotos y los iconos son propios. Lighthouse en escritorio, con la web compilada: 93 en rendimiento y 100 en accesibilidad en el Home, y 97 y 100 en el detalle.
 
 ## Cómo está hecho
 
