@@ -18,24 +18,31 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Anfitriones"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >
     <ng-template uiCell="name" [uiCellOf]="rows()" let-host>
       <span class="cell-media">
-        <span class="thumb thumb--round" aria-hidden="true">
-          @if (host.coverImage; as photo) {
+        @if (host.coverImage; as photo) {
+          <span class="thumb thumb--round" aria-hidden="true">
             <img [src]="photo.url" alt="" loading="lazy" decoding="async" width="40" height="40" />
-          } @else {
-            <ui-icon name="user-circle" />
-          }
-        </span>
+          </span>
+        } @else {
+          <ui-monogram class="cell-person" [name]="host.name" />
+        }
         <a class="link cell-title" [routerLink]="['/hosts', host.slug]" [title]="host.name">{{ host.name }}</a>
       </span>
     </ng-template>

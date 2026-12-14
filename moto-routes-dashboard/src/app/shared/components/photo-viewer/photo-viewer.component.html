@@ -1,0 +1,21 @@
+<dialog #dialog [attr.aria-label]="label()" (keydown)="onKey($event)" (close)="index.set(-1)" (click)="onBackdrop($event)">
+  @if (current(); as photo) {
+    <figure>
+      <img [attr.srcset]="srcset()" [attr.sizes]="srcset() ? '96vw' : null" [src]="photo.url" [alt]="photo.alt || 'Sin texto alternativo'" />
+      <figcaption>
+        <span class="num" aria-live="polite">{{ index() + 1 }} de {{ photos().length }}</span>
+        @if (photo.alt) {
+          <span>{{ photo.alt }}</span>
+        }
+        @if (credit(); as credit) {
+          <a [href]="credit.href" target="_blank" rel="noopener">{{ credit.text }}</a>
+        }
+      </figcaption>
+    </figure>
+    @if (photos().length > 1) {
+      <button type="button" class="prev" aria-label="Foto anterior" (click)="step(-1)"><ui-icon name="caret-left" /></button>
+      <button type="button" class="next" aria-label="Foto siguiente" (click)="step(1)"><ui-icon name="caret-right" /></button>
+    }
+  }
+  <button type="button" class="close" aria-label="Cerrar" (click)="close()"><ui-icon name="x" /></button>
+</dialog>

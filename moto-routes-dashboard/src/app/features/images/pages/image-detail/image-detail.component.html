@@ -13,6 +13,9 @@
   @if (record(); as image) {
     <section class="card preview" aria-label="Vista previa">
       <img [src]="image.url" [alt]="image.alt ?? ''" width="960" height="600" />
+      @if (credit(); as credit) {
+        <a class="credit" [href]="credit.href" target="_blank" rel="noopener">{{ credit.text }}</a>
+      }
     </section>
   }
   <ui-detail-section heading="Datos">

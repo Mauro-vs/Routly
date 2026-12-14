@@ -25,9 +25,11 @@
   }
 
   <div class="app__content" [inert]="compact() && drawerOpen()">
-    <app-topbar [showMenu]="compact()" [menuOpen]="drawerOpen()" (menu)="openDrawer()" />
+    <app-topbar [showMenu]="compact()" [menuOpen]="drawerOpen()" (menu)="openDrawer()" (search)="palette.open()" />
     <main #main id="contenido" tabindex="-1">
       <router-outlet />
     </main>
   </div>
 </div>
+
+<app-search-palette #palette />

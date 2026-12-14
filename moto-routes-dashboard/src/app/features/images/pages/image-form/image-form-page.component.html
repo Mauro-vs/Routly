@@ -5,6 +5,7 @@
   [loading]="!record()"
   [failed]="loadFailed()"
   [saving]="store.saving()"
+  [dirty]="dirty()"
   [cancelPath]="detailPath()"
   [active]="record()?.isActive ?? true"
   (activeChange)="setActive($event)"

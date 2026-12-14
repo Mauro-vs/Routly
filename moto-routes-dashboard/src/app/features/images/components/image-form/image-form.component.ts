@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
@@ -8,9 +8,11 @@ import {
   ImagePayload,
 } from '../../../../core/models/image.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { ReadonlyFieldComponent } from '../../../../shared/components/form-field/readonly-field/readonly-field.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ImagePreviewComponent } from '../../../../shared/components/image-preview/image-preview.component';
 import { EntityForm, editedText } from '../../../../shared/forms/entity-form';
 import { httpsUrl, notBlank } from '../../../../shared/utils/validators';
 
@@ -40,8 +42,10 @@ type ImageControls = ReturnType<typeof createImageForm>['controls'];
   imports: [
     ReactiveFormsModule,
     FormFieldComponent,
+    FormSectionComponent,
     InputDirective,
     IconComponent,
+    ImagePreviewComponent,
     ReadonlyFieldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +55,11 @@ type ImageControls = ReturnType<typeof createImageForm>['controls'];
 export class ImageFormComponent extends EntityForm<Image, ImagePayload, ImageControls> {
   protected readonly limits = IMAGE_LIMITS;
   protected readonly owners = IMAGE_OWNERS;
+  /** Lo escrito, para la vista previa. */
+  protected readonly value = computed(() => {
+    this.changes();
+    return this.form.getRawValue();
+  });
 
   constructor() {
     super(createImageForm());

@@ -22,12 +22,19 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Opiniones"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >

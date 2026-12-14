@@ -442,6 +442,16 @@ textarea.input {
   align-items: start;
 }
 
+/* un formulario por secciones: más aire entre ellas que entre sus campos */
+.form-grid:has(> ui-form-section) {
+  gap: var(--space-5);
+}
+
+ui-form-section + ui-form-section {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
 .form-grid .select {
   width: 100%;
 }

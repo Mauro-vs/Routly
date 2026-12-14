@@ -21,8 +21,8 @@
 
 .search {
   position: relative;
-  flex: 0 1 280px;
-  min-width: 180px;
+  flex: 1 1 180px;
+  max-width: 280px;
 }
 
 .search ui-icon {
@@ -145,6 +145,10 @@
   .toolbar__end,
   .search {
     flex-basis: 100%;
+  }
+
+  .search {
+    max-width: none;
   }
 
   .sort {

@@ -11,7 +11,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { LevelMeterComponent } from '../../../../shared/components/level-meter/level-meter.component';
 import { ListPageComponent } from '../../../../shared/components/list-page/list-page.component';
 import { RelationLinkComponent } from '../../../../shared/components/relation-link/relation-link.component';
-import { RouteGlyphComponent } from '../../../../shared/components/route-glyph/route-glyph.component';
+import { ThumbComponent } from '../../../../shared/components/thumb/thumb.component';
 import { RowActionsComponent } from '../../../../shared/components/row-actions/row-actions.component';
 import { StatusToggleComponent } from '../../../../shared/components/status-toggle/status-toggle.component';
 import { ListFilter, ListSort } from '../../../../shared/utils/search';
@@ -39,7 +39,7 @@ const COLUMNS: readonly TableColumn[] = [
     LevelMeterComponent,
     ListPageComponent,
     RelationLinkComponent,
-    RouteGlyphComponent,
+    ThumbComponent,
     RowActionsComponent,
     StatusToggleComponent,
   ],

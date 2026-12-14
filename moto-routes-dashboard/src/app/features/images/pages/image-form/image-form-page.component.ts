@@ -52,6 +52,8 @@ export class ImageFormPageComponent implements HasUnsavedChanges {
   });
   protected readonly detailPath = computed(() => ['/images', this.id()]);
 
+  protected readonly dirty = computed(() => this.form()?.dirty() ?? false);
+
   private leaving = false;
 
   constructor() {

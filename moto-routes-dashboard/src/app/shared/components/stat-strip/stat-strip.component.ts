@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 
 export interface StatItem {
   label: string;
@@ -17,6 +17,8 @@ export interface StatItem {
  * líneas finas. Es una lista de definiciones, así que se lee bien con lector de
  * pantalla ("Kilómetros en catálogo: 860 km").
  *
+ * Con `tiles`, cada cifra va en su tarjeta, como las de arriba del Dashboard (.kpi).
+ *
  *   <ui-stat-strip [items]="[{ label: 'Rutas activas', value: '4', unit: 'de 5' }]" />
  */
 @Component({
@@ -27,4 +29,5 @@ export interface StatItem {
 })
 export class StatStripComponent {
   readonly items = input.required<readonly StatItem[]>();
+  readonly tiles = input(false, { transform: booleanAttribute });
 }

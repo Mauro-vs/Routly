@@ -23,6 +23,7 @@
       <ul class="mods">
         @for (modification of record()?.modifications; track $index) {
           <li>
+            <ui-icon [name]="icons[modification.type]" />
             <b>{{ modification.title }}</b>
             <small>
               {{ modificationLabels[modification.type] }}

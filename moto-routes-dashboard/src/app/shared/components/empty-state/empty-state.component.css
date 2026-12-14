@@ -2,25 +2,64 @@
   display: grid;
   justify-items: center;
   gap: 6px;
-  padding: var(--space-7) var(--space-5);
+  padding: var(--space-6) var(--space-5) var(--space-7);
+  border-radius: inherit;
+  background: var(--texture-topo);
   text-align: center;
 }
 
-.empty__icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-lg);
-  font-size: 24px;
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
+.scene {
+  position: relative;
+  width: min(100%, 320px);
+  margin-bottom: var(--space-2);
+  --ink: var(--color-primary);
 }
 
-.empty__icon--danger {
-  color: var(--color-danger);
-  background: var(--color-danger-bg);
+.scene.is-danger {
+  --ink: var(--color-danger);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.hills {
+  stroke: var(--color-border);
+}
+
+.line {
+  stroke: var(--ink);
+  stroke-dasharray: 9 8;
+}
+
+.post {
+  stroke-width: 4;
+}
+
+/* la señal: un rombo, como las de peligro */
+.sign {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 26px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--ink);
+  font-size: 24px;
+  transform: rotate(45deg);
+}
+
+.sign ui-icon {
+  transform: rotate(-45deg);
 }
 
 .empty__title {

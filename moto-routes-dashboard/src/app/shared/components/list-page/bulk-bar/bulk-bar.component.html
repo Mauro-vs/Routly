@@ -1,0 +1,13 @@
+<div class="bar on-band" role="region" aria-label="Acciones de la selección">
+  <p role="status">{{ text() }}</p>
+  <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="activate.emit(true)">
+    <ui-icon name="eye" />Activar
+  </button>
+  <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="activate.emit(false)">
+    <ui-icon name="eye-slash" />Desactivar
+  </button>
+  <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="remove.emit()">
+    <ui-icon name="trash" />Eliminar
+  </button>
+  <button type="button" class="icon-btn" aria-label="Quitar la selección" (click)="clear.emit()"><ui-icon name="x" /></button>
+</div>

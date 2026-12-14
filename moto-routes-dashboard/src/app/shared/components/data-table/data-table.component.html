@@ -2,6 +2,18 @@
   <caption class="sr-only">{{ caption() }}</caption>
   <thead>
     <tr>
+      @if (selected()) {
+        <th scope="col" class="pick">
+          <input
+            type="checkbox"
+            aria-label="Seleccionar toda la página"
+            [checked]="allSelected()"
+            [indeterminate]="someSelected()"
+            [disabled]="loading() || rows().length === 0"
+            (change)="toggleAll($any($event.target).checked)"
+          />
+        </th>
+      }
       @for (column of columns(); track column.key) {
         <th scope="col" [class.is-end]="column.align === 'end'">
           @if (column.headerHidden) {
@@ -17,6 +29,9 @@
     @if (loading()) {
       @for (placeholder of placeholders(); track placeholder) {
         <tr>
+          @if (selected()) {
+            <td class="pick"></td>
+          }
           @for (column of columns(); track column.key; let first = $first) {
             <td [class.is-wide]="first || column.wide">
               <ui-skeleton [width]="first ? '70%' : '60%'" height="16px" />
@@ -26,7 +41,17 @@
       }
     } @else {
       @for (row of rows(); track rowKey()(row)) {
-        <tr [class.is-muted]="mutedWhen()(row)">
+        <tr [class.is-muted]="mutedWhen()(row)" [class.is-picked]="selected()?.has(rowKey()(row))">
+          @if (selected(); as selected) {
+            <td class="pick">
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Seleccionar ' + rowLabel()(row)"
+                [checked]="selected.has(rowKey()(row))"
+                (change)="toggleRow(row, $any($event.target).checked)"
+              />
+            </td>
+          }
           @for (column of columns(); track column.key; let first = $first) {
             <td
               [class.is-end]="column.align === 'end'"

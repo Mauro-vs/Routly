@@ -22,12 +22,19 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Rutas"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >
@@ -39,7 +46,7 @@
     </ng-template>
     <ng-template uiCell="title" [uiCellOf]="rows()" let-route>
       <span class="cell-media">
-        <ui-route-glyph [difficulty]="route.difficulty" />
+        <ui-thumb [src]="route.coverImage?.url" icon="path" />
         <span class="route">
           <a class="link cell-title" [routerLink]="['/routes', route.slug]" [title]="route.title">{{ route.title }}</a>
           <span class="trip">

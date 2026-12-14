@@ -1,9 +1,11 @@
 import { BaseEntity } from './entity.model';
+import { ImageSummary } from './image.model';
 
 /** Tipo de ruta: costa, montaña, puertos... */
 export interface Category extends BaseEntity {
   name: string;
   description?: string;
+  coverImage?: ImageSummary | null;
 }
 
 /** Lo que trae una ruta de su categoría (`populate`). */

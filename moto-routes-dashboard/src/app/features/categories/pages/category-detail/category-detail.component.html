@@ -1,5 +1,6 @@
 <ui-detail-page
   [title]="title()"
+  [thumbnail]="record()?.coverImage?.url ?? null"
   [labels]="store.labels"
   [record]="record()"
   [failed]="loadFailed()"

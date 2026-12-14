@@ -1,0 +1,22 @@
+@if (shown()) {
+  <figure [class.is-failed]="state() === 'failed'">
+    <div class="frame">
+      @if (state() === 'failed') {
+        <p><ui-icon name="image" />Esa dirección no devuelve ninguna imagen.</p>
+      } @else {
+        <img [src]="src()" [alt]="alt()" (load)="state.set('ready')" (error)="state.set('failed')" />
+      }
+    </div>
+    <figcaption aria-live="polite">
+      @if (state() === 'ready') {
+        <span>Así se verá.</span>
+        @if (credit(); as credit) {
+          <a [href]="credit.href" target="_blank" rel="noopener">{{ credit.text }}</a>
+        }
+      }
+      @if (noAlt()) {
+        <span class="warn"><ui-icon name="warning" />Sin texto alternativo, quien no ve la foto no sabrá qué enseña.</span>
+      }
+    </figcaption>
+  </figure>
+}

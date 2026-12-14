@@ -23,53 +23,54 @@
   [(page)]="page"
   (retry)="reload()"
 >
-  <ui-data-table
-    caption="Imágenes"
-    [columns]="columns"
-    [rows]="rows()"
-    [rowKey]="rowKey"
-    [mutedWhen]="isInactive"
-    [loading]="showSkeleton()"
-  >
-    <ng-template uiCell="image" [uiCellOf]="rows()" let-image>
-      <span class="cell-media">
-        <span class="thumb" aria-hidden="true">
-          <img [src]="image.url" alt="" loading="lazy" decoding="async" width="40" height="40" />
-        </span>
-        <a class="link cell-title" [routerLink]="['/images', image._id]" [title]="name(image)">{{ name(image) }}</a>
-      </span>
-    </ng-template>
-    <ng-template uiCell="owner" [uiCellOf]="rows()" let-image>
-      <a class="link" [routerLink]="ownerPath(image)">{{ owners[image.ownerType].label }}</a>
-      <span class="cell-sub mono" translate="no">…{{ image.ownerId.slice(-6) }}</span>
-    </ng-template>
-    <ng-template uiCell="cover" [uiCellOf]="rows()" let-image>
-      @if (image.isCover) {
-        <span class="badge badge--icon badge--neutral"><ui-icon name="star" />Principal</span>
-      } @else {
-        <span class="muted">No</span>
+  @if (showSkeleton()) {
+    <div class="grid" aria-busy="true" aria-label="Cargando las imágenes">
+      @for (placeholder of placeholders; track placeholder) {
+        <ui-skeleton height="230px" />
       }
-    </ng-template>
-    <ng-template uiCell="position" [uiCellOf]="rows()" let-image>
-      {{ image.position + 1 }}
-    </ng-template>
-    <ng-template uiCell="status" [uiCellOf]="rows()" let-image>
-      <ui-status-toggle
-        [active]="image.isActive"
-        [label]="name(image)"
-        [labels]="store.labels"
-        [busy]="store.isBusy(image._id)"
-        (activeChange)="setActive(image, $event)"
-      />
-    </ng-template>
-    <ng-template uiCell="actions" [uiCellOf]="rows()" let-image>
-      <ui-row-actions
-        [label]="name(image)"
-        [detailPath]="['/images', image._id]"
-        [editPath]="['/images', image._id, 'edit']"
-        [busy]="store.isBusy(image._id)"
-        (remove)="remove(image)"
-      />
-    </ng-template>
-  </ui-data-table>
+    </div>
+  } @else {
+    <ul class="grid">
+      @for (image of rows(); track image._id) {
+        <li class="card tile" [class.is-off]="!image.isActive">
+          <a class="tile__media" [routerLink]="['/images', image._id]" [attr.aria-label]="'Ver ' + name(image)">
+            <img [src]="small(image.url)" alt="" loading="lazy" decoding="async" width="320" height="200" />
+          </a>
+          @if (image.isCover) {
+            <span class="badge badge--icon badge--info tile__cover"><ui-icon name="star" />Principal</span>
+          }
+          <div class="tile__body">
+            @if (image.alt) {
+              <p class="tile__alt" [title]="image.alt">{{ image.alt }}</p>
+            } @else {
+              <p class="tile__alt is-missing"><ui-icon name="warning" />Sin texto alternativo</p>
+            }
+            <p class="tile__meta">
+              <a class="link" [routerLink]="ownerPath(image)">{{ owners[image.ownerType].label }}</a>
+              · <span class="mono" translate="no">…{{ image.ownerId.slice(-6) }}</span>
+            </p>
+            @if (credit(image); as credit) {
+              <a class="tile__credit" [href]="credit.href" target="_blank" rel="noopener">{{ credit.text }}</a>
+            }
+            <div class="tile__actions">
+              <ui-status-toggle
+                [active]="image.isActive"
+                [label]="name(image)"
+                [labels]="store.labels"
+                [busy]="store.isBusy(image._id)"
+                (activeChange)="setActive(image, $event)"
+              />
+              <ui-row-actions
+                [label]="name(image)"
+                [detailPath]="['/images', image._id]"
+                [editPath]="['/images', image._id, 'edit']"
+                [busy]="store.isBusy(image._id)"
+                (remove)="remove(image)"
+              />
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
 </ui-list-page>

@@ -103,6 +103,16 @@
     <div class="list-rows"><ng-content /></div>
   </div>
   @if (loaded()) {
+    @if (selectedCount() > 0) {
+      <ui-bulk-bar
+        [count]="selectedCount()"
+        [labels]="labels()"
+        [busy]="bulkBusy()"
+        (activate)="bulkActive.emit($event)"
+        (remove)="bulkRemove.emit()"
+        (clear)="clearSelection.emit()"
+      />
+    }
     <ui-pagination class="pager" [(page)]="page" [pageSize]="pageSize()" [total]="total()" />
   }
 }

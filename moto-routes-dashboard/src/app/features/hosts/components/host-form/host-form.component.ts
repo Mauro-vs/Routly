@@ -5,6 +5,7 @@ import { ApiError } from '../../../../core/models/api-error.model';
 import { HOST_LIMITS, Host, HostPayload } from '../../../../core/models/host.model';
 import { User } from '../../../../core/models/user.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { ReadonlyFieldComponent } from '../../../../shared/components/form-field/readonly-field/readonly-field.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
@@ -39,6 +40,7 @@ type HostControls = ReturnType<typeof createHostForm>['controls'];
   imports: [
     ReactiveFormsModule,
     FormFieldComponent,
+    FormSectionComponent,
     InputDirective,
     IconComponent,
     ReadonlyFieldComponent,

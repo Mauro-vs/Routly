@@ -85,6 +85,9 @@ export class ChartComponent {
     const slot = (right - left) / Math.max(points.length, 1);
     const bar = Math.min(BAR_MAX, slot * 0.6);
     const max = Math.max(0, ...points.map((point) => point.value));
+    // Si los nombres no caben todos, uno de cada tantos, contando desde el último
+    const widest = Math.max(0, ...points.map((point) => point.label.length)) * CHAR_WIDTH + 8;
+    const every = Math.max(1, Math.ceil(widest / slot));
     const peak = points.findIndex((point) => point.value === max && max > 0);
 
     return points.map((point, index) => {
@@ -102,6 +105,7 @@ export class ChartComponent {
         slotWidth: slot,
         path: barPath(x - bar / 2, y, bar, bottom - y, Math.min(4, bar / 2)),
         text: this.format()(point.value),
+        named: (points.length - 1 - index) % every === 0,
         // Solo el mayor y el último llevan la cifra encima: el resto, en el eje y en el globo
         direct: !this.compact() && point.value > 0 && (index === peak || index === points.length - 1),
       };

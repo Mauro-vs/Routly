@@ -112,6 +112,7 @@ export abstract class EntityForm<T extends BaseRecord, TPayload, TControls exten
 
   /** Hay cambios sin guardar. */
   dirty(): boolean {
+    this.changes();
     return this.form.dirty;
   }
 

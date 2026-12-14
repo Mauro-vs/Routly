@@ -25,11 +25,14 @@ import { ErrorHandlerService } from '../../../core/services/error-handler.servic
 import { ImagesService } from '../../../core/services/images.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors, controlErrorMessage } from '../../utils/form-errors';
+import { photoAt } from '../../utils/photo-src';
 import { httpsUrl, notBlank } from '../../utils/validators';
 import { ErrorStateComponent } from '../error-state/error-state.component';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { InputDirective } from '../form-field/input.directive';
 import { IconComponent } from '../icon/icon.component';
+import { ImagePreviewComponent } from '../image-preview/image-preview.component';
+import { PhotoViewerComponent } from '../photo-viewer/photo-viewer.component';
 import { SkeletonComponent } from '../skeleton/skeleton.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { TipComponent } from '../tip/tip.component';
@@ -62,7 +65,9 @@ const MOVED_TIME = 700;
     ErrorStateComponent,
     FormFieldComponent,
     IconComponent,
+    ImagePreviewComponent,
     InputDirective,
+    PhotoViewerComponent,
     SkeletonComponent,
     StatusBadgeComponent,
     TipComponent,
@@ -113,6 +118,11 @@ export class ImageGalleryComponent {
     }),
   });
   private readonly addChanges = toSignal(this.addForm.events);
+  /** Lo escrito, para la vista previa. */
+  protected readonly addValue = computed(() => {
+    this.addChanges();
+    return this.addForm.getRawValue();
+  });
   private readonly addSubmitted = signal(false);
   protected readonly adding = signal(false);
 
@@ -122,6 +132,11 @@ export class ImageGalleryComponent {
       this.ownerId();
       untracked(() => void this.load());
     });
+  }
+
+  /** La foto a un tamaño de rejilla; el visor la pide grande. */
+  protected small(url: string): string {
+    return photoAt(url, 640);
   }
 
   /** Nombre de una imagen para los avisos y los botones: su texto alternativo. */

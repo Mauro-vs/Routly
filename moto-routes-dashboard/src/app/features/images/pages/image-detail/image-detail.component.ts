@@ -10,6 +10,7 @@ import {
 import { Router } from '@angular/router';
 
 import { IMAGE_OWNERS, Image, imageOwnerPath } from '../../../../core/models/image.model';
+import { creditFor } from '../../../../core/photos/photo-credit';
 import { BreadcrumbService } from '../../../../core/services/breadcrumb.service';
 import { DetailPageComponent } from '../../../../shared/components/detail-page/detail-page.component';
 import { DetailSectionComponent } from '../../../../shared/components/detail-page/detail-section/detail-section.component';
@@ -32,6 +33,7 @@ export class ImageDetailComponent {
   readonly id = input.required<string>();
 
   protected readonly store = inject(ImagesStore);
+  protected readonly credit = computed(() => creditFor(this.record()?.url));
   private readonly router = inject(Router);
   private readonly breadcrumbs = inject(BreadcrumbService);
 

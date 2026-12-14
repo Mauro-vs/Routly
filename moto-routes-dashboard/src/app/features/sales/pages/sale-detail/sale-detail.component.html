@@ -80,6 +80,7 @@
           @for (event of sale.timeline; track $index) {
             @let text = describe(event);
             <li [class]="'is-' + text.tone">
+              <ui-icon [name]="icons[event.type]" />
               <time [attr.datetime]="event.at">{{ dateTime(event.at) }}</time>
               <strong>{{ text.title }}</strong>
               @if (text.detail) {

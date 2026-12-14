@@ -48,4 +48,12 @@ export class RolesListComponent extends EntityListPage<Role> {
   protected override nameSort(): string {
     return 'label';
   }
+
+  protected override canToggle(role: Role): boolean {
+    return this.store.toggleLockedReason(role) === null;
+  }
+
+  protected override canRemove(role: Role): boolean {
+    return this.store.deleteLockedReason(role) === null;
+  }
 }

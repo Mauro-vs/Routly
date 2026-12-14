@@ -197,7 +197,13 @@ Cada colección tiene las mismas cinco páginas:
 
 Las imágenes no tienen slug ni página de crear: su detalle es `/images/:id` y se añaden desde la galería de su dueño. El Dashboard (`/`) abre con cuatro cifras: las ventas del mes y las entradas vendidas (frente a los mismos días del mes pasado, porque un mes a medias no se compara con uno entero), la ocupación de las próximas salidas y la nota media. Debajo, las ventas de los seis últimos meses, cómo se llenan las próximas salidas, la próxima con su foto y su cuenta atrás, la agenda, la actividad reciente (pedidos y opiniones) y el catálogo: km, rutas activas, plazas ofertadas y precio medio, las rutas por dificultad y por categoría, y las salidas de los próximos seis meses.
 
-Las ventas salen del servicio de pagos (una petición de cifras por mes). Si no responde, sus bloques lo dicen y el resto se ve igual. La lista de asistentes de la próxima salida no se pide sola, sino con un botón: lleva nombres de clientes y el servicio de pagos registra quién la mira.
+**Buscar en todo el panel.** `Ctrl+K` (o el botón de la barra superior) abre un buscador que pregunta a la vez a rutas, experiencias, usuarios y ventas, con la búsqueda que ya tiene cada listado (`GlobalSearchService`). Las flechas eligen, Intro abre y, si una sección no responde, lo dice y enseña las demás.
+
+**Varias filas a la vez.** Las tablas llevan casillas. Con alguna marcada sale una barra con las mismas acciones que tiene cada fila: activar, desactivar y eliminar (con una sola confirmación). Se hacen una detrás de otra con las llamadas de siempre, y se saltan las que la API no deja tocar (tu propia cuenta, los roles base). La selección es solo de la página que se ve.
+
+**Las fotos.** Los listados llevan la miniatura de cada registro (`ui-thumb`) y las fichas abren con su foto principal. Las imágenes se ven en una rejilla con su texto alternativo, y al pegar una dirección se ve la foto antes de guardarla (`ui-image-preview`), con un aviso si falta el texto alternativo. Las fotos del seed llevan su crédito: `creditFor(url)`, de `core/photos/`.
+
+Las ventas del Dashboard salen del servicio de pagos (una petición de cifras por mes). Si no responde, sus bloques lo dicen y el resto se ve igual. La lista de asistentes de la próxima salida no se pide sola, sino con un botón: lleva nombres de clientes y el servicio de pagos registra quién la mira.
 
 Las gráficas son componentes propios, sin librerías. `ui-chart` dibuja barras o una línea en SVG: es una imagen con su resumen (`role="img"`), los datos van en una tabla para el lector de pantalla y cada valor se ve al pasar el ratón o con las flechas. `ui-kpi-card` es una cifra con su variación y su minigráfica. Las demás son de CSS (`ui-stat-strip`, `ui-bar-list`, `ui-level-meter`).
 
@@ -528,6 +534,10 @@ La dirección visual ("D Mixta") y sus reglas están en [`DESIGN.md`](DESIGN.md)
 
 **Movimiento.** Tres duraciones (120, 200 y 300 ms) con una curva de salida fuerte, y otra para lo que se desplaza (la marca del menú). Con `prefers-reduced-motion` se quitan los desplazamientos.
 
+**Formularios.** Van por secciones (`ui-form-section`): a la izquierda, de qué va cada una; a la derecha, sus campos. En cuanto hay algo que guardar sale abajo una barra con los mismos botones que la cabecera.
+
+**Vacíos y errores.** Una carretera hacia el horizonte con una señal, y en ella el icono de lo que falta, sobre las curvas de nivel de la marca (`ui-empty-state`).
+
 **Estado inactivo.** No depende solo del color: combina fondo gris, borde discontinuo, texto atenuado y una etiqueta con icono.
 
 **Responsive.** El sidebar se puede plegar a solo los iconos, con su nombre en un globo (se recuerda en `routly.nav.rail`). Por debajo de 900 px pasa a ser un cajón que se abre desde la barra superior y las tablas se convierten en bloques. Mínimo: 375 px sin scroll horizontal.
@@ -540,7 +550,7 @@ La dirección visual ("D Mixta") y sus reglas están en [`DESIGN.md`](DESIGN.md)
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-578 tests. Cubren la lógica y los formularios:
+599 tests. Cubren la lógica y los formularios:
 
 | Spec | Qué prueba |
 |---|---|
@@ -553,6 +563,9 @@ npx ng test --watch=false --browsers=ChromeHeadless
 | Componentes compartidos | Insignia de estado, lista de datos, acciones de fila, interruptor, plantillas de listado y papelera |
 | `chart.component.spec.ts`, `kpi-card.component.spec.ts` | La escala del eje, sin datos, un solo dato, la tabla para el lector de pantalla, el globo con el teclado y la cifra sin dato |
 | `dashboard/**/*.spec.ts` | Las cifras de cada mes y su comparación (cambio de año, meses cortos, desde cero), la ocupación, la nota, un servicio que falla sin tirar los demás y los asistentes solo a petición |
+| `thumb`, `image-preview`, `photo-viewer`, `form-page` (`.component.spec.ts`) | La miniatura con y sin foto (o rota), la vista previa de una URL con su crédito y sus avisos, el visor con las flechas y la barra de guardar |
+| `entity-list-bulk.spec.ts`, `data-table.component.spec.ts` | La selección: qué filas se tocan, una sola confirmación, lo que falla no se cuenta y las casillas |
+| `search-palette.component.spec.ts`, `global-search.service.spec.ts` | El buscador: `Ctrl+K`, desde cuántas letras, el teclado y una sección que no responde |
 | `admin-layout.component.spec.ts` | El menú plegado: conserva los nombres, se recuerda y no afecta al cajón del móvil |
 | `navigation.spec.ts`, `utils.spec.ts` | Menú, formato, fechas, textos y validadores |
 | `auth/*.spec.ts`, `app.routes.spec.ts` | Sesión (el token nunca llega a `localStorage`), refresh al recibir `TOKEN_EXPIRED` o un 401 sin cookie de acceso (uno solo para varias peticiones, sin red, rechazado), interceptor (`withCredentials` a la API y a auth, sesión caducada, respuestas no válidas), guards, `returnUrl` y qué ve cada rol en cada URL |

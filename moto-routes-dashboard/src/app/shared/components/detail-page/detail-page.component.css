@@ -18,6 +18,10 @@
   background: var(--color-surface-2);
 }
 
+.head__person {
+  font-size: 22px;
+}
+
 /* si la imagen principal no carga, el título se queda con su sitio */
 .head__thumb.is-broken {
   display: none;

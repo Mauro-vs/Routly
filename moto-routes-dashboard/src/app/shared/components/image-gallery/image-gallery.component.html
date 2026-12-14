@@ -19,7 +19,9 @@
       @for (image of images(); track image._id; let index = $index, first = $first, last = $last) {
         <li class="tile" [class.is-off]="!image.isActive" [class.is-moved]="moved() === image._id">
           <div class="tile__media">
-            <img [src]="image.url" [alt]="image.alt ?? ''" loading="lazy" decoding="async" width="320" height="200" />
+            <button type="button" class="tile__open" [attr.aria-label]="'Ver grande: ' + nameOf(image, index)" (click)="viewer.open(index)">
+              <img [src]="small(image.url)" alt="" loading="lazy" decoding="async" width="320" height="200" />
+            </button>
             <div class="tile__badges">
               @if (image.isCover) {
                 <span class="badge badge--icon badge--info"><ui-icon name="star" />Principal</span>
@@ -111,6 +113,7 @@
         <input uiInput type="text" name="alt" formControlName="alt" autocomplete="off" />
       </ui-form-field>
     </div>
+    <ui-image-preview class="add__preview" [url]="addValue().url" [alt]="addValue().alt" />
     <button type="submit" class="btn btn--secondary" [disabled]="adding() || !!failed()">
       @if (adding()) {
         <span class="spinner" aria-hidden="true"></span>Añadiendo…
@@ -120,3 +123,5 @@
     </button>
   </form>
 </section>
+
+<ui-photo-viewer #viewer [label]="'Imágenes de ' + ownerLabel()" [photos]="images()" />

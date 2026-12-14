@@ -11,6 +11,7 @@ import { ListPageComponent } from '../../../../shared/components/list-page/list-
 import { RelationLinkComponent } from '../../../../shared/components/relation-link/relation-link.component';
 import { RowActionsComponent } from '../../../../shared/components/row-actions/row-actions.component';
 import { StatusToggleComponent } from '../../../../shared/components/status-toggle/status-toggle.component';
+import { ThumbComponent } from '../../../../shared/components/thumb/thumb.component';
 import { EntityListPage } from '../../../../shared/pages/entity-list-page';
 import { formatNumber } from '../../../../shared/utils/format';
 import { ExperiencesStore } from '../../services/experiences.store';
@@ -36,6 +37,7 @@ const COLUMNS: readonly TableColumn[] = [
     RelationLinkComponent,
     RowActionsComponent,
     StatusToggleComponent,
+    ThumbComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './experiences-list.component.html',

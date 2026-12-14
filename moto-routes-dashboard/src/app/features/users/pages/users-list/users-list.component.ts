@@ -7,8 +7,8 @@ import {
   TableCellDirective,
   TableColumn,
 } from '../../../../shared/components/data-table/data-table.component';
-import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ListPageComponent } from '../../../../shared/components/list-page/list-page.component';
+import { MonogramComponent } from '../../../../shared/components/monogram/monogram.component';
 import { RelationLinkComponent } from '../../../../shared/components/relation-link/relation-link.component';
 import { RowActionsComponent } from '../../../../shared/components/row-actions/row-actions.component';
 import { StatusToggleComponent } from '../../../../shared/components/status-toggle/status-toggle.component';
@@ -31,8 +31,8 @@ const COLUMNS: readonly TableColumn[] = [
     RouterLink,
     DataTableComponent,
     TableCellDirective,
-    IconComponent,
     ListPageComponent,
+    MonogramComponent,
     RelationLinkComponent,
     RowActionsComponent,
     StatusToggleComponent,
@@ -57,5 +57,13 @@ export class UsersListComponent extends EntityListPage<User> implements OnInit {
   override ngOnInit(): void {
     super.ngOnInit();
     void this.store.roleOptions.load();
+  }
+
+  protected override canToggle(user: User): boolean {
+    return this.store.toggleLockedReason(user) === null;
+  }
+
+  protected override canRemove(user: User): boolean {
+    return this.store.deleteLockedReason(user) === null;
   }
 }

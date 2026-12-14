@@ -13,11 +13,7 @@
             <b class="slanted">+{{ days(departure.startAt) }} d</b>
             <time [attr.datetime]="departure.startAt">{{ date(departure.startAt) }}</time>
           </span>
-          @if (thumb(covers().get(departure.experienceId)); as src) {
-            <img class="thumb" [src]="src" alt="" width="56" height="40" loading="lazy" />
-          } @else {
-            <ui-route-glyph />
-          }
+          <ui-thumb [src]="covers().get(departure.experienceId)?.url" icon="compass" />
           <div class="road__text">
             <a class="link" [routerLink]="['/departures', departure.slug]">
               {{ departure.experience?.title ?? 'Salida' }}
@@ -43,11 +39,7 @@
           <b class="slanted">{{ number(route.distance) }}</b>
           <span>km · {{ number(route.duration) }} h</span>
         </span>
-        @if (thumb(route.coverImage); as src) {
-          <img class="thumb" [src]="src" alt="" width="56" height="40" loading="lazy" />
-        } @else {
-          <ui-route-glyph [difficulty]="route.difficulty" />
-        }
+        <ui-thumb [src]="route.coverImage?.url" icon="path" />
         <div class="road__text">
           <a class="link" [routerLink]="['/routes', route.slug]">{{ route.title }}</a>
           <small>{{ trip(route) }}</small>

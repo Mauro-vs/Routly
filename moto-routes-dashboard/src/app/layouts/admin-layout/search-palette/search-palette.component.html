@@ -1,0 +1,61 @@
+<dialog #dialog aria-label="Buscar en el panel" (close)="reset()" (click)="onBackdrop($event)">
+  <div class="box">
+    <div class="field">
+      <ui-icon name="magnifying-glass" />
+      <input
+        type="text"
+        name="buscar-todo"
+        role="combobox"
+        autocomplete="off"
+        spellcheck="false"
+        autofocus
+        placeholder="Rutas, experiencias, usuarios o pedidos"
+        aria-label="Buscar rutas, experiencias, usuarios o pedidos"
+        aria-autocomplete="list"
+        aria-controls="search-hits"
+        [attr.aria-expanded]="visible().length > 0"
+        [attr.aria-activedescendant]="activeId() ? 'hit-' + activeId() : null"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        (keydown)="onKey($event)"
+      />
+      <button type="button" class="icon-btn" aria-label="Cerrar" (click)="close()"><ui-icon name="x" /></button>
+    </div>
+
+    <div id="search-hits" role="listbox" aria-label="Resultados" class="hits" [class.is-loading]="loading()">
+      @for (group of visible(); track group.id) {
+        <div role="group" [attr.aria-label]="labels[group.id]">
+          <p aria-hidden="true">{{ labels[group.id] }}</p>
+          @for (hit of group.hits; track hit.id) {
+            <div
+              role="option"
+              class="hit"
+              [id]="'hit-' + hit.id"
+              [class.is-active]="hit.id === activeId()"
+              [attr.aria-selected]="hit.id === activeId()"
+              (click)="go(hit)"
+            >
+              @switch (group.id) {
+                @case ('users') { <ui-monogram [name]="hit.title" /> }
+                @case ('sales') { <ui-icon class="hit__icon" name="receipt" /> }
+                @default { <ui-thumb [src]="hit.photo" [icon]="group.id === 'routes' ? 'path' : 'compass'" /> }
+              }
+              <span class="hit__text">
+                <b>{{ hit.title }}</b>
+                <small>{{ hit.detail }}</small>
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <p class="status">
+      <span role="status">{{ status() }}</span>
+      @if (failed().length > 0 && !loading()) {
+        <span class="warn">No ha respondido: {{ failed().join(', ') }}.</span>
+      }
+      <span class="keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> elegir <kbd>Intro</kbd> abrir <kbd>Esc</kbd> cerrar</span>
+    </p>
+  </div>
+</dialog>

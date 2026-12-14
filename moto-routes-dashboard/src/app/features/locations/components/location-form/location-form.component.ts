@@ -8,6 +8,7 @@ import {
   LocationPayload,
 } from '../../../../core/models/location.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { EntityForm, editedText, optionalText } from '../../../../shared/forms/entity-form';
@@ -49,7 +50,7 @@ type LocationControls = ReturnType<typeof createLocationForm>['controls'];
  */
 @Component({
   selector: 'app-location-form',
-  imports: [ReactiveFormsModule, FormFieldComponent, InputDirective, IconComponent],
+  imports: [ReactiveFormsModule, FormFieldComponent, FormSectionComponent, InputDirective, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './location-form.component.html',
   styleUrl: './location-form.component.css',

@@ -27,6 +27,7 @@ import {
 } from '../../../../core/models/departure.model';
 import { Experience } from '../../../../core/models/experience.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { ReadonlyFieldComponent } from '../../../../shared/components/form-field/readonly-field/readonly-field.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
@@ -86,6 +87,7 @@ type DepartureControls = ReturnType<typeof createDepartureForm>['controls'];
   imports: [
     ReactiveFormsModule,
     FormFieldComponent,
+    FormSectionComponent,
     InputDirective,
     IconComponent,
     ReadonlyFieldComponent,

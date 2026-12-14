@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ORDER_STATES, OrderState, PAYMENT_STATES, Sale, SalesFilters, centsToEuros } from '../../../../core/models/sale.model';
-import { BarItem, BarListComponent } from '../../../../shared/components/bar-list/bar-list.component';
+import { ChartComponent, ChartPoint } from '../../../../shared/components/chart/chart.component';
 import { DataTableComponent, TableCellDirective, TableColumn } from '../../../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
@@ -11,7 +11,7 @@ import { PageHeaderComponent } from '../../../../shared/components/page-header/p
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { SegmentOption, SegmentedComponent } from '../../../../shared/components/segmented/segmented.component';
 import { StatItem, StatStripComponent } from '../../../../shared/components/stat-strip/stat-strip.component';
-import { formatDateTime, formatMoney, formatNumber } from '../../../../shared/utils/format';
+import { formatDateTime, formatEuros, formatMoney, formatNumber } from '../../../../shared/utils/format';
 import { EMPTY_FILTERS, SalesStore, lastDays } from '../../services/sales.store';
 
 const COLUMNS: readonly TableColumn[] = [
@@ -62,7 +62,7 @@ const euros = (cents: number) => formatMoney(centsToEuros(cents));
   selector: 'app-sales-list',
   imports: [
     RouterLink,
-    BarListComponent,
+    ChartComponent,
     DataTableComponent,
     TableCellDirective,
     EmptyStateComponent,
@@ -89,6 +89,7 @@ export class SalesListComponent implements OnInit {
   protected readonly paymentStates = PAYMENT_STATES;
   protected readonly stateOptions = Object.entries(ORDER_STATES) as [OrderState, { label: string }][];
   protected readonly euros = euros;
+  protected readonly wholeEuros = formatEuros;
   protected readonly dateTime = formatDateTime;
   protected readonly rowKey = (sale: Sale) => sale._id;
   protected readonly isClosed = (sale: Sale) => sale.state === 'expired' || sale.state === 'cancelled';
@@ -117,7 +118,7 @@ export class SalesListComponent implements OnInit {
   });
 
   /** El neto de cada día, los 14 últimos con ventas */
-  protected readonly byDay = computed<BarItem[]>(() =>
+  protected readonly byDay = computed<ChartPoint[]>(() =>
     (this.store.stats()?.byDay ?? []).slice(-14).map((day) => ({
       label: new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(new Date(`${day.date}T12:00:00`)),
       value: centsToEuros(day.netCents),

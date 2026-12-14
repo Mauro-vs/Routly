@@ -1,7 +1,8 @@
 // npm run photos:credits: copia los créditos de las fotos del seed (moto-routes-api/src/data/photos.js)
 // a la web, como datos estáticos (moto-routes-web/src/app/core/photos/photo-credits.ts). Con ellos la
 // web pinta la página /creditos y busca el crédito de una foto por su URL, sin pedírselo a la API.
-// Al panel solo le da la foto del inicio de sesión (moto-routes-dashboard/src/app/core/photos/login-photo.ts).
+// Al panel le da la foto del inicio de sesión (login-photo.ts) y solo el texto y el enlace de los créditos
+// (photo-credits.ts), en moto-routes-dashboard/src/app/core/photos/.
 // Vuelve a ejecutarlo cada vez que cambie photos.js.
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -12,6 +13,7 @@ const source = path.join(ROOT, "moto-routes-api/src/data/photos.js");
 const target = path.join(ROOT, "moto-routes-web/src/app/core/photos/photo-credits.ts");
 
 const panelTarget = path.join(ROOT, "moto-routes-dashboard/src/app/core/photos/login-photo.ts");
+const panelCredits = path.join(ROOT, "moto-routes-dashboard/src/app/core/photos/photo-credits.ts");
 
 const { PHOTOS, HOME_HERO, photoUrl } = await import(pathToFileURL(source).href);
 
@@ -51,4 +53,17 @@ await writeFile(
 export const LOGIN_PHOTO = ${JSON.stringify({ url: login.url, place: login.place, credit: `Foto: ${login.author} · ${SOURCES[login.source]}`, page: login.page }, null, 2)};
 `
 );
+const texts = Object.fromEntries(
+  credits.map((credit) => [credit.match, { text: `Foto: ${credit.author} · ${SOURCES[credit.source]}`, href: credit.page }])
+);
+await writeFile(
+  panelCredits,
+  `// Generado por \`npm run photos:credits\` desde moto-routes-api/src/data/photos.js: no lo edites a mano.
+import { PhotoCredit } from './photo-credit';
+
+/** El crédito de cada foto del seed, por su URL sin parámetros. */
+export const PHOTO_CREDITS: Readonly<Record<string, PhotoCredit>> = ${JSON.stringify(texts, null, 2)};
+`
+);
+console.log(`Los créditos del panel en ${path.relative(ROOT, panelCredits)}`);
 console.log(`La foto del login en ${path.relative(ROOT, panelTarget)}`);

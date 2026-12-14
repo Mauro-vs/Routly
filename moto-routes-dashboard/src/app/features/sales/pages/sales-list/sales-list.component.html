@@ -39,11 +39,11 @@
 } @else {
   <section class="figures" aria-label="Cifras del periodo">
     @if (store.stats()) {
-      <div class="card totals"><ui-stat-strip [items]="statItems()" /></div>
+      <ui-stat-strip tiles [items]="statItems()" />
       @if (byDay().length > 1) {
         <div class="card days">
           <h2>Neto por día</h2>
-          <ui-bar-list label="Neto por día" unit="euros" [items]="byDay()" />
+          <ui-chart label="Neto por día" columnLabel="Día" valueLabel="Neto" [height]="190" [data]="byDay()" [format]="wholeEuros" />
         </div>
       }
     } @else {

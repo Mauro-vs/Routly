@@ -4,7 +4,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BaseRecord } from '../../core/models/entity.model';
 import { ListQuery } from '../../core/models/list-query.model';
 import { EntityStore, StatusFilter } from '../../core/services/entity.store';
+import { NotificationService } from '../../core/services/notification.service';
 import { StatusCounts } from '../components/list-page/list-page.component';
+import { agree, countLabel } from '../utils/labels';
 import { ListFilter, ListSort } from '../utils/search';
 
 /** Parámetros de la URL con el estado del listado: `?estado=inactive&pagina=2`. */
@@ -39,6 +41,7 @@ export abstract class EntityListPage<T extends BaseRecord> implements OnInit {
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly notifications = inject(NotificationService);
 
   /** Lo que se escribe en el buscador. */
   protected readonly query = signal('');
@@ -82,7 +85,14 @@ export abstract class EntityListPage<T extends BaseRecord> implements OnInit {
     () => (!this.store.pageLoaded() && !this.store.pageLoading() && this.store.pageError()) || null,
   );
 
+  /** Las filas marcadas, por su `_id`. */
+  protected readonly selection = signal<ReadonlySet<string> | null>(new Set());
+  /** Solo las que se ven: al cambiar de página o de filtro, lo marcado antes ya no cuenta. */
+  protected readonly selectedRows = computed(() => this.rows().filter((row) => this.selection()?.has(row._id)));
+  protected readonly bulkBusy = signal(false);
+
   protected readonly rowKey = (row: T): string => row._id;
+  protected readonly rowLabel = (row: T): string => this.store.displayName(row);
   protected readonly isInactive = (row: T): boolean => !row.isActive;
 
   /** Los query params de la API de los filtros elegidos. */
@@ -218,6 +228,64 @@ export abstract class EntityListPage<T extends BaseRecord> implements OnInit {
 
   protected remove(row: T): void {
     void this.store.confirmAndRemove(row);
+  }
+
+  /**
+   * Activa o desactiva las marcadas, una detrás de otra, con la misma llamada que su interruptor. Las
+   * que ya están así o no se dejan (tu propia cuenta, un rol base) se saltan.
+   */
+  protected async setSelectedActive(isActive: boolean): Promise<void> {
+    const rows = this.selectedRows().filter((row) => row.isActive !== isActive && this.canToggle(row));
+    const done = await this.forEachRow(rows, (row) => this.store.setActive(row, isActive));
+    const verb = isActive ? 'activ' : 'desactiv';
+    this.reportBulk(done, verb);
+  }
+
+  /** Elimina las marcadas, con una sola confirmación. Se pueden restaurar desde la papelera. */
+  protected async removeSelected(): Promise<void> {
+    const rows = this.selectedRows().filter((row) => this.canRemove(row));
+    if (rows.length === 0) return this.reportBulk(0, 'elimin');
+    const confirmed = await this.notifications.confirm({
+      title: `¿Eliminar ${countLabel(rows.length, this.store.labels)}?`,
+      text: 'Pasan a la papelera. Desde allí se pueden restaurar.',
+      confirmText: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmed) return;
+    this.reportBulk(await this.forEachRow(rows, (row) => this.store.remove(row)), 'elimin');
+  }
+
+  protected clearSelection(): void {
+    this.selection.set(new Set());
+  }
+
+  /** Si la API deja activar o desactivar este registro. */
+  protected canToggle(_row: T): boolean {
+    return true;
+  }
+
+  /** Si la API deja eliminarlo. */
+  protected canRemove(_row: T): boolean {
+    return true;
+  }
+
+  /** Cuántas han salido bien. De cada fallo ya avisa el store. */
+  private async forEachRow(rows: readonly T[], action: (row: T) => Promise<{ ok: boolean }>): Promise<number> {
+    this.bulkBusy.set(true);
+    let done = 0;
+    for (const row of rows) if ((await action(row)).ok) done++;
+    this.bulkBusy.set(false);
+    return done;
+  }
+
+  private reportBulk(done: number, verb: string): void {
+    const { labels } = this.store;
+    if (done === 0) {
+      void this.notifications.warning(`No había ${agree(labels.gender, 'ninguna', 'ninguno')} que cambiar.`);
+      return;
+    }
+    this.clearSelection();
+    void this.notifications.success(`${countLabel(done, labels)} ${verb}${agree(labels.gender, 'ada', 'ado')}${done === 1 ? '' : 's'}.`);
   }
 
   protected name(row: T): string {

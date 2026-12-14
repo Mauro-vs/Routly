@@ -30,7 +30,9 @@
           <path class="bar" [class.is-active]="active() === index" [attr.d]="mark.path" />
         }
         @if (!compact()) {
-          <text class="tick" text-anchor="middle" [attr.x]="mark.x" [attr.y]="box().height - 6">{{ mark.label }}</text>
+          @if (mark.named) {
+            <text class="tick" text-anchor="middle" [attr.x]="mark.x" [attr.y]="box().height - 6">{{ mark.label }}</text>
+          }
           @if (mark.direct) {
             <text class="value num" text-anchor="middle" [attr.x]="mark.x" [attr.y]="mark.y - 8">{{ mark.text }}</text>
           }

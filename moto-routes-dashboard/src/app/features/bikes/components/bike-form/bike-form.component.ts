@@ -21,6 +21,7 @@ import {
 } from '../../../../core/models/bike.model';
 import { User } from '../../../../core/models/user.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { ReadonlyFieldComponent } from '../../../../shared/components/form-field/readonly-field/readonly-field.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
@@ -102,7 +103,7 @@ const NUMERIC = ['year', 'cc', 'hp', 'torque', 'weight', 'seatHeight', 'km'] as 
  */
 @Component({
   selector: 'app-bike-form',
-  imports: [ReactiveFormsModule, FormFieldComponent, IconComponent, InputDirective, ReadonlyFieldComponent],
+  imports: [ReactiveFormsModule, FormFieldComponent, FormSectionComponent, IconComponent, InputDirective, ReadonlyFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bike-form.component.html',
   styleUrl: './bike-form.component.css',

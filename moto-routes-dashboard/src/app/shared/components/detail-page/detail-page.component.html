@@ -3,9 +3,15 @@
     <ui-error-state [title]="errorTitle()" [error]="loadError()" (retry)="retry.emit()" />
   </div>
 } @else if (record(); as record) {
-  <header class="head on-band band">
-    @if (thumbnail(); as thumbnail) {
-      <img class="head__thumb" [src]="thumbnail" alt="" width="56" height="56" />
+  <header class="head on-band band" [class.has-cover]="cover()">
+    @if (cover(); as cover) {
+      <img class="head__cover" alt="" sizes="100vw" [src]="cover.src" [attr.srcset]="cover.srcset" (error)="broken.set(true)" />
+    } @else if (person()) {
+      @if (thumbnail(); as thumbnail) {
+        <img class="head__thumb" [src]="thumbnail" alt="" width="56" height="56" />
+      } @else {
+        <ui-monogram class="head__person" [name]="title()" />
+      }
     }
     <div class="head__text">
       <h1>{{ title() }}</h1>
@@ -22,6 +28,9 @@
           <ui-icon name="pencil-simple" />Editar
         </a>
       </div>
+    }
+    @if (cover()?.credit; as credit) {
+      <a class="head__credit" [href]="credit.href" target="_blank" rel="noopener">{{ credit.text }}</a>
     }
   </header>
 

@@ -58,6 +58,8 @@ export class FormPageComponent {
   readonly failed = input<LoadFailure>(false);
   protected readonly loadError = computed(() => failureError(this.failed()));
   readonly saving = input(false);
+  /** Hay cambios sin guardar: sale la barra de abajo, con los mismos botones que la cabecera. */
+  readonly dirty = input(false, { transform: booleanAttribute });
   readonly cancelPath = input.required<RouterPath>();
   /** Estado del interruptor: el del registro, o el que tendrá al crearlo. */
   readonly active = input(true);

@@ -1,0 +1,72 @@
+/* La línea de tiempo: un icono por paso, del color de lo que ha pasado, unidos por la línea del asfalto */
+.timeline {
+  padding-left: 46px;
+}
+
+.timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  bottom: 0;
+  left: -31px;
+  border-left: 2px dashed var(--color-border-strong);
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 0 20px;
+  --tone: var(--color-text-muted);
+  --tone-bg: var(--color-surface-2);
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline ui-icon {
+  position: absolute;
+  top: 0;
+  left: -46px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--tone-bg);
+  box-shadow: 0 0 0 4px var(--color-surface);
+  color: var(--tone);
+}
+
+.timeline li.is-success {
+  --tone: var(--color-success);
+  --tone-bg: var(--color-success-bg);
+}
+
+.timeline li.is-warning {
+  --tone: var(--color-warning);
+  --tone-bg: var(--color-warning-bg);
+}
+
+.timeline li.is-danger {
+  --tone: var(--color-danger);
+  --tone-bg: var(--color-danger-bg);
+}
+
+.timeline li.is-info {
+  --tone: var(--color-on-accent);
+  --tone-bg: var(--color-accent);
+}
+
+.timeline time {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.timeline .muted {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

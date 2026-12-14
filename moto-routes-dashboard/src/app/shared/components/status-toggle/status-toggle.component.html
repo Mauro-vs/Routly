@@ -8,7 +8,7 @@
     (checkedChange)="activeChange.emit($event)"
   />
 </ui-tip>
-<span class="state" [class.state--off]="!active()" aria-hidden="true">{{ word() }}</span>
+<span class="state badge" [class.badge--success]="active()" [class.badge--neutral]="!active()" aria-hidden="true">{{ word() }}</span>
 @if (lockedReason()) {
   <ui-icon class="lock" name="lock-simple" />
 }

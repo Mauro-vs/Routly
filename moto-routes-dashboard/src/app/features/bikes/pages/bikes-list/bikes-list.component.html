@@ -18,24 +18,25 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Motos"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >
     <ng-template uiCell="bike" [uiCellOf]="rows()" let-bike>
       <span class="cell-media">
-        <span class="thumb" aria-hidden="true">
-          @if (bike.coverImage; as cover) {
-            <img [src]="cover.url" alt="" loading="lazy" decoding="async" width="40" height="40" />
-          } @else {
-            <ui-icon name="motorcycle" />
-          }
-        </span>
+        <ui-thumb [src]="bike.coverImage?.url" icon="motorcycle" />
         <span>
           <a class="link cell-title" [routerLink]="['/bikes', bike.slug]" [title]="name(bike)">{{ name(bike) }}</a>
           <span class="cell-sub">{{ typeLabels[bike.type] }}{{ bike.isPublic ? '' : ' · Privada' }}</span>

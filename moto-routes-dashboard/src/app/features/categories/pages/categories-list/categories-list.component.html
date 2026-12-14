@@ -18,17 +18,27 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Categorías"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >
     <ng-template uiCell="name" [uiCellOf]="rows()" let-category>
-      <a class="link cell-title" [routerLink]="['/categories', category.slug]" [title]="category.name">{{ category.name }}</a>
+      <span class="cell-media">
+        <ui-thumb [src]="category.coverImage?.url" icon="tag" />
+        <a class="link cell-title" [routerLink]="['/categories', category.slug]" [title]="category.name">{{ category.name }}</a>
+      </span>
     </ng-template>
     <ng-template uiCell="description" [uiCellOf]="rows()" let-category>
       @if (category.description) {

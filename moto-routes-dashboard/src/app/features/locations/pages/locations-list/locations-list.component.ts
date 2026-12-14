@@ -10,6 +10,7 @@ import {
 import { ListPageComponent } from '../../../../shared/components/list-page/list-page.component';
 import { RowActionsComponent } from '../../../../shared/components/row-actions/row-actions.component';
 import { StatusToggleComponent } from '../../../../shared/components/status-toggle/status-toggle.component';
+import { ThumbComponent } from '../../../../shared/components/thumb/thumb.component';
 import { EntityListPage } from '../../../../shared/pages/entity-list-page';
 import { LocationsStore } from '../../services/locations.store';
 
@@ -31,6 +32,7 @@ const COLUMNS: readonly TableColumn[] = [
     ListPageComponent,
     RowActionsComponent,
     StatusToggleComponent,
+    ThumbComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './locations-list.component.html',

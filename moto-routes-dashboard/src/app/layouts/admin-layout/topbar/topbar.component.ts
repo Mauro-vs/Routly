@@ -42,6 +42,7 @@ export class TopbarComponent {
   readonly showMenu = input(false);
   readonly menuOpen = input(false);
   readonly menu = output<void>();
+  readonly search = output<void>();
 
   private readonly router = inject(Router);
   private readonly breadcrumbs = inject(BreadcrumbService);

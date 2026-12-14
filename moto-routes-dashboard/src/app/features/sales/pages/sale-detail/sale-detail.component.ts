@@ -10,6 +10,7 @@ import {
   SaleTicket,
   TICKET_STATES,
   TimelineEvent,
+  TimelineEventType,
   centsToEuros,
 } from '../../../../core/models/sale.model';
 import { ErrorHandlerService } from '../../../../core/services/error-handler.service';
@@ -17,6 +18,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
 import { FieldItem, FieldListComponent } from '../../../../shared/components/field-list/field-list.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { IconName } from '../../../../shared/components/icon/icons.generated';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { formatDate, formatDateTime, formatMoney } from '../../../../shared/utils/format';
 import { SalesService } from '../../services/sales.service';
@@ -48,6 +50,18 @@ export function describeEvent(event: TimelineEvent): { title: string; detail: st
   }
 }
 
+/** El icono de cada paso. El color lo pone su `tone` */
+const EVENT_ICONS: Record<TimelineEventType, IconName> = {
+  created: 'shopping-cart',
+  payment_failed: 'warning',
+  paid: 'credit-card',
+  expired: 'clock',
+  cancelled: 'x-circle',
+  refund: 'arrow-counter-clockwise',
+  check_in: 'check-circle',
+  no_show: 'user-minus',
+};
+
 /** Por qué no se puede reembolsar, traducido */
 const REFUND_CONFLICTS: Record<string, string> = {
   ORDER_NOT_PAID: 'Solo se puede reembolsar un pedido pagado.',
@@ -65,7 +79,7 @@ const REFUND_CONFLICTS: Record<string, string> = {
   imports: [RouterLink, ErrorStateComponent, FieldListComponent, IconComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sale-detail.component.html',
-  styleUrl: './sale-detail.component.css',
+  styleUrls: ['./sale-detail.component.css', './sale-timeline.css'],
 })
 export class SaleDetailComponent implements OnInit {
   /** El :id de la ruta (withComponentInputBinding) */
@@ -87,6 +101,7 @@ export class SaleDetailComponent implements OnInit {
   protected readonly dateTime = formatDateTime;
   protected readonly date = formatDate;
   protected readonly describe = describeEvent;
+  protected readonly icons = EVENT_ICONS;
 
   /** Las que se pueden devolver: válidas, de un pedido cobrado */
   protected readonly refundable = computed(() => {

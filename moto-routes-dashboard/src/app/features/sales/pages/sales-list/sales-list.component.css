@@ -33,8 +33,8 @@
 
 .search {
   position: relative;
-  flex: 0 1 280px;
-  min-width: 180px;
+  flex: 1 1 180px;
+  max-width: 280px;
 }
 
 .search ui-icon {
@@ -62,14 +62,8 @@
 
 .figures {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  align-items: start;
   gap: var(--space-4);
   margin-bottom: var(--space-4);
-}
-
-.totals {
-  padding: 8px 20px;
 }
 
 .figures__wait {
@@ -108,18 +102,16 @@
   margin-top: var(--space-3);
 }
 
-@media (max-width: 960px) {
-  .figures {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 560px) {
   .toolbar > ui-segmented,
   .toolbar__end,
   .search,
   .day {
     flex-basis: 100%;
+  }
+
+  .search {
+    max-width: none;
   }
 
   .day .input,

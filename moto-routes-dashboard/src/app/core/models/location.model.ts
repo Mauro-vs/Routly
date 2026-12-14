@@ -1,4 +1,5 @@
 import { BaseEntity } from './entity.model';
+import { ImageSummary } from './image.model';
 
 /** Lugar que sirve de origen o destino de una ruta. */
 export interface Location extends BaseEntity {
@@ -8,6 +9,7 @@ export interface Location extends BaseEntity {
   /** Las coordenadas van las dos o ninguna. */
   latitude?: number;
   longitude?: number;
+  coverImage?: ImageSummary | null;
 }
 
 /** Lo que trae una ruta de su origen y su destino (`populate`). */

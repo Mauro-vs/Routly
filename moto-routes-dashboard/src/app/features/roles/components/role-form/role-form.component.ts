@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ApiError } from '../../../../core/models/api-error.model';
 import { ROLE_LIMITS, Role, RolePayload } from '../../../../core/models/role.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { ReadonlyFieldComponent } from '../../../../shared/components/form-field/readonly-field/readonly-field.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
@@ -49,6 +50,7 @@ type RoleControls = ReturnType<typeof createRoleForm>['controls'];
   imports: [
     ReactiveFormsModule,
     FormFieldComponent,
+    FormSectionComponent,
     InputDirective,
     IconComponent,
     ReadonlyFieldComponent,

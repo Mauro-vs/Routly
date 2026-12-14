@@ -64,6 +64,9 @@ export abstract class EntityFormPage<T extends BaseEntity, TPayload>
       : `${agree(gender, 'Nueva', 'Nuevo')} ${singular}`;
   });
 
+  /** Para la barra de guardar, que sale en cuanto hay algo que guardar. */
+  protected readonly dirty = computed(() => this.form()?.dirty() ?? false);
+
   private leaving = false;
 
   constructor() {

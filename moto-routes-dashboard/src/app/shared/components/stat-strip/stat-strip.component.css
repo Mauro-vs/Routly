@@ -58,3 +58,30 @@ dd {
   height: 100%;
   background: repeating-linear-gradient(90deg, var(--color-meter) 0 11px, transparent 11px 13px);
 }
+
+/* ---------- en tarjetas: las medidas de .kpi ---------- */
+.strip--tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-4);
+}
+
+.strip--tiles .stat {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-bottom: 0;
+}
+
+.strip--tiles dt {
+  grid-column: 1;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-align: left;
+}
+
+.strip--tiles .value {
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}

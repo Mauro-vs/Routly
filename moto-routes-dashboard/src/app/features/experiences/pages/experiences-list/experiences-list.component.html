@@ -18,18 +18,30 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Experiencias"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >
     <ng-template uiCell="title" [uiCellOf]="rows()" let-experience>
-      <a class="link cell-title" [routerLink]="['/experiences', experience.slug]" [title]="experience.title">{{ experience.title }}</a>
-      <span class="cell-sub">{{ language(experience.language) }}</span>
+      <span class="cell-media">
+        <ui-thumb [src]="experience.coverImage?.url" icon="compass" />
+        <span>
+          <a class="link cell-title" [routerLink]="['/experiences', experience.slug]" [title]="experience.title">{{ experience.title }}</a>
+          <span class="cell-sub">{{ language(experience.language) }}</span>
+        </span>
+      </span>
     </ng-template>
     <ng-template uiCell="route" [uiCellOf]="rows()" let-experience>
       <ui-relation-link

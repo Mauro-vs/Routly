@@ -71,6 +71,21 @@ const ICONS = [
   'table',
   'chart-bar',
   'camera',
+  // modificaciones de una moto
+  'wind',
+  'sliders-horizontal',
+  'disc',
+  'cpu',
+  'suitcase',
+  'tire',
+  'steering-wheel',
+  'lightbulb',
+  'paint-brush',
+  'wrench',
+  // línea de tiempo de una venta
+  'shopping-cart',
+  'credit-card',
+  'user-minus',
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

@@ -34,7 +34,7 @@ th:last-child {
 }
 
 td {
-  padding: 8px 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
   /* Un texto largo sin espacios se parte en vez de ensanchar la tabla. */
@@ -44,7 +44,7 @@ td {
 @media (min-width: 901px) {
   /* Una columna estrecha no parte palabras normales ("Responsable"); solo las que no
      caben en ningún caso (un nombre de lugar de 58 letras). */
-  td {
+  td:not(.pick) {
     min-width: 6.5rem;
   }
 }
@@ -66,6 +66,20 @@ tbody tr:focus-within {
   background: color-mix(in srgb, var(--color-primary) 7%, transparent);
 }
 
+/* Las acciones se encienden al pasar por la fila o llegar con el teclado. No se esconden del todo:
+   así se sabe que están, y sin ratón se ven siempre */
+@media (hover: hover) and (min-width: 901px) {
+  tbody td.is-end:last-child {
+    opacity: 0.45;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+
+  tbody tr:hover td.is-end:last-child,
+  tbody tr:focus-within td.is-end:last-child {
+    opacity: 1;
+  }
+}
+
 /* Cabecera fija bajo la barra superior. Necesita que la tabla no sea un contenedor de
    desplazamiento: a este ancho sus columnas caben, así que el overflow sobra. */
 @media (min-width: 1100px) {
@@ -78,6 +92,30 @@ tbody tr:focus-within {
     top: var(--layout-topbar);
     z-index: 1;
   }
+}
+
+/* ---------- selección ---------- */
+.pick {
+  width: 42px;
+  padding-right: 0;
+}
+
+.pick input {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+th.pick input {
+  margin-left: 4px;
+  accent-color: var(--color-accent);
+}
+
+tr.is-picked {
+  background: var(--color-primary-soft);
 }
 
 /* fila apagada (por ejemplo, un registro inactivo): texto atenuado */
@@ -107,6 +145,25 @@ tr.is-muted td {
 
   td.is-wide {
     grid-column: 1 / -1;
+  }
+
+  /* la casilla, arriba a la derecha del bloque */
+  tr {
+    position: relative;
+  }
+
+  td.pick {
+    position: absolute;
+    top: 12px;
+    right: 0;
+    z-index: 1;
+    width: 44px;
+    min-height: 44px;
+    padding: 12px 0 0 22px;
+  }
+
+  td.pick + td.is-wide {
+    padding-right: 44px;
   }
 
   td.is-end {

@@ -8,6 +8,7 @@ import {
   contentChildren,
   inject,
   input,
+  model,
 } from '@angular/core';
 
 import { SkeletonComponent } from '../skeleton/skeleton.component';
@@ -49,6 +50,8 @@ export class TableCellDirective<T> {
  * Tabla de un listado. Las columnas se declaran con `columns` y el contenido de
  * cada celda con plantillas `uiCell`. En móvil cada fila pasa a ser un bloque
  * apilado, y mientras `loading` es true pinta filas de espera con la misma forma.
+ *
+ * Con `[(selected)]` cada fila lleva una casilla, y la cabecera, otra para todas las de la página.
  */
 @Component({
   selector: 'ui-data-table',
@@ -68,6 +71,10 @@ export class DataTableComponent<T> {
   readonly mutedWhen = input<(row: T) => boolean>(() => false);
   readonly loading = input(false);
   readonly skeletonRows = input(5);
+  /** Las claves de las filas marcadas. null: la tabla no tiene casillas. */
+  readonly selected = model<ReadonlySet<string> | null>(null);
+  /** El nombre de una fila, para su casilla: "Seleccionar Costa Brava". */
+  readonly rowLabel = input<(row: T) => string>(() => 'la fila');
 
   private readonly cells = contentChildren<TableCellDirective<T>>(TableCellDirective);
   private readonly templates = computed(
@@ -76,6 +83,23 @@ export class DataTableComponent<T> {
   protected readonly placeholders = computed(() =>
     Array.from({ length: this.skeletonRows() }, (_, index) => index),
   );
+
+  protected readonly allSelected = computed(() => {
+    const selected = this.selected();
+    return !!selected && this.rows().length > 0 && this.rows().every((row) => selected.has(this.rowKey()(row)));
+  });
+  protected readonly someSelected = computed(() => (this.selected()?.size ?? 0) > 0 && !this.allSelected());
+
+  protected toggleRow(row: T, checked: boolean): void {
+    const next = new Set(this.selected());
+    if (checked) next.add(this.rowKey()(row));
+    else next.delete(this.rowKey()(row));
+    this.selected.set(next);
+  }
+
+  protected toggleAll(checked: boolean): void {
+    this.selected.set(new Set(checked ? this.rows().map((row) => this.rowKey()(row)) : []));
+  }
 
   protected templateFor(key: string): TemplateRef<{ $implicit: T }> | null {
     return this.templates().get(key) ?? null;

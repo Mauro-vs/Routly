@@ -1,3 +1,91 @@
 .mono {
   font-family: var(--font-mono);
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tile__media {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 16 / 10;
+  background: var(--color-surface-2);
+}
+
+.tile__media:focus-visible {
+  outline-offset: -3px;
+}
+
+.tile__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile.is-off img {
+  opacity: 0.5;
+}
+
+.tile__cover {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  pointer-events: none;
+}
+
+.tile__body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+}
+
+.tile__alt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.tile__alt.is-missing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-warning);
+}
+
+.tile__meta,
+.tile__credit {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.tile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  gap: 4px;
+  margin-top: 6px;
+}

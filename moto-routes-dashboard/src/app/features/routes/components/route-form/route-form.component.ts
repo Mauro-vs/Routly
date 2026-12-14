@@ -22,6 +22,7 @@ import {
   parseWaypoints,
 } from '../../../../core/models/route.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { EntityForm, editedText, optionalText } from '../../../../shared/forms/entity-form';
@@ -72,7 +73,7 @@ type RouteControls = ReturnType<typeof createRouteForm>['controls'];
  */
 @Component({
   selector: 'app-route-form',
-  imports: [ReactiveFormsModule, FormFieldComponent, InputDirective, IconComponent],
+  imports: [ReactiveFormsModule, FormFieldComponent, FormSectionComponent, InputDirective, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './route-form.component.html',
   styleUrl: './route-form.component.css',

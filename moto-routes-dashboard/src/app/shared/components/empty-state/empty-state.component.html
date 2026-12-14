@@ -1,6 +1,13 @@
-<span class="empty__icon" [class.empty__icon--danger]="tone() === 'danger'">
-  <ui-icon [name]="icon()" />
-</span>
+<!-- Una carretera hacia el horizonte y, en la señal, de qué va el vacío -->
+<div class="scene" [class.is-danger]="tone() === 'danger'" aria-hidden="true">
+  <svg viewBox="0 0 320 132" focusable="false">
+    <path class="hills" d="M4 84C36 58 66 54 98 74S160 92 196 66 268 50 316 78" />
+    <path class="road" d="M74 130C104 108 132 98 150 80M246 130C216 108 188 98 170 80" />
+    <path class="line" d="M160 130V106" />
+    <path class="post" d="M160 98V60" />
+  </svg>
+  <span class="sign"><ui-icon [name]="icon()" /></span>
+</div>
 <h2 class="empty__title">{{ title() }}</h2>
 @if (description()) {
   <p class="empty__text">{{ description() }}</p>

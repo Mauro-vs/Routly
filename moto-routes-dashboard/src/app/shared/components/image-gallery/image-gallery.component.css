@@ -33,6 +33,7 @@ h2 {
 
 .tile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
   min-width: 0;
@@ -68,6 +69,20 @@ h2 {
   object-fit: cover;
 }
 
+.tile__open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.tile__open:focus-visible {
+  outline-offset: -3px;
+}
+
 .tile.is-off .tile__media img {
   opacity: 0.5;
 }
@@ -79,6 +94,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  pointer-events: none;
 }
 
 /* sobre la foto, cada insignia lleva su fondo opaco */
@@ -100,16 +116,12 @@ h2 {
 
 .tile__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
 }
 
 .tile__spacer {
   flex: 1;
-}
-
-.tile__actions ui-toggle {
-  margin-right: 6px;
 }
 
 .empty {
@@ -147,6 +159,10 @@ h3 {
   gap: var(--space-4);
   width: 100%;
   align-items: start;
+}
+
+.add__preview {
+  width: min(100%, 320px);
 }
 
 @media (max-width: 560px) {

@@ -1,6 +1,6 @@
-<dl class="strip">
+<dl class="strip" [class.strip--tiles]="tiles()">
   @for (item of items(); track item.label) {
-    <div class="stat">
+    <div class="stat" [class.card]="tiles()">
       <dt>{{ item.label }}</dt>
       <dd>
         <span class="value">{{ item.value }}</span>

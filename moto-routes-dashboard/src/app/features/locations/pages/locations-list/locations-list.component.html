@@ -18,18 +18,30 @@
   (statusChange)="setStatus($event)"
   [(page)]="page"
   (retry)="reload()"
+  [selectedCount]="selectedRows().length"
+  [bulkBusy]="bulkBusy()"
+  (bulkActive)="setSelectedActive($event)"
+  (bulkRemove)="removeSelected()"
+  (clearSelection)="clearSelection()"
 >
   <ui-data-table
     caption="Ubicaciones"
     [columns]="columns"
     [rows]="rows()"
     [rowKey]="rowKey"
+    [rowLabel]="rowLabel"
+    [(selected)]="selection"
     [mutedWhen]="isInactive"
     [loading]="showSkeleton()"
   >
     <ng-template uiCell="city" [uiCellOf]="rows()" let-location>
-      <a class="link cell-title" [routerLink]="['/locations', location.slug]" [title]="location.city">{{ location.city }}</a>
-      <span class="cell-sub">{{ location.region || 'Sin región' }}</span>
+      <span class="cell-media">
+        <ui-thumb [src]="location.coverImage?.url" icon="map-pin" />
+        <span>
+          <a class="link cell-title" [routerLink]="['/locations', location.slug]" [title]="location.city">{{ location.city }}</a>
+          <span class="cell-sub">{{ location.region || 'Sin región' }}</span>
+        </span>
+      </span>
     </ng-template>
     <ng-template uiCell="country" [uiCellOf]="rows()" let-location>
       {{ location.country }}

@@ -7,6 +7,7 @@ import { ProfilePayload } from '../../../../core/models/profile.model';
 import { Role } from '../../../../core/models/role.model';
 import { USER_LIMITS, User, UserPayload } from '../../../../core/models/user.model';
 import { FormFieldComponent } from '../../../../shared/components/form-field/form-field.component';
+import { FormSectionComponent } from '../../../../shared/components/form-section/form-section.component';
 import { InputDirective } from '../../../../shared/components/form-field/input.directive';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import {
@@ -57,6 +58,7 @@ type UserControls = ReturnType<typeof createUserForm>['controls'];
     ReactiveFormsModule,
     RouterLink,
     FormFieldComponent,
+    FormSectionComponent,
     InputDirective,
     IconComponent,
     ProfileFieldsComponent,

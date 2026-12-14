@@ -61,3 +61,17 @@
     <ng-content select="[formAside]" />
   </div>
 </div>
+
+@if (dirty() && !loading() && !failed()) {
+  <div class="save-bar on-band" role="region" aria-label="Cambios sin guardar">
+    <p role="status">Hay cambios sin guardar.</p>
+    <a class="btn btn--secondary" [routerLink]="cancelPath()">Cancelar</a>
+    <button type="submit" class="btn btn--primary" [attr.form]="formId" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner" aria-hidden="true"></span>Guardando…
+      } @else {
+        <ui-icon name="check" />{{ submitLabel() }}
+      }
+    </button>
+  </div>
+}

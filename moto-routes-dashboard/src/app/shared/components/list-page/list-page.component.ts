@@ -20,6 +20,7 @@ import { IconName } from '../icon/icons.generated';
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { PaginationComponent } from '../pagination/pagination.component';
 import { SegmentOption, SegmentedComponent } from '../segmented/segmented.component';
+import { BulkBarComponent } from './bulk-bar/bulk-bar.component';
 
 export interface StatusCounts {
   all: number;
@@ -42,6 +43,7 @@ export interface StatusCounts {
   selector: 'ui-list-page',
   imports: [
     RouterLink,
+    BulkBarComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     IconComponent,
@@ -91,6 +93,12 @@ export class ListPageComponent {
   readonly filterChange = output<{ param: string; value: string }>();
   readonly clearFilters = output<void>();
   readonly retry = output<void>();
+  /** Cuántas filas hay marcadas. Con alguna sale la barra de acciones. */
+  readonly selectedCount = input(0);
+  readonly bulkBusy = input(false);
+  readonly bulkActive = output<boolean>();
+  readonly bulkRemove = output<void>();
+  readonly clearSelection = output<void>();
   protected readonly hasFilters = computed(() => Object.values(this.filterValues()).some(Boolean));
   /** "Ninguna ruta con estos filtros", "Ningún usuario con estos filtros". */
   protected readonly filtersEmptyTitle = computed(() => {
