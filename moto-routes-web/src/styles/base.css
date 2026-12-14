@@ -112,6 +112,25 @@ select {
   border: 0;
 }
 
+/* Al cambiar de página (View Transitions): un fundido corto y, entre la tarjeta y el detalle de una
+   experiencia, la foto que crece hasta su sitio (core/motion/photo-flight.ts). Con movimiento
+   reducido no hay transición */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+::view-transition-group(experience-photo) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--motion-ease);
+}
+
+::view-transition-old(experience-photo),
+::view-transition-new(experience-photo) {
+  height: 100%;
+  object-fit: cover;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

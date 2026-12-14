@@ -36,7 +36,8 @@ img.is-loaded {
   bottom: var(--space-2);
   z-index: 1;
   max-width: calc(100% - 1rem);
-  padding: 0.125rem 0.5rem;
+  /* 24 px de alto: lo mínimo para acertar con el dedo */
+  padding: 0.25rem 0.5rem;
   border-radius: 999px;
   background: rgb(7 16 11 / 0.62);
   color: #fff;

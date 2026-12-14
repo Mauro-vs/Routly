@@ -1,4 +1,4 @@
-<a [routerLink]="['/experiencias', experience().slug]">
+<a [routerLink]="['/experiencias', experience().slug]" [appPhotoFlight]="experience().slug">
   <div class="media">
     <ui-photo
       [src]="experience().coverImage?.url ?? null"

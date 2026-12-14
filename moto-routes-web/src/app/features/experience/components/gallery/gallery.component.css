@@ -28,6 +28,10 @@
   grid-row: span 2;
 }
 
+.mosaic .tall {
+  grid-row: span 2;
+}
+
 li {
   position: relative;
   min-width: 0;
@@ -105,6 +109,10 @@ li button:focus-visible {
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+  }
+
+  .tall {
+    flex: 0 0 100%;
   }
 
   li {

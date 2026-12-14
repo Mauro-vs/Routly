@@ -4,7 +4,7 @@
       <p class="section-head__over">Opiniones</p>
       <h2 id="opiniones-titulo">Lo que dicen los riders</h2>
     </header>
-    <ul>
+    <ul appReveal>
       @for (item of reviews(); track item.review._id) {
         <li class="card">
           <ui-stars [value]="item.review.rating" />

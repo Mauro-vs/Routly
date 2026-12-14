@@ -39,6 +39,8 @@ export class PhotoComponent {
   readonly widths = input<readonly number[]>(DEFAULT_WIDTHS);
   /** Qué ancho ocupa la foto en la página, para que el navegador elija del srcset. */
   readonly sizes = input('100vw');
+  /** La misma foto a otro tamaño, ya descargada: se ve hasta que llega la buena, en vez del paisaje. */
+  readonly preview = input<string | null>(null);
   /** El crédito de la foto ("Foto: Autor · Unsplash" y su enlace), solo donde se enseña. */
   readonly credit = input<PhotoCreditLabel | null>(null);
 
@@ -61,7 +63,7 @@ export class PhotoComponent {
 
 let nextId = 0;
 
-const DEFAULT_WIDTHS: readonly number[] = [640, 1024, 1600, 2400];
+const DEFAULT_WIDTHS: readonly number[] = [400, 640, 1024, 1600, 2400];
 
 /** El parámetro del ancho en cada CDN que sabe dar la foto a otro tamaño. */
 function widthParam(url: URL): string | null {
@@ -71,14 +73,14 @@ function widthParam(url: URL): string | null {
 }
 
 /**
- * Wikimedia Commons redondea el ancho a sus miniaturas (1280, 1920...) y por encima de 1920 sirve el
- * original, que pesa varios MB y a menudo responde 429: los anchos se quedan en 1920 como mucho.
+ * Wikimedia Commons solo tiene miniaturas de estos anchos: otro lo redondea hacia arriba (pedir 640 da
+ * 960). Por encima de 1920 sirve el original, que pesa varios MB y a menudo responde 429.
  */
-const WIKIMEDIA_MAX_WIDTH = 1920;
+const WIKIMEDIA_WIDTHS = [500, 960, 1280, 1920] as const;
 
-/** Los anchos hasta el máximo; si alguno se pasaba, el máximo ocupa su sitio (sin repetir). */
-function capped(widths: readonly number[], max: number): number[] {
-  return [...new Set(widths.map((width) => Math.min(width, max)))];
+/** Cada ancho, al de la miniatura que de verdad llega (sin repetir). */
+function wikimediaWidths(widths: readonly number[]): number[] {
+  return [...new Set(widths.map((width) => WIKIMEDIA_WIDTHS.find((step) => step >= width) ?? 1920))];
 }
 
 /** El srcset de la foto a cada ancho, o null si la URL no es de una CDN que cambie el tamaño. */
@@ -92,7 +94,7 @@ export function srcsetFor(src: string | null, widths: readonly number[]): string
   }
   const param = widthParam(url);
   if (!param) return null;
-  return capped(widths, param === 'width' ? WIKIMEDIA_MAX_WIDTH : Infinity)
+  return (param === 'width' ? wikimediaWidths(widths) : [...widths])
     .map((width) => {
       url.searchParams.set(param, String(width));
       return `${url.href} ${width}w`;

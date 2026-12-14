@@ -76,19 +76,19 @@ describe('PhotoComponent', () => {
     }).nativeElement.querySelector('img');
 
     const srcset = img.getAttribute('srcset') ?? '';
-    expect(srcset.split(', ').map((candidate) => candidate.split(' ')[1])).toEqual(['640w', '1024w', '1600w', '2400w']);
+    expect(srcset.split(', ').map((candidate) => candidate.split(' ')[1])).toEqual(['400w', '640w', '1024w', '1600w', '2400w']);
     expect(srcset).toContain('https://images.unsplash.com/photo-1?w=640&q=75&fm=jpg&fit=crop&auto=format 640w');
     expect(img.getAttribute('sizes')).toBe('(min-width: 1024px) 50vw, 100vw');
   });
 
-  it('con una foto de Wikimedia Commons, srcset cambiando width, y con los anchos que se pidan', () => {
+  it('con una foto de Wikimedia Commons, srcset cambiando width, con los anchos que de verdad tiene', () => {
     const img: HTMLImageElement = render({
       src: 'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=1600',
       widths: [320, 960],
     }).nativeElement.querySelector('img');
 
     expect(img.getAttribute('srcset')).toBe(
-      'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=320 320w, ' +
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=500 500w, ' +
         'https://commons.wikimedia.org/wiki/Special:FilePath/Moto%20roja.jpg?width=960 960w',
     );
   });
@@ -99,7 +99,7 @@ describe('PhotoComponent', () => {
     }).nativeElement.querySelector('img');
 
     const widths = (img.getAttribute('srcset') ?? '').split(', ').map((candidate) => candidate.split(' ')[1]);
-    expect(widths).toEqual(['640w', '1024w', '1600w', '1920w']);
+    expect(widths).toEqual(['500w', '960w', '1280w', '1920w']);
   });
 
   it('con una URL de otro sitio, la foto tal cual, sin srcset ni sizes', () => {

@@ -25,6 +25,9 @@
       />
     }
 </svg>
+@if (preview(); as preview) {
+  <img class="is-loaded" [src]="preview" alt="" aria-hidden="true" />
+}
 @if (showsImage()) {
   <!-- loading, srcset y sizes antes que src: el navegador decide qué pedir cuando llega src -->
   <img

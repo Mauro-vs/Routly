@@ -6,6 +6,8 @@
 
 main {
   flex: 1;
+  /* El pie, siempre fuera de la primera pantalla: mientras llega la página no se ve y luego no salta */
+  min-height: 100dvh;
   outline: none;
 }
 

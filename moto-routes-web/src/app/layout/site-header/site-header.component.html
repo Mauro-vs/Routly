@@ -17,7 +17,7 @@
           <span class="badge num" aria-hidden="true">{{ cart.totalItems() }}</span>
         }
       </a>
-      <a class="account" routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page" aria-label="Mi cuenta">
+      <a class="account" routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page" [attr.aria-label]="'Mi cuenta, ' + auth.firstName()">
         <ui-monogram [name]="auth.user()?.name ?? ''" /><span>{{ auth.firstName() }}</span>
       </a>
     } @else {

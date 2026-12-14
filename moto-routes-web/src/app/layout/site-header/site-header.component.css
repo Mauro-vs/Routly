@@ -17,13 +17,16 @@ header {
   top: 0;
   z-index: 30;
   background: var(--color-band);
+  /* su propia capa al cambiar de página: la foto que vuela pasa por debajo */
+  view-transition-name: site-header;
   color: var(--color-on-band);
 }
 
 :host(.is-overlay) header {
   position: fixed;
   inset: 0 0 auto;
-  background: transparent;
+  /* un velo propio: se lee también antes de que llegue la foto */
+  background: linear-gradient(rgb(7 16 11 / 0.72), rgb(7 16 11 / 0));
   transition:
     background-color var(--motion-base) var(--motion-ease),
     box-shadow var(--motion-base) var(--motion-ease);

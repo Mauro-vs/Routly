@@ -11,6 +11,7 @@ import { BrandMarkComponent } from '../../shared/ui/brand-mark/brand-mark.compon
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site-footer.component.html',
   styleUrl: './site-footer.component.css',
+  host: { role: 'contentinfo' },
 })
 export class SiteFooterComponent {
   protected readonly auth = inject(AuthStore);

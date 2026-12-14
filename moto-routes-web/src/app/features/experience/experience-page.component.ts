@@ -8,6 +8,7 @@ import { LOGIN_PATH } from '../../core/auth/auth.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { CART_LIMITS } from '../../core/cart/cart.models';
 import { CartStore } from '../../core/cart/cart.store';
+import { PhotoFlight } from '../../core/motion/photo-flight';
 import { PageMetaStrategy } from '../../core/services/page-meta.strategy';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { sceneFor } from '../../shared/ui/photo/landscape';
@@ -90,6 +91,9 @@ export class ExperiencePageComponent {
   private readonly cameFromSite = !!this.router.getCurrentNavigation()?.previousNavigation;
 
   protected readonly experience = this.store.experience;
+  /** La portada que ya se veía en la tarjeta, si se ha entrado pulsándola */
+  private readonly flight = inject(PhotoFlight).current;
+  protected readonly preview = computed(() => (this.flight()?.slug === this.slug() ? (this.flight()?.src ?? null) : null));
   /** Las plazas que se van a añadir de la salida elegida */
   protected readonly quantity = signal(1);
   /** Hasta cuántas: las libres de esa salida y el tope del carrito */

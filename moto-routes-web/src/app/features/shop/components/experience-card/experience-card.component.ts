@@ -7,6 +7,7 @@ import { StarsComponent } from '../../../../shared/ui/stars/stars.component';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { sceneFor } from '../../../../shared/ui/photo/landscape';
 import { PhotoComponent } from '../../../../shared/ui/photo/photo.component';
+import { PhotoFlightDirective } from '../../../../shared/ui/photo-flight/photo-flight.directive';
 import { seatsLabel } from '../../../../shared/utils/seats-label';
 import { formatHours, formatKm, formatPrice, formatRating, formatShortDate } from '../../../../shared/utils/shop-format';
 
@@ -20,7 +21,7 @@ export type CardLayout = 'grid' | 'row';
  */
 @Component({
   selector: 'app-experience-card',
-  imports: [RouterLink, PhotoComponent, DifficultyComponent, IconComponent, StarsComponent],
+  imports: [RouterLink, PhotoComponent, PhotoFlightDirective, DifficultyComponent, IconComponent, StarsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './experience-card.component.html',
   styleUrl: './experience-card.component.css',

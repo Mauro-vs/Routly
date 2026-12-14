@@ -11,11 +11,13 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withViewTransitions,
 } from '@angular/router';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthService } from './core/auth/auth.service';
+import { onViewTransition } from './core/motion/photo-flight';
 import { timeoutInterceptor } from './core/interceptors/timeout.interceptor';
 import { PageMetaStrategy } from './core/services/page-meta.strategy';
 
@@ -30,6 +32,9 @@ export const appConfig: ApplicationConfig = {
       // Arriba al cambiar de página; al volver atrás, a donde estaba (el Shop al volver del detalle).
       // Con /#destinos, a esa sección del Home
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+      // Al abrir una experiencia, su foto vuela de la tarjeta al detalle. Sin View Transitions en el
+      // navegador, se cambia de página sin más
+      withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: onViewTransition }),
     ),
     // withFetch: HttpClient usa fetch por debajo (ApiService).
     // authInterceptor primero: manda las cookies y, con un 401, renueva la sesión y repite la

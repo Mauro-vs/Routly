@@ -12,10 +12,10 @@
         }
       </div>
     } @else {
-      <ul class="mosaic" [attr.data-size]="experiences().length">
+      <ul class="mosaic" appReveal [attr.data-size]="experiences().length">
         @for (experience of experiences(); track experience._id; let first = $first) {
           <li class="tile">
-            <a class="card card--media" [routerLink]="['/experiencias', experience.slug]">
+            <a class="card card--media" [routerLink]="['/experiencias', experience.slug]" [appPhotoFlight]="experience.slug">
               <ui-photo
                 class="card__photo"
                 [src]="experience.coverImage?.url ?? null"

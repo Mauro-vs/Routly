@@ -88,7 +88,7 @@
   </section>
 }
 
-<button type="button" class="launcher" [attr.aria-expanded]="chat.open()" (click)="chat.toggle()">
+<button type="button" class="launcher" [attr.aria-label]="chat.open() ? 'Cerrar' : 'Pregúntame'" [attr.aria-expanded]="chat.open()" (click)="chat.toggle()">
   <ui-icon [name]="chat.open() ? 'x' : 'chat-circle-dots'" />
   <span>{{ chat.open() ? 'Cerrar' : 'Pregúntame' }}</span>
 </button>

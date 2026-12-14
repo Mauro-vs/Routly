@@ -4,7 +4,7 @@
       <p class="section-head__over">Sigue rodando</p>
       <h2 id="parecidas-titulo">Experiencias parecidas</h2>
     </header>
-    <ul>
+    <ul appReveal>
       @for (experience of experiences(); track experience._id) {
         <li><app-experience-card [experience]="experience" /></li>
       }

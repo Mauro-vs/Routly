@@ -3,4 +3,4 @@
   <h2 [id]="headingId()">{{ title() }}</h2>
   <a class="section-head__link" routerLink="/experiencias">{{ allLabel() }}</a>
 </div>
-<ui-carousel #rail [label]="title()"><ng-content /></ui-carousel>
+<ui-carousel #rail appReveal=".track > *" [label]="title()"><ng-content /></ui-carousel>

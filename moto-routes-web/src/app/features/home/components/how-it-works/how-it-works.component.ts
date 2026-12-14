@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RevealDirective } from '../../../../shared/ui/reveal/reveal.directive';
 
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 
 /** Cómo funciona: tres pasos unidos por la línea de una carretera. */
 @Component({
   selector: 'app-how-it-works',
-  imports: [IconComponent],
+  imports: [IconComponent, RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './how-it-works.component.html',
   styleUrl: './how-it-works.component.css',

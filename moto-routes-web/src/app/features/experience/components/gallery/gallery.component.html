@@ -1,4 +1,14 @@
-@if (photos().length > 0) {
+@if (loading()) {
+  <div class="mosaic is-loading" data-tiles="3" aria-hidden="true">
+    @if (preview(); as preview) {
+      <ui-photo class="tall" data-photo-flight [style.view-transition-name]="flightName" [src]="null" [preview]="preview" />
+    } @else {
+      <ui-skeleton class="tall" height="100%" radius="0" />
+    }
+    <ui-skeleton class="side" height="100%" radius="0" />
+    <ui-skeleton class="side" height="100%" radius="0" />
+  </div>
+} @else if (photos().length > 0) {
   <ul #track class="mosaic" [attr.data-tiles]="tiles()" [attr.aria-label]="'Fotos de ' + title()" (scroll)="onScroll(track)">
     @for (photo of photos(); track photo._id; let first = $first; let i = $index) {
       <li [class.extra]="i >= tiles()">
@@ -8,6 +18,9 @@
           [seed]="seed() + i"
           [scene]="scene()"
           [priority]="first"
+          [preview]="first ? preview() : null"
+          [attr.data-photo-flight]="first ? '' : null"
+          [style.view-transition-name]="first ? flightName : null"
           [credit]="first ? photo.credit : null"
           [sizes]="first ? '(min-width: 1240px) 760px, (min-width: 760px) 62vw, 100vw' : '(min-width: 1240px) 380px, (min-width: 760px) 31vw, 100vw'"
         />

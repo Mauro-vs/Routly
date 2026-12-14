@@ -596,9 +596,13 @@ El resto de estilos va con su componente, en su `.css`.
 **Movimiento.** Poco y con intención:
 - la flecha de una fila del panel se rellena de lima al pasar o enfocar, como la salida que vas a tomar;
 - la foto de las tarjetas crece un 3 % al pasar por encima;
-- la hoja de filtros del móvil sube al abrirse.
+- la hoja de filtros del móvil sube al abrirse;
+- al abrir una experiencia, la foto de su tarjeta crece hasta su sitio en el detalle (View Transitions: `core/motion/photo-flight.ts` y la directiva `appPhotoFlight`). Mientras llegan los datos se ve esa misma foto, que ya estaba descargada. Si el navegador no tiene View Transitions, se cambia de página sin más;
+- las listas del Home y las parecidas entran en cascada la primera vez que se llega a ellas (`appReveal`). Lo que ya se ve al cargar no se toca.
 
-Con `prefers-reduced-motion`, nada se desplaza.
+Con `prefers-reduced-motion`, nada se desplaza y no hay transiciones.
+
+**Rendimiento y accesibilidad.** Con la web compilada, Lighthouse en escritorio da 93 y 100 en el Home, 97 y 100 en el detalle y 99 y 100 en el Shop (rendimiento y accesibilidad). El pie queda siempre fuera de la primera pantalla, así que no salta mientras llega la página. axe no encuentra nada en ninguna página, en los dos temas, a 1280 y a 390 px.
 
 **Responsive.** Mínimo 320 px sin scroll horizontal. Por debajo de 860 px, el pórtico pasa a ser la búsqueda más un botón "Filtros" que abre la hoja inferior. Los objetivos táctiles miden 44 px.
 
@@ -624,7 +628,7 @@ Nada desborda, las tarjetas de una fila quedan alineadas y no aparece ningún `u
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
-388 tests en 72 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
+395 tests en 74 specs, casi todos escritos antes que el código (TDD). Los stores y las páginas se prueban con la URL de verdad (`RouterTestingHarness`) y la API simulada (`HttpTestingController`).
 
 | Spec | Qué prueba |
 |---|---|
@@ -656,7 +660,7 @@ Además, la web pasó el detector de [impeccable](https://impeccable.style) (sin
 
 ## Limitaciones conocidas
 
-- **Las fotos del seed** son fotos reales de cada sitio y de cada moto (Unsplash y Wikimedia Commons), enlazadas a su CDN. `ui-photo` monta el `srcset` (640, 1024, 1600 y 2400 px; en Wikimedia, 1920 como mucho) con el `sizes` que le pase quien la usa, y puede enseñar el crédito ("Foto: Autor · Unsplash") con el input `credit`. Los créditos vienen de `core/photos/photo-credits.ts`, que genera `npm run photos:credits` en la raíz desde `moto-routes-api/src/data/photos.js` (`creditFor(url, PHOTO_CREDITS)` y `creditLabel`). Si una foto no carga, se sigue viendo el paisaje de la marca de su tipo de carretera.
+- **Las fotos del seed** son fotos reales de cada sitio y de cada moto (Unsplash y Wikimedia Commons), enlazadas a su CDN. `ui-photo` monta el `srcset` (400, 640, 1024, 1600 y 2400 px; en Wikimedia, los anchos de sus miniaturas: 500, 960, 1280 y 1920) con el `sizes` que le pase quien la usa, y puede enseñar el crédito ("Foto: Autor · Unsplash") con el input `credit`. Los créditos vienen de `core/photos/photo-credits.ts`, que genera `npm run photos:credits` en la raíz desde `moto-routes-api/src/data/photos.js` (`creditFor(url, PHOTO_CREDITS)` y `creditLabel`). Si una foto no carga, se sigue viendo el paisaje de la marca de su tipo de carretera.
 - **La búsqueda va por palabras enteras** (el índice de texto de la API): "pir" no encuentra "Pirineos". La pista del campo y el estado vacío lo explican.
 - **Las reservas pagadas no se cancelan desde la web**: solo un pedido sin pagar. Cancelar una pagada (con su reembolso) llegará más adelante.
 - **Mi cuenta es corta:** los datos, las reservas y cerrar la sesión. Editar el perfil o cambiar la contraseña llegará más adelante.

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CarouselComponent } from '../../../../shared/ui/carousel/carousel.component';
+import { RevealDirective } from '../../../../shared/ui/reveal/reveal.directive';
 
 /**
  * Un carril del Home (la lista): su cabecera, el enlace a ver todas y un carrusel con las tarjetas
@@ -9,7 +10,7 @@ import { CarouselComponent } from '../../../../shared/ui/carousel/carousel.compo
  */
 @Component({
   selector: 'app-place-rail',
-  imports: [RouterLink, CarouselComponent],
+  imports: [RouterLink, CarouselComponent, RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './place-rail.component.html',
   styleUrl: './place-rail.component.css',

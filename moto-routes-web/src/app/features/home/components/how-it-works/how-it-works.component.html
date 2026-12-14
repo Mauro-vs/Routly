@@ -4,7 +4,7 @@
       <p class="section-head__over">De la pantalla al asfalto</p>
       <h2 id="como-titulo">Cómo funciona</h2>
     </header>
-    <ol>
+    <ol appReveal>
       @for (step of steps; track step.title; let i = $index) {
         <li>
           <span class="number" aria-hidden="true">{{ i + 1 }}</span>

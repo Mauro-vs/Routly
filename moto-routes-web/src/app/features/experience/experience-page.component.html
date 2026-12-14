@@ -56,7 +56,7 @@
 
     @if (experience(); as experience) {
       <div class="wrap gallery-wrap">
-        <app-gallery [images]="experience.images" [title]="experience.title" [seed]="experience.slug" [scene]="sceneOf(experience.route?.category?.name)" />
+        <app-gallery [images]="experience.images" [title]="experience.title" [seed]="experience.slug" [scene]="sceneOf(experience.route?.category?.name)" [preview]="preview()" />
       </div>
 
       <div class="wrap layout">
@@ -128,6 +128,8 @@
           (add)="addToCart()"
         />
       }
+    } @else {
+      <div class="wrap gallery-wrap"><app-gallery [images]="[]" title="" [seed]="slug()" [loading]="true" [preview]="preview()" /></div>
     }
   }
 }

@@ -43,7 +43,7 @@ describe('SiteHeaderComponent', () => {
     const account: HTMLAnchorElement = fixture.nativeElement.querySelector('a.account');
     expect(account.getAttribute('href')).toBe('/mi-cuenta');
     expect(account.textContent?.trim()).toBe('Lucía');
-    expect(account.getAttribute('aria-label')).toBe('Mi cuenta');
+    expect(account.getAttribute('aria-label')).toBe('Mi cuenta, Lucía');
   });
 
   it('"Mis salidas" solo para el anfitrión y el admin', () => {
