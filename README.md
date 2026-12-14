@@ -23,9 +23,9 @@ Las buenas rutas suelen estar repartidas en foros, grupos de mensajería y track
 
 ## Míralo en marcha
 
-<img src="docs/demo.gif" alt="Demo del panel: se activa una ruta, se busca por nombre, se cambia a la vista de tabla y se abre la papelera" width="100%">
+<img src="docs/demo.gif" alt="Demo del panel: el inicio de sesión, el Dashboard, el buscador con Ctrl+K, la ficha de una ruta, el listado con varias rutas marcadas y las imágenes" width="100%">
 
-<sub>El panel funcionando contra la API real: activar una ruta, buscar, cambiar a la vista de tabla y abrir la papelera.</sub>
+<sub>El panel funcionando contra la API real: el Dashboard, buscar en todo el panel con <kbd>Ctrl</kbd>+<kbd>K</kbd>, abrir una ruta, activarla, marcar varias y repasar las imágenes.</sub>
 
 ## Lo que ya funciona
 
