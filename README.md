@@ -158,11 +158,19 @@ Routly son **siete aplicaciones** que se hablan por HTTP y JSON. Cada una vive e
   </tr>
   <tr>
     <td><img src="docs/screenshots/papelera.png" alt="Papelera con una ruta eliminada"></td>
-    <td><img src="docs/screenshots/formulario.png" alt="Formulario de nueva ruta"></td>
+    <td><img src="docs/screenshots/formulario.png" alt="Formulario de una ruta, por secciones"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Papelera</b>: restaurar con un clic</sub></td>
-    <td align="center"><sub><b>Nueva ruta</b>: validación en el momento, con los mismos límites que la API</sub></td>
+    <td align="center"><sub><b>Editar una ruta</b>: por secciones, con validación en el momento y los mismos límites que la API</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/panel-ruta.jpg" alt="Ficha de una ruta con su foto de portada y el crédito"></td>
+    <td><img src="docs/screenshots/panel-imagenes.jpg" alt="Rejilla de imágenes con su texto alternativo y su crédito"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Ficha de una ruta</b>: su foto de portada, con el crédito de quien la hizo</sub></td>
+    <td align="center"><sub><b>Imágenes</b>: todas las fotos, con su texto alternativo y su autor</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/screenshots/login.jpg" alt="Pantalla de inicio de sesión con una foto de Sa Calobra y el logo grande"></td>
